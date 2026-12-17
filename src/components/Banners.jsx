@@ -69,7 +69,7 @@ export function BannerCool({ to = '/collections/under-249' }) {
   )
 }
 
-export function BannerSmall({ to = '/collections/desk-corner' }) {
+export function BannerSmall({ to = '/collections/home-room-decor' }) {
   return (
     <Reveal className="container bn-wrap"><Link to={to} className="bn-small">
       <div className="small-items" aria-hidden><span>🪴</span><span>🖊️</span><span>🧸</span><span>🥤</span></div>

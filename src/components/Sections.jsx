@@ -26,12 +26,11 @@ export function ProductRow({ title, to, list }) {
 }
 
 const collection = [
-  ['Kawaii Stationery', ['✏️', '📒', '🖍️'], '#ffd9e6', '/collections/kawaii-stationery'], ['CHRISTMAS', ['🎄', '🎅', '🎁'], '#ffd0d6', '/collections/gift-picks'],
-  ['Pen & Pencils', ['🖊️', '✏️', '🖋️'], '#fde2e8', '/search?q=pen'], ['Pencil Cases', ['👝', '🍓', '✨'], '#fde9c9', '/search?q=case'],
-  ['Makeup Pouch', ['👜', '💄', '🎀'], '#e1f1d9', '/collections/makeup'], ['Journaling Supplies', ['📓', '🌸', '📎'], '#d8e8ff', '/search?q=diary'],
-  ['Sling & School Bags', ['🎒', '👛', '🧷'], '#fff2b8', '/collections/essentials'], ['Bottles & Tumblers', ['🧋', '🥤', '🍼'], '#e8dcff', '/search?q=mug'],
-  ['Lunch Boxes', ['🍱', '🥢', '🍙'], '#ffe3d0', '/search?q=lunch'], ['Lamps & Fan', ['💡', '🌀', '🌙'], '#d9f3e4', '/search?q=lamp'],
-  ['Storage box & Gift box', ['🎁', '📦', '🎀'], '#ffd9e6', '/collections/gift-picks'], ['Diaries & Journals', ['📔', '🍑', '🖊️'], '#fde2e8', '/search?q=diary'],
+  ['Drinkware & Kitchen', ['🥤', '🧋', '🍱'], '#d6ecff', '/collections/drinkware-kitchen'], ['Charms & Keychains', ['🔑', '🎀', '💗'], '#ffd9e6', '/collections/charms-keychains'],
+  ['Soft Toys & Plushies', ['🧸', '🐰', '🐻'], '#e4dcff', '/collections/soft-toys-plushies'], ['Cute Stationery', ['✏️', '📒', '🖍️'], '#fde2e8', '/collections/cute-stationery'],
+  ['Flowers & Pots', ['🌷', '🌼', '🌵'], '#d9f3e4', '/collections/flowers-pots'], ['Gifts & Surprises', ['🎁', '🎀', '📦'], '#ffe9c7', '/collections/gifts-surprises'],
+  ['Home & Room Decor', ['🕯️', '🛋️', '💡'], '#fff3bf', '/collections/home-room-decor'], ['Toys & Fun', ['🎲', '🍡', '🧩'], '#ffd0d6', '/collections/toys-fun'],
+  ['Beauty & Fashion', ['💄', '👜', '🪞'], '#fde9c9', '/collections/beauty-fashion'], ['Tech Accessories', ['🎧', '📱', '🔌'], '#d8e8ff', '/collections/tech-accessories'],
 ]
 
 export function OurCollection() {
