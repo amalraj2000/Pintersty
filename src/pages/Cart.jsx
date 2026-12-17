@@ -1,0 +1,35 @@
+import { Link } from 'react-router-dom'
+import { useStore } from '../context/Store.jsx'
+import { Art } from '../components/ProductCard.jsx'
+import { money, FREE_SHIP } from '../data/products.js'
+
+export const shipping = (sub) => (sub === 0 || sub >= FREE_SHIP ? 0 : 60)
+
+export default function Cart() {
+  const { lines, subtotal, setQty, removeFromCart } = useStore()
+  if (!lines.length) return <div className="container section center"><h1 className="page-h">Your cart is empty</h1><Link to="/collections/all" className="btn">Continue shopping</Link></div>
+  return (
+    <div className="container section">
+      <h1 className="page-h">Your cart</h1>
+      <div className="two">
+        <div>
+          {lines.map(({ product: p, qty }) => (
+            <div className="line big" key={p.id}>
+              <div className="line-art"><Art p={p} /></div>
+              <div className="line-info"><Link to={`/products/${p.handle}`}>{p.name}</Link><span className="muted">{money(p.price)}</span>
+                <div className="qty"><button onClick={() => setQty(p.id, qty - 1)}>−</button><span>{qty}</span><button onClick={() => setQty(p.id, qty + 1)}>+</button><button className="link" onClick={() => removeFromCart(p.id)}>Remove</button></div></div>
+              <b>{money(p.price * qty)}</b>
+            </div>
+          ))}
+        </div>
+        <aside className="summary">
+          <h3>Order summary</h3>
+          <div className="row"><span>Subtotal</span><b>{money(subtotal)}</b></div>
+          <div className="row"><span>Shipping</span><b>{shipping(subtotal) ? money(shipping(subtotal)) : 'Free'}</b></div>
+          <div className="row total"><span>Total</span><b>{money(subtotal + shipping(subtotal))}</b></div>
+          <Link to="/checkout" className="btn block">Check out</Link>
+        </aside>
+      </div>
+    </div>
+  )
+}
