@@ -15,8 +15,8 @@ const DESC = {
 
 export function resolve(slug) {
   if (slug === 'all') return { title: 'All Products', list: products, desc: DESC.all }
-  if (slug === 'new-arrivals') return { title: 'New & Fresh', list: products.filter((p) => p.isNew), desc: DESC['new-arrivals'] }
-  if (slug === 'popular') return { title: 'Popular Picks', list: products.filter((p) => p.popular), desc: DESC.popular }
+  if (slug === 'new-arrivals') return { title: 'Fresh Drops', list: products.filter((p) => p.isNew), desc: DESC['new-arrivals'] }
+  if (slug === 'popular') return { title: 'Crowd Favourites', list: products.filter((p) => p.popular), desc: DESC.popular }
   if (slug === 'gift-picks') return { title: 'Gift Picks', list: products.filter((p) => p.gift), desc: DESC['gift-picks'] }
   const m = slug.match(/^under-(\d+)$/)
   if (m) return { title: `Under ${m[1]}`, list: products.filter((p) => p.price <= +m[1]), desc: `Cute finds under ${money(+m[1]).replace('.00', '')}.` }

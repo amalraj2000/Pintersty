@@ -30,8 +30,8 @@ export function Hero() {
 
 export function BannerToo({ to = '/collections/all' }) {
   return (
-    <Link to={to} className="bn-too" aria-label="Too cute to leave behind">
-      <div className="bn-too-title">Too cute to leave behind.</div>
+    <Link to={to} className="bn-too" aria-label="Gifts that say it for you">
+      <div className="bn-too-title">Gifts that say it for you.</div>
       <span className="f f1">🌷</span><span className="f f2">🌷</span><span className="f f3">🐝</span><span className="f f4">🦋</span><span className="f f5">💗</span><span className="f f6">✨</span>
       <span className="bear l">🧸</span><span className="bear r">🧸</span>
     </Link>
@@ -41,21 +41,21 @@ export function BannerToo({ to = '/collections/all' }) {
 export function BannerBite({ to = '/collections/popular' }) {
   return (
     <Reveal className="container bn-wrap"><Link to={to} className="bn-bite">
-      <div className="bn-copy"><h2>A bite of<br />happiness.</h2><span className="bn-btn blue">Shop Now</span></div>
+      <div className="bn-copy"><h2>Sweet picks,<br />zero guilt.</h2><span className="bn-btn blue">Shop Now</span></div>
       <span className="mtn m1" /><span className="mtn m2" /><span className="mtn m3" />
-      <span className="peng">🐧</span><span className="fl a">❄️</span><span className="fl b">❄️</span><span className="fl c">❄️</span><span className="fl d">❄️</span>
+      <span className="peng">🍰</span><span className="fl a">🍓</span><span className="fl b">🍬</span><span className="fl c">🍒</span><span className="fl d">🍭</span>
       <Snow n={26} />
     </Link></Reveal>
   )
 }
 
-export function BannerCool({ to = '/collections/under-249' }) {
+export function BannerCool({ to = '/collections/home-room-decor' }) {
   return (
     <Reveal className="container bn-wrap"><Link to={to} className="bn-cool">
-      <div className="bn-copy"><h2><span className="c1">Stay cool.</span><span className="c2">Stay happy.</span></h2><span className="bn-btn blue">SHOP NOW</span></div>
+      <div className="bn-copy"><h2><span className="c1">Cosy corners.</span><span className="c2">Happy hearts.</span></h2><span className="bn-btn blue">SHOP NOW</span></div>
       <span className="cl a">☁️</span><span className="cl b">☁️</span><span className="cl c">☁️</span>
-      <div className="cool-items" aria-hidden><span>🧊</span><span>🐧</span><span>🧊</span></div>
-      <span className="pg a">🐧</span><span className="pg b">🐧</span><span className="pg c">🐧</span>
+      <div className="cool-items" aria-hidden><span>🛋️</span><span>🪴</span><span>🕯️</span></div>
+      <span className="pg a">🌷</span><span className="pg b">🕯️</span><span className="pg c">🧸</span>
     </Link></Reveal>
   )
 }
@@ -64,7 +64,7 @@ export function BannerSmall({ to = '/collections/home-room-decor' }) {
   return (
     <Reveal className="container bn-wrap"><Link to={to} className="bn-small">
       <div className="small-items" aria-hidden><span>🪴</span><span>🖊️</span><span>🧸</span><span>🥤</span></div>
-      <div className="bn-copy"><h2>Small thing<br />Big happiness</h2><span className="bn-btn brown">Shop Now</span></div>
+      <div className="bn-copy"><h2>Tiny treasures<br />for every day</h2><span className="bn-btn brown">Shop Now</span></div>
     </Link></Reveal>
   )
 }

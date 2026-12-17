@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import Logo from './Logo.jsx'
 import { Icon, Social } from './Icons.jsx'
 import { useStore } from '../context/Store.jsx'
-import { categories, products, money, FREE_SHIP } from '../data/products.js'
+import { categories, products, money, FREE_SHIP, settings } from '../data/products.js'
 
 export function SearchBox({ onDone, autoFocus }) {
   const [q, setQ] = useState('')
@@ -42,9 +42,9 @@ function MobileMenu({ open, onClose }) {
         <div className="mnav-body">
           {view === 'root' ? (
             <div key="root" className="mview">
-              <button className="mrow" onClick={() => setView('picks')}>Our Picks</button>
-              <Link className="mrow" to="/collections/popular" onClick={onClose}>Popular Picks</Link>
-              <Link className="mrow" to="/collections/new-arrivals" onClick={onClose}>New &amp; Fresh</Link>
+              <button className="mrow" onClick={() => setView('picks')}>Shop by Category</button>
+              <Link className="mrow" to="/collections/popular" onClick={onClose}>Crowd Favourites</Link>
+              <Link className="mrow" to="/collections/new-arrivals" onClick={onClose}>Fresh Drops</Link>
               <Link className="mrow" to="/collections/gift-picks" onClick={onClose}>Gift Picks</Link>
               <Link className="mrow" to={user ? '/account' : '/login'} onClick={onClose}>My Account</Link>
               <Link className="mrow" to="/track-order" onClick={onClose}>Track Order</Link>
@@ -54,7 +54,7 @@ function MobileMenu({ open, onClose }) {
             </div>
           ) : (
             <div key="picks" className="mview">
-              <div className="mback"><button onClick={() => setView('root')} aria-label="Back"><Icon n="chevR" size={18} sw={2.2} style={{ transform: 'scaleX(-1)' }} /></button><span>Our Picks</span></div>
+              <div className="mback"><button onClick={() => setView('root')} aria-label="Back"><Icon n="chevR" size={18} sw={2.2} style={{ transform: 'scaleX(-1)' }} /></button><span>Shop by Category</span></div>
               {categories.map((c) => (
                 <div key={c.slug} className="mcat">
                   <div className="mcat-row">
@@ -105,7 +105,7 @@ export default function Header() {
     <>
       <div className="topbar2">
         <div className="tb-in">
-          <span className="tb-promo"><b>✨ FREE SHIPPING ON ORDERS OVER ₹{FREE_SHIP} • COD AVAILABLE • SAME-DAY DISPATCH 🌸</b></span>
+          <span className="tb-promo"><b>{settings.announcementOn ? settings.promoText : `Welcome to ${settings.storeName}`}</b></span>
           <span className="tb-links"><Link to="/track-order">Track Order</Link><i>|</i><Link to={acct}>My Account</Link><i>|</i><Link to="/faq">Help</Link></span>
         </div>
       </div>

@@ -1,5 +1,5 @@
 import { Hero, BannerToo, BannerBite, BannerCool } from '../components/Banners.jsx'
-import { CatStrip, FeaturedProducts, FeatureStrip, Explore, ProductRow, WayToCute, ClientSays, Reel, StepInto, Counters } from '../components/Sections.jsx'
+import { CatStrip, FeaturedProducts, FeatureStrip, ProductRow, WayToCute, ClientSays, Reel, StepInto } from '../components/Sections.jsx'
 import { products } from '../data/products.js'
 
 export default function Home() {
@@ -9,16 +9,14 @@ export default function Home() {
       <CatStrip />
       <FeaturedProducts />
       <FeatureStrip />
-      <Explore />
       <BannerToo to="/collections/new-arrivals" />
-      <ProductRow title="New Arrivals" to="/collections/new-arrivals" list={products.filter((p) => p.isNew)} />
+      <ProductRow title="Fresh Drops" to="/collections/new-arrivals" list={products.filter((p) => p.isNew)} />
       <BannerBite />
-      <ProductRow title="Popular Picks" to="/collections/popular" list={products.filter((p) => p.popular)} />
+      <ProductRow title="Crowd Favourites" to="/collections/popular" list={products.filter((p) => p.popular)} />
       <WayToCute />
       <ClientSays />
       <Reel />
       <StepInto />
-      <Counters />
       <BannerCool />
     </>
   )

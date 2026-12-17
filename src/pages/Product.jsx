@@ -7,6 +7,33 @@ import { Icon } from '../components/Icons.jsx'
 import { useStore } from '../context/Store.jsx'
 import { byHandle, catBySlug, products, money } from '../data/products.js'
 import { NotFound } from './Static.jsx'
+import { approvedFor, addReview } from '../data/reviews.js'
+
+function Reviews({ p }) {
+  const [list, setList] = useState(() => approvedFor(p.id))
+  const [f, setF] = useState({ name: '', rating: 5, text: '' })
+  const [sent, setSent] = useState(false)
+  useEffect(() => { setList(approvedFor(p.id)); setSent(false) }, [p.id])
+  const avg = list.length ? (list.reduce((a, r) => a + r.rating, 0) / list.length).toFixed(1) : null
+  const submit = (e) => { e.preventDefault(); addReview({ productId: p.id, ...f }); setSent(true); setF({ name: '', rating: 5, text: '' }) }
+  const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n)
+  return (
+    <section className="container revs">
+      <h2>Customer reviews {avg && <small>★ {avg} · {list.length} review{list.length > 1 ? 's' : ''}</small>}</h2>
+      <div className="revs-grid">
+        <div>{list.length ? list.map((r) => <div className="rev" key={r.id}><b>{r.name}</b><span className="stars">{stars(r.rating)}</span><p>{r.text}</p></div>) : <p className="muted">No reviews yet. Be the first to share your thoughts!</p>}</div>
+        <form className="rev-form" onSubmit={submit}>
+          <h3>Write a review</h3>
+          {sent ? <p className="ok">Thank you! Your review will appear once it is approved. 💗</p> : <>
+            <input required placeholder="Your name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+            <select value={f.rating} onChange={(e) => setF({ ...f, rating: +e.target.value })}>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{stars(n)}</option>)}</select>
+            <textarea required rows={3} placeholder="Tell us what you think" value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} />
+            <button className="btn">Submit review</button></>}
+        </form>
+      </div>
+    </section>
+  )
+}
 
 function Acc({ title, open: o, children }) {
   const [open, setOpen] = useState(!!o)
@@ -56,6 +83,7 @@ export default function Product() {
         </div>
       </div>
       <TrustStrip />
+      <Reviews p={p} />
       <ProductRow title="You May Also Like" list={related} />
       <Explore />
       <ClientSays />

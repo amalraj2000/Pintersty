@@ -4,10 +4,10 @@ import Logo from '../components/Logo.jsx'
 import { Art } from '../components/ProductCard.jsx'
 import { Icon } from '../components/Icons.jsx'
 import { useStore } from '../context/Store.jsx'
-import { money, FREE_SHIP } from '../data/products.js'
+import { money, FREE_SHIP, SHIP_FEE, settings } from '../data/products.js'
 
 const STATES = ['Andhra Pradesh', 'Assam', 'Bihar', 'Chandigarh', 'Chhattisgarh', 'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Odisha', 'Punjab', 'Rajasthan', 'Tamil Nadu', 'Telangana', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal']
-const shipFee = (sub) => (sub >= FREE_SHIP ? 0 : 60)
+const shipFee = (sub) => (sub >= FREE_SHIP ? 0 : SHIP_FEE)
 
 function Field({ label, children, icon }) {
   return <label className="cf">{children}{icon && <span className="cf-i">{icon}</span>}</label>
@@ -53,12 +53,32 @@ export default function Checkout() {
   const form = useMemo(() => ({ onChange: (e) => setAddr((a) => ({ ...a, [e.target.name]: e.target.value })) }), [])
 
   if (done) return (
-    <div className="co-done"><Logo /><h1>Thank you! 🎉</h1><p>Your order <b>#{done.id}</b> is confirmed.</p><p className="muted">Demo store — no payment was taken.</p><Link to="/track-order" className="btn">Track order</Link> <Link to="/" className="btn ghost">Continue shopping</Link></div>
+    <div className="co-done2">
+      <div className="confetti" aria-hidden>{Array.from({ length: 26 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 9) * 0.18}s`, background: ['#ff4d94', '#ffc933', '#7ad0ff', '#7ed957', '#b57bff'][i % 5] }} />)}</div>
+      <div className="done-card">
+        <Logo />
+        <div className="tick"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24" /><path d="m15 27 8 8 15-17" /></svg></div>
+        <h1>Order confirmed!</h1>
+        <p className="d-sub">Thank you for shopping with Pintersty 💗<br />A confirmation will be sent to <b>{addr.email || 'your email'}</b>.</p>
+        <div className="d-box">
+          <div><span>Order number</span><b>#{done.id}</b></div>
+          <div><span>Payment</span><b>{done.payment === 'cod' ? 'Cash on delivery' : 'Paid online'}</b></div>
+          <div><span>Total</span><b>{money(done.total)}</b></div>
+          <div><span>Arriving by</span><b>{new Date(Date.now() + 5 * 864e5).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</b></div>
+        </div>
+        <div className="d-items">{done.items.map((i) => <span key={i.id}>{i.name} × {i.qty}</span>)}</div>
+        <p className="muted"><small>Demo store — no payment was taken.</small></p>
+        <div className="d-btns"><Link to="/track-order" className="btn">Track order</Link><Link to="/" className="btn ghost">Continue shopping</Link></div>
+      </div>
+    </div>
   )
   if (!lines.length) return <div className="co-done"><Logo /><h1>Your cart is empty</h1><Link to="/collections/all" className="btn">Go shopping</Link></div>
 
   const submit = (e) => { e.preventDefault(); if (pay === 'cod') finish('cod'); else setSheet(true) }
-  const finish = (method) => { setDone(placeOrder({ customer: addr, payment: method, total, discount: disc })); setSheet(false) }
+  const finish = async (method) => {
+    setSheet(false)
+    try { setDone(await placeOrder({ customer: addr, payment: method, code: applied ? 'CUTE10' : '' })) } catch (err) { alert(err.message || 'Could not place your order. Please try again.') }
+  }
 
   const Summary = () => (
     <div className="co-sum-body">
@@ -105,7 +125,7 @@ export default function Checkout() {
           <div className="paybox">
             <label className={`pb-h ${pay === 'online' ? 'on' : ''}`}><input type="radio" checked={pay === 'online'} onChange={() => setPay('online')} /><span>Secure online payment (UPI, Card, Netbanking)</span><span className="chips"><i className="upi">UPI</i><i className="visa">VISA</i><i className="mc"><u /><u /></i><i className="more">+11</i></span></label>
             {pay === 'online' && <div className="pb-b">You'll be shown the payment options to complete your purchase</div>}
-            <label className={`pb-h ${pay === 'cod' ? 'on' : ''}`}><input type="radio" checked={pay === 'cod'} onChange={() => setPay('cod')} /><span>Cash on delivery (COD)</span></label>
+            {settings.codEnabled && <label className={`pb-h ${pay === 'cod' ? 'on' : ''}`}><input type="radio" checked={pay === 'cod'} onChange={() => setPay('cod')} /><span>Cash on delivery (COD)</span></label>}
           </div>
 
           <h3>Billing address</h3>

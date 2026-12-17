@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom'
 import { useStore } from '../context/Store.jsx'
 import { Art } from '../components/ProductCard.jsx'
-import { money, FREE_SHIP } from '../data/products.js'
+import { money, FREE_SHIP, SHIP_FEE } from '../data/products.js'
 
-export const shipping = (sub) => (sub === 0 || sub >= FREE_SHIP ? 0 : 60)
+export const shipping = (sub) => (sub === 0 || sub >= FREE_SHIP ? 0 : SHIP_FEE)
 
 export default function Cart() {
   const { lines, subtotal, setQty, removeFromCart } = useStore()
@@ -17,7 +17,7 @@ export default function Cart() {
             <div className="line big" key={p.id}>
               <div className="line-art"><Art p={p} /></div>
               <div className="line-info"><Link to={`/products/${p.handle}`}>{p.name}</Link><span className="muted">{money(p.price)}</span>
-                <div className="qty"><button onClick={() => setQty(p.id, qty - 1)}>−</button><span>{qty}</span><button onClick={() => setQty(p.id, qty + 1)}>+</button><button className="link" onClick={() => removeFromCart(p.id)}>Remove</button></div></div>
+                <div className="qty"><div className="qpill"><button onClick={() => setQty(p.id, qty - 1)} aria-label="Decrease quantity">−</button><span>{qty}</span><button onClick={() => setQty(p.id, qty + 1)} aria-label="Increase quantity">+</button></div><button className="link" onClick={() => removeFromCart(p.id)}>Remove</button></div></div>
               <b>{money(p.price * qty)}</b>
             </div>
           ))}

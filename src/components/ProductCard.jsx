@@ -8,7 +8,7 @@ import { Reveal } from './hooks.jsx'
 
 export function Art({ p, big, variant = 0 }) {
   const bgs = [p.bg, '#fff3e0', '#e8f4ff', '#f3e8ff']
-  const img = productImg(p)
+  const img = p.image || productImg(p)
   if (img) return <div className={`art art-photo ${big ? 'art-big' : ''}`}><img src={img} alt={p.name} loading="lazy" /></div>
   return (
     <div className={`art ${big ? 'art-big' : ''}`} style={{ background: `radial-gradient(circle at 28% 22%, #ffffffb0 0, transparent 55%), ${bgs[variant % 4]}` }}>

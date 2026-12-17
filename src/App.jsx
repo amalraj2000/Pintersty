@@ -13,6 +13,8 @@ import Product from './pages/Product.jsx'
 import Search from './pages/Search.jsx'
 import Cart from './pages/Cart.jsx'
 import Checkout from './pages/Checkout.jsx'
+import AdminApp from './admin/AdminApp.jsx'
+import { settings } from './data/products.js'
 import { Login, Account, Wishlist, TrackOrder } from './pages/Account.jsx'
 import { About, Contact, FAQ, Policy, NotFound, Blog, BlogPost } from './pages/Static.jsx'
 
@@ -20,6 +22,9 @@ export default function App() {
   const { pathname } = useLocation()
   const { toast } = useStore()
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  const admin = pathname.startsWith('/admin')
+  if (admin) return <AdminApp />
+  if (settings.maintenance) return <div className="maint"><span>🛠️</span><h1>We'll be right back</h1><p>{settings.storeName} is getting a little makeover. Please check back soon 💗</p><a href="/admin" className="maint-a">Admin</a></div>
   const bare = pathname === '/checkout'
   return (
     <>

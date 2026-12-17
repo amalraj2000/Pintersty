@@ -21,7 +21,7 @@ export function ProductRow({ title, to, list }) {
   return (
     <section className="container sec">
       <Head title={title} to={to} />
-      <Slider>{list.map((p) => <div className="sl-card" key={p.id}><ProductCard p={p} /></div>)}</Slider>
+      <Slider className="frow">{list.map((p, i) => <FCard key={p.id} p={p} delay={(i % 5) * 60} />)}</Slider>
     </section>
   )
 }
@@ -83,7 +83,7 @@ export function WayToCute() {
   const items = priceBands.map((n) => ({ n, p: [...products].filter((p) => p.price <= n).sort((a, b) => b.price - a.price)[0] || products[0] }))
   return (
     <section className="container sec">
-      <Head title="Way To Cute" />
+      <Head title="Pick Your Budget" />
       <Slider>
         {items.map(({ n, p }, i) => (
           <Reveal key={n} delay={i * 70} className="wtc">
@@ -105,7 +105,7 @@ const people = [['👩', '#ffe0ec'], ['👧', '#dff1ff'], ['🧑', '#e6f6dc'], [
 export function ClientSays() {
   return (
     <section className="container sec">
-      <Head title="What Our Client Says" center mascot="🧸" />
+      <Head title="Kind Words From Our Pouch Pals" center />
       <Slider>
         {testimonials.map(([n, c, t], i) => (
           <Reveal key={n} delay={i * 80} className="say">
@@ -129,8 +129,8 @@ export function Reel() {
   return (
     <section className="reel-sec">
       <div className="container center">
-        <Reveal><h2 className="reel-h">Shop The Reel</h2><p className="reel-p">Discover our viral instagram finds. Watch the reels and shop your favourites!</p>
-          <a href="#" className="visit">Visit More <Icon n="chevR" size={14} sw={2} /></a></Reveal>
+        <Reveal><h2 className="reel-h">Pintersty Moments</h2><p className="reel-p">Peek at what is new in our little world and shop the finds you love.</p>
+          <a href="#" className="visit">Follow us <Icon n="chevR" size={14} sw={2} /></a></Reveal>
       </div>
       <div className="reel-wrap"><div className="reel-strip">
         {reels.map(([e, t, bg], i) => (
@@ -143,13 +143,13 @@ export function Reel() {
   )
 }
 
-const spaces = [['A Little World Of Kawaii', '🏪', 'linear-gradient(160deg,#8ec5ff,#f7c9dd)'], ['Tiny Finds Big Smiles', '🛍️', 'linear-gradient(160deg,#dfe8f0,#c7d5e6)'], ['Stationery Heaven', '📚', 'linear-gradient(160deg,#ffd9a8,#f7b5c8)']]
+const spaces = [['Cute, Curated', '🏪', 'linear-gradient(160deg,#8ec5ff,#f7c9dd)'], ['Small Finds, Big Smiles', '🛍️', 'linear-gradient(160deg,#dfe8f0,#c7d5e6)'], ['Desk Dreams', '📚', 'linear-gradient(160deg,#ffd9a8,#f7b5c8)']]
 export function StepInto() {
   return (
     <section className="container sec step">
       <Reveal dir="left" className="step-copy">
-        <h2>Step into<br />Our Space</h2>
-        <p>Where every find feels a little special! From dreamy stationery and stylish accessories to fun gifts and playful treasures, Pintersty brings you a colourful mix of Japanese and Korean-inspired goodies.</p>
+        <h2>Meet the<br />Pintersty World</h2>
+        <p>Every gift tells a story. We hand-pick playful stationery, plushies, charms and cosy decor so you always find something that feels made just for you.</p>
       </Reveal>
       <Slider className="step-slider">
         {spaces.map(([t, e, bg]) => (

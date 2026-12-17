@@ -38,7 +38,7 @@ export default function CartDrawer() {
               <div className="line-info">
                 <Link to={`/products/${p.handle}`} onClick={closeDrawer}>{p.name}</Link>
                 <b>{money(p.price)}</b>
-                <div className="qty"><button onClick={() => setQty(p.id, qty - 1)}>−</button><span>{qty}</span><button onClick={() => setQty(p.id, qty + 1)}>+</button>
+                <div className="qty"><div className="qpill"><button onClick={() => setQty(p.id, qty - 1)} aria-label="Decrease quantity">−</button><span>{qty}</span><button onClick={() => setQty(p.id, qty + 1)} aria-label="Increase quantity">+</button></div>
                   <button className="link" onClick={() => removeFromCart(p.id)}>Remove</button></div>
               </div>
             </div>

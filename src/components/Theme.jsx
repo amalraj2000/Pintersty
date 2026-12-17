@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { settings } from '../data/products.js'
 
 const THEMES = [
   ['berry', 'Blossom Berry Pink', '#FF1A75'],
@@ -9,7 +10,7 @@ const THEMES = [
 ]
 
 export default function Theme() {
-  const [t, setT] = useState(() => localStorage.getItem('pt_theme') || 'berry')
+  const [t, setT] = useState(() => localStorage.getItem('pt_theme') || settings.defaultTheme || 'berry')
   const [open, setOpen] = useState(false)
   useEffect(() => { document.documentElement.dataset.theme = t; localStorage.setItem('pt_theme', t) }, [t])
   return (
