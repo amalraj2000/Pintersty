@@ -1,45 +1,70 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Art } from '../components/ProductCard.jsx'
-import ProductCard from '../components/ProductCard.jsx'
+import { ProductRow, Explore, ClientSays, TrustStrip, Head } from '../components/Sections.jsx'
+import { BannerSmall } from '../components/Banners.jsx'
+import { Icon } from '../components/Icons.jsx'
 import { useStore } from '../context/Store.jsx'
-import { byHandle, catBySlug, products, discount, money } from '../data/products.js'
+import { byHandle, catBySlug, products, money } from '../data/products.js'
 import { NotFound } from './Static.jsx'
+
+function Acc({ title, open: o, children }) {
+  const [open, setOpen] = useState(!!o)
+  return (
+    <div className={`acc2 ${open ? 'open' : ''}`}>
+      <button onClick={() => setOpen(!open)}><span>{title}</span><Icon n="chevD" size={18} /></button>
+      <div className="acc2-b"><div><hr />{children}</div></div>
+    </div>
+  )
+}
 
 export default function Product() {
   const { handle } = useParams()
   const p = byHandle(handle)
   const { addToCart, toggleWish, wishlist } = useStore()
   const [qty, setQty] = useState(1)
+  const [img, setImg] = useState(0)
   const nav = useNavigate()
+  useEffect(() => { setImg(0); setQty(1); document.body.classList.add('pdp-page'); return () => document.body.classList.remove('pdp-page') }, [handle])
   if (!p) return <NotFound />
   const cat = catBySlug(p.category)
-  const related = products.filter((x) => x.category === p.category && x.id !== p.id).slice(0, 4)
+  const related = products.filter((x) => x.id !== p.id).sort((a, b) => (a.category === p.category ? -1 : 1) - (b.category === p.category ? -1 : 1)).slice(0, 8)
+  const share = async () => { try { await navigator.share({ title: p.name, url: location.href }) } catch { navigator.clipboard?.writeText(location.href) } }
   return (
-    <div className="container section">
-      <div className="crumbs"><Link to="/">Home</Link> / <Link to={`/collections/${cat.slug}`}>{cat.name}</Link> / {p.name}</div>
-      <div className="pdp">
-        <Art p={p} big />
-        <div>
-          <h1>{p.name}</h1>
-          <div className="rating">★ {p.rating} <small>({p.reviews} reviews)</small></div>
-          <div className="price big"><s>{money(p.mrp)}</s> <b>{money(p.price)}</b> <span className="badge inline">-{discount(p)}%</span></div>
-          <small className="muted">Taxes included. Shipping calculated at checkout.</small>
-          <p>{p.description}</p>
-          {p.soldOut ? <button className="btn block" disabled>Sold out</button> : (
-            <>
-              <div className="qty lg"><button onClick={() => setQty(Math.max(1, qty - 1))}>−</button><span>{qty}</span><button onClick={() => setQty(qty + 1)}>+</button></div>
-              <div className="pdp-cta">
-                <button className="btn" onClick={() => addToCart(p.id, qty)}>Add to cart</button>
-                <button className="btn ghost" onClick={() => { addToCart(p.id, qty, false); nav('/checkout') }}>Buy it now</button>
-                <button className="btn ghost icon" onClick={() => toggleWish(p.id)}>{wishlist.includes(p.id) ? '♥' : '♡'}</button>
-              </div>
-            </>
-          )}
-          <ul className="facts"><li>🚚 Free shipping above ₹1,499</li><li>↩️ 7-day easy returns</li><li>🎁 Gift-wrap friendly</li></ul>
+    <>
+      <div className="container pdp">
+        <div className="gal">
+          <div className="thumbs">{[0, 1, 2, 3].map((i) => <button key={i} className={i === img ? 'on' : ''} onClick={() => setImg(i)} aria-label={`Image ${i + 1}`}><Art p={p} variant={i} /></button>)}</div>
+          <div className="main-img">
+            <Art p={p} big variant={img} />
+            <button className="g-arrow l" onClick={() => setImg((img + 3) % 4)} aria-label="Previous"><Icon n="chevR" size={18} style={{ transform: 'scaleX(-1)' }} /></button>
+            <button className="g-arrow r" onClick={() => setImg((img + 1) % 4)} aria-label="Next"><Icon n="chevR" size={18} /></button>
+          </div>
+        </div>
+        <div className="pinfo">
+          <div className="ptitle"><h1>{p.name}</h1>
+            <div className="pact"><button className={wishlist.includes(p.id) ? 'on' : ''} onClick={() => toggleWish(p.id)} aria-label="Wishlist"><Icon n="heart" size={20} fill={wishlist.includes(p.id) ? 'currentColor' : 'none'} /></button><button onClick={share} aria-label="Share"><Icon n="share" size={20} /></button></div></div>
+          <div className="pp"><b>{money(p.price)}</b>{p.mrp > p.price && <s>{money(p.mrp)}</s>}</div>
+          <p className="tax">Inclusive of all taxes</p>
+          <p className={`stock ${p.soldOut ? 'out' : ''}`}><i />{p.soldOut ? 'Out of stock' : 'In stock'}</p>
+          {!p.soldOut && <div className="qstep"><button onClick={() => setQty(Math.max(1, qty - 1))} aria-label="Decrease"><Icon n="minus" size={16} sw={2.6} /></button><span>{qty}</span><button onClick={() => setQty(qty + 1)} aria-label="Increase"><Icon n="plus" size={16} sw={2.6} /></button></div>}
+          <button className="add-main" disabled={p.soldOut} onClick={() => addToCart(p.id, qty)}>{p.soldOut ? 'Sold out' : <>Add to cart <Icon n="bag" size={22} /></>}</button>
+          <button className="buy-now" disabled={p.soldOut} onClick={() => { addToCart(p.id, qty, false); nav('/checkout') }}>Buy it now</button>
+          <p className="safe">Guaranteed safe checkout</p>
+          <Acc title="SHIPPING & DELIVERY" open><p>Fast Delivery 3–8 Working Day (Across India)</p><p>Free Shipping on Orders Above 1499</p></Acc>
+          <Acc title="PRODUCT DETAILS"><p>{p.description}</p><ul><li>Category: <Link to={`/collections/${cat.slug}`}>{cat.name}</Link></li><li>Rated {p.rating}★ by {p.reviews} customers</li><li>Easy 7-day returns</li></ul></Acc>
         </div>
       </div>
-      {related.length > 0 && <><h2 className="page-h" style={{ marginTop: 48 }}>You may also love</h2><div className="grid">{related.map((r) => <ProductCard key={r.id} p={r} />)}</div></>}
-    </div>
+      <TrustStrip />
+      <ProductRow title="You May Also Like" list={related} />
+      <Explore />
+      <ClientSays />
+      <BannerSmall />
+      <div className="sticky-add">
+        <div className="sa-art"><Art p={p} /></div>
+        <div className="sa-t"><span>{p.name}</span><small>{money(p.price)}</small></div>
+        <button disabled={p.soldOut} onClick={() => addToCart(p.id, qty)}>{p.soldOut ? 'Sold out' : 'Add to cart'}</button>
+      </div>
+    </>
   )
 }

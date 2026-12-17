@@ -2,6 +2,7 @@ import { Routes, Route, useLocation } from 'react-router-dom'
 import { useEffect } from 'react'
 import Header, { MobileBar } from './components/Header.jsx'
 import EmailPopup from './components/EmailPopup.jsx'
+import WhatsApp from './components/WhatsApp.jsx'
 import Footer from './components/Footer.jsx'
 import CartDrawer from './components/CartDrawer.jsx'
 import { useStore } from './context/Store.jsx'
@@ -18,9 +19,10 @@ export default function App() {
   const { pathname } = useLocation()
   const { toast } = useStore()
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  const bare = pathname === '/checkout'
   return (
     <>
-      <Header />
+      {!bare && <Header />}
       <main>
         <Routes>
           <Route path="/" element={<Home />} />
@@ -42,10 +44,11 @@ export default function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
-      <Footer />
+      {!bare && <Footer />}
       <CartDrawer />
-      <MobileBar />
-      <EmailPopup />
+      {!bare && <MobileBar />}
+      {!bare && <EmailPopup />}
+      {!bare && <WhatsApp />}
       {toast && <div className="toast">{toast}</div>}
     </>
   )

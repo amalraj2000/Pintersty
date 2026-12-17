@@ -29,12 +29,12 @@ export function Counter({ to, suffix = '+' }) {
     raf = requestAnimationFrame(step)
     return () => cancelAnimationFrame(raf)
   }, [seen, to])
-  return <span ref={ref}>{n.toLocaleString('en-IN')}{suffix}</span>
+  return <span ref={ref}>{n}{suffix}</span>
 }
 
-export function Marquee({ items }) {
+export function Marquee({ items, icon = '🧸' }) {
   const row = [...items, ...items, ...items, ...items]
   return (
-    <div className="marquee"><div className="marquee-track">{[0, 1].map((k) => <div key={k} className="marquee-row" aria-hidden={k === 1}>{row.map((t, i) => <span key={i}>{t}<i>✦</i></span>)}</div>)}</div></div>
+    <div className="marquee"><div className="marquee-track">{[0, 1].map((k) => <div key={k} className="marquee-row" aria-hidden={k === 1}>{row.map((t, i) => <span key={i}>{t}<i>{icon}</i></span>)}</div>)}</div></div>
   )
 }

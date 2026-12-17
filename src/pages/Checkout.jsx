@@ -1,40 +1,127 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import Logo from '../components/Logo.jsx'
+import { Art } from '../components/ProductCard.jsx'
+import { Icon } from '../components/Icons.jsx'
 import { useStore } from '../context/Store.jsx'
-import { money } from '../data/products.js'
-import { shipping } from './Cart.jsx'
+import { money, FREE_SHIP } from '../data/products.js'
+
+const STATES = ['Andhra Pradesh', 'Assam', 'Bihar', 'Chandigarh', 'Chhattisgarh', 'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Odisha', 'Punjab', 'Rajasthan', 'Tamil Nadu', 'Telangana', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal']
+const shipFee = (sub) => (sub >= FREE_SHIP ? 0 : 60)
+
+function Field({ label, children, icon }) {
+  return <label className="cf">{children}{icon && <span className="cf-i">{icon}</span>}</label>
+}
+
+function PaySheet({ total, onClose, onPay }) {
+  const [sel, setSel] = useState('upi')
+  const rec = [['upi', '📲', 'UPI – scan & pay'], ['upiid', '🆔', 'UPI ID'], ['wallet', '👛', 'Wallets']]
+  return (
+    <div className="paysheet">
+      <div className="ps-h"><button onClick={onClose} aria-label="Back"><Icon n="chevR" size={22} sw={2.2} style={{ transform: 'scaleX(-1)' }} /></button><span className="ps-logo">P</span><div><b>Pintersty</b><small>Demo secure checkout</small></div></div>
+      <div className="ps-bar">🛍️ Demo mode — no real payment is taken</div>
+      <div className="ps-body">
+        <h2>Payment Options</h2>
+        <h4>Available Offers</h4>
+        <div className="ps-offers"><span>🎁 Use code CUTE10 for 10% off</span></div>
+        <h4>Recommended</h4>
+        <div className="ps-list">{rec.map(([k, e, t]) => <button key={k} className={sel === k ? 'on' : ''} onClick={() => setSel(k)}><span>{e}</span>{t}<Icon n="chevR" size={16} /></button>)}</div>
+        <h4>All Payment Options</h4>
+        <div className="ps-list">{[['card', '💳', 'Cards'], ['nb', '🏦', 'Netbanking'], ['cod', '💵', 'Cash on delivery']].map(([k, e, t]) => <button key={k} className={sel === k ? 'on' : ''} onClick={() => setSel(k)}><span>{e}</span>{t}<Icon n="chevR" size={16} /></button>)}</div>
+        <p className="ps-note">By proceeding, I agree to the Terms &amp; Privacy Notice.</p>
+      </div>
+      <div className="ps-f"><div><b>{money(total).replace('Rs. ', '₹').replace('.00', '')}</b><small>View Details</small></div><button onClick={() => onPay(sel)}>Continue</button></div>
+    </div>
+  )
+}
 
 export default function Checkout() {
-  const { lines, subtotal, user, placeOrder } = useStore()
+  const { lines, subtotal, user, placeOrder, count } = useStore()
+  const [open, setOpen] = useState(false)
+  const [code, setCode] = useState('')
+  const [applied, setApplied] = useState(false)
+  const [showCode, setShowCode] = useState(false)
+  const [billing, setBilling] = useState('same')
+  const [pay, setPay] = useState('online')
+  const [addr, setAddr] = useState({})
+  const [sheet, setSheet] = useState(false)
   const [done, setDone] = useState(null)
-  const [pay, setPay] = useState('cod')
-  if (done) return <div className="container section center"><h1 className="page-h">Thank you! 🎉</h1><p>Your order <b>{done.id}</b> is confirmed. (Demo store – no payment was taken.)</p><Link to="/track-order" className="btn">Track order</Link></div>
-  if (!lines.length) return <div className="container section center"><h1 className="page-h">Nothing to check out</h1><Link to="/collections/all" className="btn">Go shopping</Link></div>
-  const ship = shipping(subtotal)
-  const submit = (e) => {
-    e.preventDefault()
-    const f = Object.fromEntries(new FormData(e.target))
-    setDone(placeOrder({ customer: f, payment: pay, total: subtotal + ship }))
-  }
-  return (
-    <form className="container section two" onSubmit={submit}>
-      <div>
-        <h1 className="page-h">Checkout</h1>
-        <fieldset><legend>Contact</legend><input name="email" type="email" required placeholder="Email" defaultValue={user?.email || ''} /><input name="phone" required placeholder="Phone" /></fieldset>
-        <fieldset><legend>Delivery</legend>
-          <input name="name" required placeholder="Full name" defaultValue={user?.name || ''} /><input name="address" required placeholder="Address" />
-          <div className="two-in"><input name="city" required placeholder="City" /><input name="pin" required pattern="\d{6}" placeholder="PIN code" /></div><input name="state" required placeholder="State" /></fieldset>
-        <fieldset><legend>Payment</legend>
-          {[['cod', 'Cash on delivery'], ['upi', 'UPI'], ['card', 'Credit / debit card']].map(([v, l]) => <label key={v} className="radio"><input type="radio" checked={pay === v} onChange={() => setPay(v)} /> {l}</label>)}
-          <small className="muted">Demo only — no real payment is processed.</small></fieldset>
-        <button className="btn">Place order · {money(subtotal + ship)}</button>
+  const disc = applied ? Math.round(subtotal * 0.1) : 0
+  const ship = shipFee(subtotal)
+  const total = subtotal - disc + ship
+  const filled = addr.address && addr.pin && addr.city
+  const form = useMemo(() => ({ onChange: (e) => setAddr((a) => ({ ...a, [e.target.name]: e.target.value })) }), [])
+
+  if (done) return (
+    <div className="co-done"><Logo /><h1>Thank you! 🎉</h1><p>Your order <b>#{done.id}</b> is confirmed.</p><p className="muted">Demo store — no payment was taken.</p><Link to="/track-order" className="btn">Track order</Link> <Link to="/" className="btn ghost">Continue shopping</Link></div>
+  )
+  if (!lines.length) return <div className="co-done"><Logo /><h1>Your cart is empty</h1><Link to="/collections/all" className="btn">Go shopping</Link></div>
+
+  const submit = (e) => { e.preventDefault(); if (pay === 'cod') finish('cod'); else setSheet(true) }
+  const finish = (method) => { setDone(placeOrder({ customer: addr, payment: method, total, discount: disc })); setSheet(false) }
+
+  const Summary = () => (
+    <div className="co-sum-body">
+      {lines.map(({ product: p, qty }) => (
+        <div className="co-line" key={p.id}><div className="co-thumb"><Art p={p} /><i>{qty}</i></div><span>{p.name}</span><b>{money(p.price * qty)}</b></div>
+      ))}
+      <div className="co-disc">
+        {showCode || applied ? <form onSubmit={(e) => { e.preventDefault(); if (code.trim().toUpperCase() === 'CUTE10') setApplied(true) }}><input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Discount code (try CUTE10)" /><button className="btn small">Apply</button></form> : <button type="button" className="adddisc" onClick={() => setShowCode(true)}><span>🏷️</span> Add discount</button>}
+        {applied && <p className="ok">CUTE10 applied — you saved {money(disc)}</p>}
       </div>
-      <aside className="summary">
-        <h3>Your items</h3>
-        {lines.map(({ product: p, qty }) => <div className="row" key={p.id}><span>{p.emoji} {p.name} × {qty}</span><b>{money(p.price * qty)}</b></div>)}
-        <div className="row"><span>Shipping</span><b>{ship ? money(ship) : 'Free'}</b></div>
-        <div className="row total"><span>Total</span><b>{money(subtotal + ship)}</b></div>
-      </aside>
-    </form>
+      <div className="co-row"><span>Subtotal · {count} item{count > 1 ? 's' : ''}</span><b>{money(subtotal)}</b></div>
+      {applied && <div className="co-row"><span>Discount</span><b>−{money(disc)}</b></div>}
+      <div className="co-row"><span>Shipping</span><b>{filled ? (ship ? money(ship) : 'Free') : <small>Enter shipping address</small>}</b></div>
+      <div className="co-row total"><span>Total</span><b><em>INR</em> {money(total).replace('Rs. ', '₹')}</b></div>
+    </div>
+  )
+
+  return (
+    <div className="co">
+      <div className="co-top"><Logo /></div>
+      <button type="button" className="co-toggle" onClick={() => setOpen(!open)}><span>Order summary <Icon n="chevD" size={16} style={{ transform: open ? 'rotate(180deg)' : 'none' }} /></span><b>{money(total).replace('Rs. ', '₹')}</b></button>
+      {open && <div className="co-mobsum"><Summary /></div>}
+      <div className="co-grid">
+        <form className="co-form" onSubmit={submit} onChange={form.onChange}>
+          <h2>Contact</h2>
+          <Field icon={<Icon n="eye" size={0} />}><input name="email" type="email" required placeholder="Email" defaultValue={user?.email || ''} /></Field>
+          <label className="chk2"><input type="checkbox" defaultChecked /> Email me with news and offers</label>
+          <h2>Delivery</h2>
+          <label className="cf sel"><small>Country/Region</small><select name="country" defaultValue="India"><option>India</option></select><Icon n="chevD" size={16} /></label>
+          <div className="cf-two"><Field><input name="first" required placeholder="First name" defaultValue={user?.name?.split(' ')[0] || ''} /></Field><Field><input name="last" placeholder="Last name" /></Field></div>
+          <Field icon={<Icon n="search" size={18} />}><input name="address" required placeholder="Address" /></Field>
+          <Field><input name="apt" placeholder="Apartment, suite, etc. (optional)" /></Field>
+          <div className="cf-two"><Field><input name="city" required placeholder="City" /></Field>
+            <label className="cf sel"><small>State</small><select name="state" defaultValue="Kerala">{STATES.map((s) => <option key={s}>{s}</option>)}</select><Icon n="chevD" size={16} /></label></div>
+          <Field><input name="pin" required pattern="\d{6}" inputMode="numeric" placeholder="PIN code" /></Field>
+          <Field icon="?"><input name="phone" required inputMode="tel" placeholder="Phone" /></Field>
+          <label className="chk2"><input type="checkbox" /> Save this information for next time</label>
+
+          <h3>Shipping method</h3>
+          {filled ? <div className="ship-ok"><span><input type="radio" checked readOnly /> Standard delivery (3–8 working days)</span><b>{ship ? money(ship) : 'Free'}</b></div> : <div className="ship-ph">Enter your shipping address to view available shipping methods.</div>}
+
+          <h2>Payment</h2>
+          <p className="muted sm">All transactions are secure and encrypted.</p>
+          <div className="paybox">
+            <label className={`pb-h ${pay === 'online' ? 'on' : ''}`}><input type="radio" checked={pay === 'online'} onChange={() => setPay('online')} /><span>Secure online payment (UPI, Card, Netbanking)</span><span className="chips"><i className="upi">UPI</i><i className="visa">VISA</i><i className="mc"><u /><u /></i><i className="more">+11</i></span></label>
+            {pay === 'online' && <div className="pb-b">You'll be shown the payment options to complete your purchase</div>}
+            <label className={`pb-h ${pay === 'cod' ? 'on' : ''}`}><input type="radio" checked={pay === 'cod'} onChange={() => setPay('cod')} /><span>Cash on delivery (COD)</span></label>
+          </div>
+
+          <h3>Billing address</h3>
+          <div className="paybox">
+            <label className={`pb-h ${billing === 'same' ? 'on' : ''}`}><input type="radio" checked={billing === 'same'} onChange={() => setBilling('same')} /><b>Same as shipping address</b></label>
+            <label className={`pb-h ${billing === 'diff' ? 'on' : ''}`}><input type="radio" checked={billing === 'diff'} onChange={() => setBilling('diff')} /><b>Use a different billing address</b></label>
+          </div>
+          {billing === 'diff' && <Field><input placeholder="Billing address" required /></Field>}
+
+          <div className="co-mobtotal"><div className="co-thumb"><Art p={lines[0].product} /></div><div><b>Total</b><small>{count} item{count > 1 ? 's' : ''}</small></div><span><em>INR</em> <b>{money(total).replace('Rs. ', '₹')}</b></span></div>
+          <button className="paynow">Pay now</button>
+          <p className="co-links"><Link to="/policies/terms">Terms and policies</Link></p>
+        </form>
+        <aside className="co-side"><Summary /></aside>
+      </div>
+      {sheet && <PaySheet total={total} onClose={() => setSheet(false)} onPay={finish} />}
+    </div>
   )
 }
