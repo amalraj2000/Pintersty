@@ -1,38 +1,29 @@
-import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Reveal } from './hooks.jsx'
 import { Icon } from './Icons.jsx'
+import { bannerImg } from '../data/images.js'
 
 const Snow = ({ n = 22 }) => (
   <div className="snow" aria-hidden>{Array.from({ length: n }, (_, i) => <i key={i} style={{ left: `${(i * 47) % 100}%`, top: `${(i * 29) % 85}%`, '--s': `${3 + (i % 4) * 2}px`, animationDelay: `${(i % 7) * 0.45}s` }} />)}</div>
 )
 
-const slides = [
-  { cls: 'h-xmas', a: 'Merry', b: 'Little Things', sub: 'A little magic in every gift', to: '/collections/gift-picks', art: ['🐘', '🎁', '🎄', '🎄', '🎁'] },
-  { cls: 'h-cute', a: 'Hello,', b: 'Cuteness', sub: 'Kawaii stationery & gifts you’ll love', to: '/collections/new-arrivals', art: ['🧸', '🍓', '🎀', '🌷', '🍭'] },
-]
-
 export function Hero() {
-  const [i, setI] = useState(0)
-  const [hold, setHold] = useState(false)
-  useEffect(() => { if (hold) return; const t = setInterval(() => setI((x) => (x + 1) % slides.length), 5500); return () => clearInterval(t) }, [hold])
   return (
-    <section className="hero" onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}>
-      {slides.map((s, k) => (
-        <div key={k} className={`hero-slide ${s.cls} ${k === i ? 'on' : ''}`}>
-          <Snow />
-          <div className="hero-copy">
-            <h1><span className="script w">{s.a}</span><span className="script y">{s.b}</span></h1>
-            <p>{s.sub}</p>
-            <Link to={s.to} className="cta-cream">Shop Now <Icon n="arrow" size={20} sw={2.4} style={{ transform: 'rotate(45deg)' }} /></Link>
-          </div>
-          <div className="hero-art" aria-hidden>
-            <span className="m">{s.art[0]}</span><span className="o a">{s.art[1]}</span><span className="o b">{s.art[2]}</span><span className="o c">{s.art[3]}</span><span className="o d">{s.art[4]}</span>
-          </div>
-          <div className="clouds" aria-hidden />
+    <section className="hero2">
+      <div className="container hero2-in">
+        <div className="hero2-copy">
+          <h1>Cute Things…<span>Happier You! <i>💖</i></span></h1>
+          <p>Handcrafted Korean diecuts &amp; adorable gifts to brighten your day.</p>
+          <Link to="/collections/new-arrivals" className="shopnow">Explore New Arrivals <Icon n="arrow" size={18} sw={2.2} style={{ transform: 'rotate(45deg)' }} /></Link>
         </div>
-      ))}
-      <div className="hero-dots">{slides.map((_, k) => <button key={k} className={k === i ? 'on' : ''} onClick={() => setI(k)} aria-label={`Slide ${k + 1}`} />)}</div>
+        <div className={`hero2-art ${bannerImg('hero') ? 'has-img' : ''}`} aria-hidden>
+          {bannerImg('hero') ? <img className="hero2-img" src={bannerImg('hero')} alt="" /> : <><span className="cat">🐱</span><span className="hrt">💖</span>
+          <span className="pol p1">📖</span><span className="pol p2">🎁</span>
+          <span className="burst"><small>Up to</small><b>50%</b><em>OFF</em></span>
+          <span className="fl f1">🌸</span><span className="fl f2">🌸</span><span className="fl f3">🌷</span>
+          <span className="hh h1">💗</span><span className="hh h2">💕</span><span className="hh h3">💗</span></>}
+        </div>
+      </div>
     </section>
   )
 }

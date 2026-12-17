@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import Header, { MobileBar } from './components/Header.jsx'
 import EmailPopup from './components/EmailPopup.jsx'
 import WhatsApp from './components/WhatsApp.jsx'
+import Theme from './components/Theme.jsx'
 import Footer from './components/Footer.jsx'
 import CartDrawer from './components/CartDrawer.jsx'
 import { useStore } from './context/Store.jsx'
@@ -49,6 +50,7 @@ export default function App() {
       {!bare && <MobileBar />}
       {!bare && <EmailPopup />}
       {!bare && <WhatsApp />}
+      {!bare && <Theme />}
       {toast && <div className="toast">{toast}</div>}
     </>
   )

@@ -1,6 +1,6 @@
 export const BRAND = { name: 'Pintersty', tagline: 'Every gift tells a story', logoWord: 'PINTERSTEY' }
-export const FREE_SHIP = 1499
-export const GIFT_TIERS = [999, 1499]
+export const FREE_SHIP = 999
+export const GIFT_TIERS = [599, 999]
 
 export const categories = [
   { slug: 'drinkware-kitchen', name: 'Drinkware & Kitchen', emoji: '🥤', color: '#d6ecff', subs: ['Mugs', 'Tumblers', 'Water Bottles', 'Lunch Boxes', 'Kitchen Cuties'] },

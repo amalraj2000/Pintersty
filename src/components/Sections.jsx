@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Slider from './Slider.jsx'
-import ProductCard from './ProductCard.jsx'
+import ProductCard, { FCard } from './ProductCard.jsx'
 import { Reveal, Counter } from './hooks.jsx'
 import { Icon, Quote } from './Icons.jsx'
-import { categories, products, priceBands, money, testimonials } from '../data/products.js'
+import { categoryImg } from '../data/images.js'
+import { categories, products, priceBands, money, testimonials, FREE_SHIP } from '../data/products.js'
 
 export function Head({ title, to, mascot, center }) {
   return (
@@ -179,6 +180,45 @@ export function TrustStrip() {
         <span className="spark a">✦</span><span className="spark b">★</span>
         {[['💎', 'Premium quality products'], ['🎁', 'Authentic Kawaii Vibes'], ['🧺', 'Hand Picked with care'], ['📦', 'Unique Collections']].map(([e, t]) => <div key={t}><i>{e}</i><span>{t}</span></div>)}
       </Reveal>
+    </section>
+  )
+}
+
+export function CatStrip() {
+  return (
+    <section className="container catstrip">
+      <div className="cs-row">
+        {categories.map((c, i) => (
+          <Reveal key={c.slug} delay={i * 40} className="cs-item">
+            <Link to={`/collections/${c.slug}`}><span className="cs-c" style={{ background: `radial-gradient(circle at 30% 25%, #fff 0, ${c.color} 70%)` }}>{categoryImg(c.slug) ? <img src={categoryImg(c.slug)} alt="" /> : c.emoji}</span><b>{c.name.replace(' & ', ' & ')}</b></Link>
+          </Reveal>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+export function FeaturedProducts() {
+  const [cat, setCat] = useState('all')
+  const base = products.filter((p) => p.popular || p.isNew)
+  const list = (cat === 'all' ? base : products.filter((p) => p.category === cat)).slice(0, 10)
+  return (
+    <section className="container featured">
+      <div className="chips">
+        <button className={cat === 'all' ? 'on' : ''} onClick={() => setCat('all')}>All</button>
+        {categories.map((c) => <button key={c.slug} className={cat === c.slug ? 'on' : ''} onClick={() => setCat(c.slug)}>{c.name}</button>)}
+      </div>
+      <div className="ft-head"><h2><span className="spark">✨</span> Weekly Curated Favorites</h2><Link to={cat === 'all' ? '/collections/popular' : `/collections/${cat}`} className="ft-all">View All ({cat === 'all' ? products.length : products.filter((p) => p.category === cat).length}) <Icon n="arrow" size={16} sw={2.4} style={{ transform: 'rotate(45deg)' }} /></Link></div>
+      <div className="fgrid2" key={cat}>{list.map((p, i) => <FCard key={p.id} p={p} delay={(i % 5) * 60} />)}</div>
+    </section>
+  )
+}
+
+export function FeatureStrip() {
+  const f = [['🚚', 'Free Shipping', `On orders above ₹${FREE_SHIP}`], ['↩️', 'Easy Returns', '7-day hassle-free returns'], ['🎁', 'Gift Ready', 'Cute packaging on request'], ['🔒', 'Secure & Reliable', 'Safe checkout every time'], ['💬', 'Friendly Support', 'We reply fast on WhatsApp']]
+  return (
+    <section className="container fstrip">
+      {f.map(([e, t, d]) => <div key={t}><span>{e}</span><div><b>{t}</b><small>{d}</small></div></div>)}
     </section>
   )
 }

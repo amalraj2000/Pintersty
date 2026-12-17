@@ -18,7 +18,7 @@ export default function Footer() {
   const [done, setDone] = useState(false)
   return (
     <footer className="footer">
-      <svg className="fwave" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden><path d="M0 50C200 110 430 -10 720 40S1200 100 1440 30V90H0Z" fill="#F65B6D" /></svg>
+      <svg className="fwave" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden><path style={{ fill: "var(--coral)" }} d="M0 50C200 110 430 -10 720 40S1200 100 1440 30V90H0Z" fill="#F65B6D" /></svg>
       <div className="fbody">
         <Reveal className="container fgrid">
           <div className="fnews">

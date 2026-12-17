@@ -2,11 +2,14 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useStore } from '../context/Store.jsx'
 import { money } from '../data/products.js'
+import { productImg } from '../data/images.js'
 import { Icon } from './Icons.jsx'
 import { Reveal } from './hooks.jsx'
 
 export function Art({ p, big, variant = 0 }) {
   const bgs = [p.bg, '#fff3e0', '#e8f4ff', '#f3e8ff']
+  const img = productImg(p)
+  if (img) return <div className={`art art-photo ${big ? 'art-big' : ''}`}><img src={img} alt={p.name} loading="lazy" /></div>
   return (
     <div className={`art ${big ? 'art-big' : ''}`} style={{ background: `radial-gradient(circle at 28% 22%, #ffffffb0 0, transparent 55%), ${bgs[variant % 4]}` }}>
       <span className="art-emoji">{variant === 2 ? p.emoji + p.emoji : variant === 3 ? '🎁' : p.emoji}</span>
@@ -56,8 +59,30 @@ export default function ProductCard({ p, delay = 0 }) {
         {sw && <span className="sw">{sw.map((c) => <i key={c} style={{ background: c }} />)}<small>+{p.id % 7 + 1}</small></span>}
       </div>
       <div className="pprice"><b>{money(p.price)}</b>{p.mrp > p.price && <s>{money(p.mrp)}</s>}</div>
-      <button className="pc-add" disabled={p.soldOut} onClick={() => addToCart(p.id)}>{p.soldOut ? 'Sold out' : <>Add to cart <Icon n="bag" size={18} /></>}</button>
+      <button className="pc-add" disabled={p.soldOut} onClick={() => addToCart(p.id)}>{p.soldOut ? 'Sold out' : <>Add to Pouch <Icon n="bag" size={18} /></>}</button>
       {qv && <QuickView p={p} onClose={() => setQv(false)} />}
+    </Reveal>
+  )
+}
+
+export function FCard({ p, delay = 0 }) {
+  const { addToCart, toggleWish, wishlist } = useStore()
+  const liked = wishlist.includes(p.id)
+  const rs = (n) => '₹' + n.toLocaleString('en-IN')
+  return (
+    <Reveal className="fcard" delay={delay}>
+      <div className="fc-img">
+        <Link to={`/products/${p.handle}`} aria-label={p.name}><Art p={p} /></Link>
+        <button className={`pc-heart ${liked ? 'on' : ''}`} onClick={() => toggleWish(p.id)} aria-label="Wishlist"><Icon n="heart" size={18} fill={liked ? 'currentColor' : 'none'} /></button>
+      </div>
+      <div className="fc-info">
+        <Link to={`/products/${p.handle}`} className="fc-name">{p.name}</Link>
+        <div className="fc-price"><b>{rs(p.price)}</b>{p.mrp > p.price && <small>MRP <s>{rs(p.mrp)}</s></small>}</div>
+        <div className="fc-foot">
+          <span className="fc-meta">{p.popular && <em className="best">🔥 Best Seller</em>}<span className="fc-rate"><Icon n="star" size={13} sw={1.6} style={{ fill: '#ffb400', stroke: '#ffb400' }} /> {p.rating} <small>({p.reviews})</small></span></span>
+          <button className="fc-add" disabled={p.soldOut} onClick={() => addToCart(p.id)}>{p.soldOut ? 'Sold out' : <><Icon n="plus" size={15} sw={2.6} /> Add to Pouch</>}</button>
+        </div>
+      </div>
     </Reveal>
   )
 }
