@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { PERMS, useAdmin } from '../adminStore.jsx'
-import { Badge, DataTable, Field, IconBtn, Modal, PageHead, Switch, fdate } from '../ui.jsx'
+import { Badge, DataTable, Field, IconBtn, Ico, Modal, PageHead, Switch, fdate } from '../ui.jsx'
 
 const blank = { name: '', email: '', phone: '', password: '', perms: ['orders'], status: 'active' }
 
@@ -10,7 +10,7 @@ export default function Admins() {
   const save = async (e) => {
     e.preventDefault()
     const err = await saveAdmin(f.id ? { ...f, password: f.password || undefined } : f)
-    if (!err) { notify(f.id ? 'Admin updated ✓' : 'Sub admin added ✓'); setF(null) }
+    if (!err) { notify(f.id ? 'Admin updated' : 'Sub admin added'); setF(null) }
   }
   const togglePerm = (k) => setF({ ...f, perms: f.perms.includes(k) ? f.perms.filter((x) => x !== k) : [...f.perms, k] })
   return (
@@ -22,7 +22,7 @@ export default function Admins() {
         { key: 'perms', label: 'Access', render: (a) => a.role === 'super' ? <span className="muted">Everything</span> : <div className="chips2">{a.perms.length ? a.perms.map((p) => <span key={p}>{PERMS.find((x) => x[0] === p)?.[1]}</span>) : <span className="muted">None</span>}</div> },
         { key: 'created', label: 'Added', render: (a) => fdate(a.created) },
         { key: 'status', label: 'Status', render: (a) => a.role === 'super' ? <Badge s="active" /> : <div className="stcell"><Switch on={a.status === 'active'} onChange={(v) => saveAdmin({ id: a.id, status: v ? 'active' : 'disabled' })} label="Toggle status" /><Badge s={a.status} /></div> },
-        { key: 'act', label: 'Actions', render: (a) => a.role === 'super' ? <span className="muted">—</span> : <div className="acts"><IconBtn title="Edit" onClick={() => setF({ ...a, password: '' })}>✏️</IconBtn><IconBtn danger title="Remove" onClick={() => confirm(`Remove ${a.name}?`) && deleteAdmin(a.id)}>🗑️</IconBtn></div> },
+        { key: 'act', label: 'Actions', render: (a) => a.role === 'super' ? <span className="muted">—</span> : <div className="acts"><IconBtn title="Edit" onClick={() => setF({ ...a, password: '' })}><Ico n="edit" /></IconBtn><IconBtn danger title="Remove" onClick={() => confirm(`Remove ${a.name}?`) && deleteAdmin(a.id)}><Ico n="trash" /></IconBtn></div> },
       ]} />
       {f && (
         <Modal title={f.id ? 'Edit sub admin' : 'Add sub admin'} onClose={() => setF(null)}>

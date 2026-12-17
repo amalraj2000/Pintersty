@@ -6,7 +6,7 @@ export default function Settings() {
   const { settings, saveSettings, notify } = useAdmin()
   const [s, setS] = useState(settings)
   const set = (k) => (e) => setS({ ...s, [k]: e.target.value })
-  const save = (e) => { e.preventDefault(); saveSettings({ ...s, freeShip: +s.freeShip, shipFee: +s.shipFee }); notify('Settings saved ✓ (storefront updated)') }
+  const save = (e) => { e.preventDefault(); saveSettings({ ...s, freeShip: +s.freeShip, shipFee: +s.shipFee }); notify('Settings saved. The storefront is updated.') }
   return (
     <>
       <PageHead title="Site settings" sub="Changes apply to the storefront straight away." />

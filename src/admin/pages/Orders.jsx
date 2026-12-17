@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useAdmin } from '../adminStore.jsx'
-import { Badge, DataTable, Field, IconBtn, Modal, PageHead, fdate, fmt } from '../ui.jsx'
+import { Badge, DataTable, Field, IconBtn, Ico, Modal, PageHead, fdate, fmt } from '../ui.jsx'
 import { STATUSES } from './Dashboard.jsx'
 
 export default function Orders() {
@@ -8,7 +8,7 @@ export default function Orders() {
   const [sel, setSel] = useState(null)
   const [form, setForm] = useState({})
   const open = (o) => { setSel(o); setForm({ status: o.status, courier: o.tracking?.courier || '', number: o.tracking?.number || '', note: o.tracking?.note || '' }) }
-  const save = () => { updateOrder(sel.id, { status: form.status, tracking: { courier: form.courier, number: form.number, note: form.note } }); notify('Order updated ✓'); setSel(null) }
+  const save = () => { updateOrder(sel.id, { status: form.status, tracking: { courier: form.courier, number: form.number, note: form.note } }); notify('Order updated'); setSel(null) }
   const name = (o) => o.customer ? `${o.customer.first || ''} ${o.customer.last || ''}`.trim() || o.customer.email || '—' : '—'
   const rows = [...orders].sort((a, b) => new Date(b.date) - new Date(a.date))
   return (
@@ -23,8 +23,8 @@ export default function Orders() {
           { key: 'total', label: 'Total', sortBy: (o) => o.total, render: (o) => <b>{fmt(o.total)}</b> },
           { key: 'pay', label: 'Payment', render: (o) => <Badge s={o.payment === 'cod' ? 'cod' : 'paid'}>{o.payment === 'cod' ? 'Cash on delivery' : 'Paid online'}</Badge> },
           { key: 'trk', label: 'Tracking', render: (o) => o.tracking?.number ? <div className="cell2"><b>{o.tracking.number}</b><small>{o.tracking.courier}</small></div> : <span className="muted">—</span> },
-          { key: 'status', label: 'Status', render: (o) => <select className={`stsel ab-${o.status.toLowerCase()}`} value={o.status} onChange={(e) => { updateOrder(o.id, { status: e.target.value }); notify(`Order #${o.id} → ${e.target.value}`) }}>{STATUSES.map((s) => <option key={s}>{s}</option>)}</select> },
-          { key: 'act', label: 'Actions', render: (o) => <div className="acts"><IconBtn title="View / track" onClick={() => open(o)}>👁️</IconBtn><IconBtn danger title="Delete" onClick={() => confirm(`Delete order #${o.id}?`) && deleteOrder(o.id)}>🗑️</IconBtn></div> },
+          { key: 'status', label: 'Status', render: (o) => <select className={`stsel ab-${o.status.toLowerCase()}`} value={o.status} onChange={(e) => { updateOrder(o.id, { status: e.target.value }); notify(`Order #${o.id} set to ${e.target.value}`) }}>{STATUSES.map((s) => <option key={s}>{s}</option>)}</select> },
+          { key: 'act', label: 'Actions', render: (o) => <div className="acts"><IconBtn title="View / track" onClick={() => open(o)}><Ico n="view" /></IconBtn><IconBtn danger title="Delete" onClick={() => confirm(`Delete order #${o.id}?`) && deleteOrder(o.id)}><Ico n="trash" /></IconBtn></div> },
         ]} />
       {sel && (
         <Modal title={`Order #${sel.id}`} onClose={() => setSel(null)} wide>

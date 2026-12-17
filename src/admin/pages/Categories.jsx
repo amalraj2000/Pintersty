@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useAdmin } from '../adminStore.jsx'
-import { Badge, DataTable, Field, IconBtn, Modal, PageHead, Switch } from '../ui.jsx'
+import { Badge, DataTable, Field, IconBtn, Ico, Modal, PageHead, Switch } from '../ui.jsx'
 
 const blank = { name: '', emoji: '🎀', color: '#ffd6e8', subs: '', status: 'active' }
 export const slugify = (s) => s.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
@@ -19,7 +19,7 @@ export default function Categories() {
       if (categories.some((c) => c.slug === slug)) return notify('A category with this name already exists')
       saveCategories([...categories, { ...f, slug, subs }])
     }
-    notify('Category saved ✓'); setF(null)
+    notify('Category saved'); setF(null)
   }
   const del = (c) => { if (count(c.slug)) return notify(`Move or delete its ${count(c.slug)} product(s) first`); if (confirm(`Delete "${c.name}"?`)) saveCategories(categories.filter((x) => x.slug !== c.slug)) }
   return (
@@ -27,18 +27,18 @@ export default function Categories() {
       <PageHead title="Categories" sub="Inactive categories are hidden from the storefront, along with their products."><button className="abtn" onClick={() => setF({ ...blank })}>+ Add category</button></PageHead>
       <DataTable rows={categories} pageSize={10} searchText={(c) => `${c.name} ${c.slug}`} filters={[{ key: 'st', label: 'All statuses', options: ['active', 'inactive'], get: (c) => c.status }]}
         rowKey="slug" columns={[
-          { key: 'icon', label: 'Icon', render: (c) => <span className="cat-ic" style={{ background: c.color }}>{c.emoji}</span> },
+          { key: 'icon', label: 'Icon', render: (c) => <span className="cat-ic" style={{ background: c.color }}>{c.name[0]}</span> },
           { key: 'name', label: 'Name', sortBy: (c) => c.name, render: (c) => <div className="cell2"><b>{c.name}</b><small>/{c.slug}</small></div> },
           { key: 'subs', label: 'Sub-categories', render: (c) => <div className="chips2">{c.subs.slice(0, 3).map((s) => <span key={s}>{s}</span>)}{c.subs.length > 3 && <span>+{c.subs.length - 3}</span>}</div> },
           { key: 'n', label: 'Products', sortBy: (c) => count(c.slug), render: (c) => count(c.slug) },
           { key: 'status', label: 'Status', render: (c) => <div className="stcell"><Switch on={c.status === 'active'} onChange={() => toggle(c)} label="Toggle status" /><Badge s={c.status} /></div> },
-          { key: 'act', label: 'Actions', render: (c) => <div className="acts"><IconBtn title="Edit" onClick={() => setF({ ...c, subs: c.subs.join(', ') })}>✏️</IconBtn><IconBtn danger title="Delete" onClick={() => del(c)}>🗑️</IconBtn></div> },
+          { key: 'act', label: 'Actions', render: (c) => <div className="acts"><IconBtn title="Edit" onClick={() => setF({ ...c, subs: c.subs.join(', ') })}><Ico n="edit" /></IconBtn><IconBtn danger title="Delete" onClick={() => del(c)}><Ico n="trash" /></IconBtn></div> },
         ]} />
       {f && (
         <Modal title={f.slug ? 'Edit category' : 'Add category'} onClose={() => setF(null)}>
           <form className="aform" onSubmit={save}>
             <Field label="Name" span><input required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
-            <Field label="Emoji icon"><input value={f.emoji} onChange={(e) => setF({ ...f, emoji: e.target.value })} /></Field>
+            <Field label="Storefront icon" hint="One emoji shown on the shop"><input value={f.emoji} onChange={(e) => setF({ ...f, emoji: e.target.value })} /></Field>
             <Field label="Tile colour"><input type="color" value={f.color} onChange={(e) => setF({ ...f, color: e.target.value })} /></Field>
             <Field label="Sub-categories" hint="Separate with commas" span><input value={f.subs} onChange={(e) => setF({ ...f, subs: e.target.value })} placeholder="Pens, Pencils, Erasers" /></Field>
             <Field label="Status"><select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}><option value="active">Active</option><option value="inactive">Inactive</option></select></Field>

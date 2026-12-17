@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useAdmin } from '../adminStore.jsx'
-import { Badge, DataTable, PageHead, fmt, fdate } from '../ui.jsx'
+import { Badge, DataTable, Ico, PageHead, fmt, fdate } from '../ui.jsx'
 
 export const STATUSES = ['Processing', 'Packed', 'Shipped', 'Delivered', 'Cancelled']
 const names = ['Aarya S', 'Meera K', 'Nisha P', 'Riya D', 'Kavya M', 'Sana F', 'Anu T', 'Divya R']
@@ -23,29 +23,29 @@ export default function Dashboard() {
     }))
   }
   const cards = [
-    ['💰', 'Revenue', fmt(revenue), `${live.length} paid / active orders`],
-    ['📦', 'Total orders', orders.length, `${pending} waiting to be packed`],
-    ['🧸', 'Products', `${products.filter((p) => p.status === 'active').length}/${products.length}`, 'active / total'],
-    ['🗂️', 'Categories', `${categories.filter((c) => c.status === 'active').length}/${categories.length}`, 'active / total'],
-    ['⭐', 'Reviews', reviews.length, `${pendingRev} awaiting approval`],
-    ['⚠️', 'Low stock', low.length, 'items with 5 or fewer left'],
+    ['revenue', 'Revenue', fmt(revenue), `${live.length} paid / active orders`],
+    ['orders', 'Total orders', orders.length, `${pending} waiting to be packed`],
+    ['products', 'Products', `${products.filter((p) => p.status === 'active').length}/${products.length}`, 'active / total'],
+    ['categories', 'Categories', `${categories.filter((c) => c.status === 'active').length}/${categories.length}`, 'active / total'],
+    ['reviews', 'Reviews', reviews.length, `${pendingRev} awaiting approval`],
+    ['alert', 'Low stock', low.length, 'items with 5 or fewer left'],
   ]
   const recent = [...orders].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 6)
   return (
     <>
-      <PageHead title={`Hello, ${me.name} 👋`} sub="Here is what is happening in your store today.">
+      <PageHead title={`Welcome back, ${me.name}`} sub="Overview of your store.">
         {!orders.length && <button className="abtn" onClick={seed}>Add sample orders</button>}
       </PageHead>
-      <div className="cards">{cards.map(([e, l, v, s]) => <div className="card stat" key={l}><span className="se">{e}</span><div><small>{l}</small><b>{v}</b><em>{s}</em></div></div>)}</div>
+      <div className="cards">{cards.map(([e, l, v, s]) => <div className="card stat" key={l}><span className="se"><Ico n={e} size={22} /></span><div><small>{l}</small><b>{v}</b><em>{s}</em></div></div>)}</div>
       <div className="two-col">
         <div className="card"><h3>Orders by status</h3>
           <div className="bars">{byStatus.map(([s, n]) => <div key={s}><span>{s}</span><div className="abar"><i className={`b-${s.toLowerCase()}`} style={{ width: `${(n / max) * 100}%` }} /></div><b>{n}</b></div>)}</div>
         </div>
         <div className="card"><h3>Products per category</h3>
-          <div className="bars">{catRows.map((c) => <div key={c.slug}><span>{c.emoji} {c.name}</span><div className="abar"><i className="b-cat" style={{ width: `${(c.n / Math.max(1, catRows[0].n)) * 100}%` }} /></div><b>{c.n}</b></div>)}</div>
+          <div className="bars">{catRows.map((c) => <div key={c.slug}><span>{c.name}</span><div className="abar"><i className="b-cat" style={{ width: `${(c.n / Math.max(1, catRows[0].n)) * 100}%` }} /></div><b>{c.n}</b></div>)}</div>
         </div>
       </div>
-      <h3 className="sub-h">Recent orders <Link to="/admin/orders">View all →</Link></h3>
+      <h3 className="sub-h">Recent orders <Link to="/admin/orders">View all</Link></h3>
       <DataTable rows={recent} pageSize={6} empty="No orders yet. Orders placed on the storefront appear here." columns={[
         { key: 'id', label: 'Order', render: (o) => <b>#{o.id}</b> },
         { key: 'date', label: 'Date', render: (o) => fdate(o.date) },
