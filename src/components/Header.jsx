@@ -4,6 +4,10 @@ import Logo from './Logo.jsx'
 import { Icon, Social } from './Icons.jsx'
 import { useStore } from '../context/Store.jsx'
 import { categories, products, money, FREE_SHIP, settings } from '../data/products.js'
+<<<<<<< HEAD
+=======
+import { categoryImg, productImg } from '../data/images.js'
+>>>>>>> development
 
 export function SearchBox({ onDone, autoFocus }) {
   const [q, setQ] = useState('')
@@ -12,11 +16,19 @@ export function SearchBox({ onDone, autoFocus }) {
   const go = (e) => { e.preventDefault(); if (q.trim()) { nav(`/search?q=${encodeURIComponent(q)}`); onDone?.() } }
   return (
     <form className="search" onSubmit={go}>
+<<<<<<< HEAD
       <input autoFocus={autoFocus} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search for cute things…" />
       <button aria-label="Search"><Icon n="search" size={20} /></button>
       {hits.length > 0 && (
         <div className="suggest">
           {hits.map((p) => <Link key={p.id} to={`/products/${p.handle}`} onClick={() => { setQ(''); onDone?.() }}><span>{p.emoji}</span> {p.name} <b>{money(p.price)}</b></Link>)}
+=======
+      <input autoFocus={autoFocus} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search cute diecuts, lamps, plushies..." />
+      <button aria-label="Search"><Icon n="search" size={20} /></button>
+      {hits.length > 0 && (
+        <div className="suggest">
+          {hits.map((p) => <Link key={p.id} to={`/products/${p.handle}`} onClick={() => { setQ(''); onDone?.() }}><img className="sug-thumb" src={p.image || productImg(p)} alt="" /> <span className="sug-name">{p.name}</span> <b>{money(p.price)}</b></Link>)}
+>>>>>>> development
           <Link to={`/search?q=${encodeURIComponent(q)}`} className="all" onClick={onDone}>View all results →</Link>
         </div>
       )}
@@ -58,7 +70,11 @@ function MobileMenu({ open, onClose }) {
               {categories.map((c) => (
                 <div key={c.slug} className="mcat">
                   <div className="mcat-row">
+<<<<<<< HEAD
                     <Link to={`/collections/${c.slug}`} onClick={onClose}><span className="mthumb" style={{ background: c.color }}>{c.emoji}</span>{c.name}</Link>
+=======
+                    <Link to={`/collections/${c.slug}`} onClick={onClose}><span className="mthumb" style={{ background: c.color }}><img src={categoryImg(c.slug)} alt="" /></span>{c.name}</Link>
+>>>>>>> development
                     <button className={exp === c.slug ? 'on' : ''} onClick={() => setExp(exp === c.slug ? null : c.slug)} aria-label="Expand"><Icon n={exp === c.slug ? 'minus' : 'plus'} size={16} sw={2.2} /></button>
                   </div>
                   <div className="msubs" style={{ maxHeight: exp === c.slug ? c.subs.length * 44 + 8 : 0 }}>
@@ -69,13 +85,20 @@ function MobileMenu({ open, onClose }) {
             </div>
           )}
         </div>
+<<<<<<< HEAD
         <div className="mfollow"><div><span>follow us</span><div className="msocial"><a href="#" aria-label="Pinterest">{Social.Pinterest}</a><a href="#" aria-label="Instagram">{Social.Instagram}</a><a href="#" aria-label="YouTube">{Social.YouTube}</a></div></div><span className="mmascot" aria-hidden>🧸</span></div>
+=======
+        <div className="mfollow"><div><span>follow us</span><div className="msocial"><a href={settings.pinterest} target="_blank" rel="noopener noreferrer" aria-label="Pinterest">{Social.Pinterest}</a><a href={settings.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram">{Social.Instagram}</a><a href={settings.youtube} target="_blank" rel="noopener noreferrer" aria-label="YouTube">{Social.YouTube}</a><a href={settings.facebook} target="_blank" rel="noopener noreferrer" aria-label="Facebook">{Social.Facebook}</a></div></div><span className="mmascot" aria-hidden>🧸</span></div>
+>>>>>>> development
       </aside>
     </>
   )
 }
 
+<<<<<<< HEAD
 const Gift = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3.5" y="9" width="17" height="11" rx="2" /><path d="M3 9h18v-3H3zM12 6v14M12 6c-1-3-5-3.5-5-1.5S11 6 12 6Zm0 0c1-3 5-3.5 5-1.5S13 6 12 6Z" /></svg>
+=======
+>>>>>>> development
 const LBL = { home: 'Home', shop: 'Shop', cats: 'Categories', heart: 'Wishlist', bag: 'Cart', user: 'Account' }
 
 export default function Header() {
@@ -87,18 +110,42 @@ export default function Header() {
   const nav = useNavigate()
   const [q, setQ] = useState('')
   useEffect(() => { setMenu(false); setSearch(false) }, [pathname])
+<<<<<<< HEAD
   useEffect(() => { const f = () => setScrolled(window.scrollY > 40); f(); window.addEventListener('scroll', f, { passive: true }); return () => window.removeEventListener('scroll', f) }, [])
+=======
+  useEffect(() => { const f = () => setScrolled(window.scrollY > 30); f(); window.addEventListener('scroll', f, { passive: true }); return () => window.removeEventListener('scroll', f) }, [])
+>>>>>>> development
   useEffect(() => { document.body.style.overflow = menu ? 'hidden' : '' }, [menu])
   const go = (e) => { e.preventDefault(); if (q.trim()) { nav(`/search?q=${encodeURIComponent(q)}`); setQ('') } }
   const acct = user ? '/account' : '/login'
   const MegaCats = ({ cls }) => (
     <div className={cls}>
+<<<<<<< HEAD
       {categories.map((c) => (
         <div key={c.slug} className="mega-col">
           <Link to={`/collections/${c.slug}`} className="mega-h"><span style={{ background: c.color }}>{c.emoji}</span>{c.name}</Link>
           {c.subs.map((s) => <Link key={s} to={`/search?q=${encodeURIComponent(s.split(' ')[0])}`}>{s}</Link>)}
         </div>
       ))}
+=======
+      <div className="mega2-grid">
+        {categories.map((c) => (
+          <Link key={c.slug} to={`/collections/${c.slug}`} className="mega2-item">
+            <span className="mega2-ic" style={{ background: c.color }}><img src={categoryImg(c.slug)} alt="" /></span>
+            <div className="mega2-t">
+              <b>{c.name}</b>
+              <small>{c.subs.slice(0, 3).join(' · ')}</small>
+            </div>
+            <Icon n="chevR" size={14} sw={2} className="mega2-arr" />
+          </Link>
+        ))}
+      </div>
+      <div className="mega2-foot">
+        <Link to="/collections/new-arrivals">Fresh Drops ✨</Link>
+        <Link to="/collections/popular">Crowd Favourites 💗</Link>
+        <Link to="/collections/all" className="mega2-all">View All Products →</Link>
+      </div>
+>>>>>>> development
     </div>
   )
   return (
@@ -114,6 +161,7 @@ export default function Header() {
           <div className="hdr-logo"><Logo size="md" /></div>
           <form className="hsearch" onSubmit={go}>
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search cute diecuts, lamps, plushies..." aria-label="Search" />
+<<<<<<< HEAD
             <button aria-label="Search"><Icon n="search" size={22} sw={2} /></button>
           </form>
           <div className="icons">
@@ -121,10 +169,20 @@ export default function Header() {
             <Link className="ic-l" to="/wishlist" aria-label="Wishlist"><Icon n="heart" size={26} /><em>Wishlist</em><i>{wishlist.length}</i></Link>
             <button className={`ic-l ${count ? 'bump' : ''}`} key={count} onClick={openDrawer} aria-label="Cart"><Icon n="bag" size={26} /><em>Cart</em><i>{count}</i></button>
             <button className="burger m-only" onClick={() => setMenu(true)} aria-label="Open menu"><Icon n="sort" size={26} sw={2} /></button>
+=======
+            <button aria-label="Search"><Icon n="search" size={20} sw={2} /></button>
+          </form>
+          <div className="icons">
+            <Link className="d-only ic-l" to={acct} aria-label="Account"><Icon n="user" size={24} /><em>Account</em></Link>
+            <Link className="ic-l" to="/wishlist" aria-label="Wishlist"><Icon n="heart" size={24} /><em>Wishlist</em>{wishlist.length > 0 && <i>{wishlist.length}</i>}</Link>
+            <button className={`ic-l ${count ? 'bump' : ''}`} key={count} onClick={openDrawer} aria-label="Cart"><Icon n="bag" size={24} /><em>Cart</em>{count > 0 && <i>{count}</i>}</button>
+            <button className="burger m-only" onClick={() => setMenu(true)} aria-label="Open menu"><Icon n="sort" size={24} sw={2} /></button>
+>>>>>>> development
           </div>
         </div>
         <div className="nav2 d-only">
           <div className="nav2-in">
+<<<<<<< HEAD
             <div className="has-mega allcat">
               <button className="allcat-b"><Icon n="sort" size={20} sw={2} /> All Categories <Icon n="chevD" size={14} sw={2.4} /></button>
               <MegaCats cls="mega" />
@@ -137,6 +195,16 @@ export default function Header() {
               <NavLink to="/contact"><Icon n="mail" size={18} />Contact</NavLink>
             </nav>
             <Link to="/collections/popular" className="deals">✨ Special Deals</Link>
+=======
+            <nav className="menu2">
+              <NavLink to="/" end><Icon n="home" size={17} />Home</NavLink>
+              <NavLink to="/collections/all"><Icon n="grid" size={17} />Shop</NavLink>
+              <div className="has-mega"><NavLink to="/collections/all"><Icon n="tag" size={17} />Categories <Icon n="chevD" size={13} sw={2.4} /></NavLink><MegaCats cls="mega mega2" /></div>
+              <NavLink to="/collections/gift-picks"><Icon n="heart" size={17} />Gift Picks</NavLink>
+              <NavLink to="/track-order"><Icon n="truck" size={17} />Track Order</NavLink>
+              <NavLink to="/contact"><Icon n="mail" size={17} />Contact</NavLink>
+            </nav>
+>>>>>>> development
           </div>
         </div>
       </header>
@@ -154,12 +222,20 @@ const Ic = {
   bag: <><path d="M4.5 9h15l-1.3 10.2a1.5 1.5 0 0 1-1.5 1.3H7.3a1.5 1.5 0 0 1-1.5-1.3L4.5 9Z" /><path d="M8.5 9V7.5a3.5 3.5 0 0 1 7 0V9" /></>,
   user: <><circle cx="12" cy="8.5" r="3.8" /><path d="M4.5 20c.6-3.6 3.6-5.5 7.5-5.5s6.9 1.9 7.5 5.5" /></>,
 }
+<<<<<<< HEAD
 const MIcon = ({ n }) => <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{Ic[n]}</svg>
 
 export function MobileBar() {
   const { wishlist, user, count, openDrawer } = useStore()
   const { pathname } = useLocation()
   const acct = user ? '/account' : '/login'
+=======
+const MIcon = ({ n }) => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{Ic[n]}</svg>
+
+export function MobileBar() {
+  const { wishlist, count, openDrawer } = useStore()
+  const { pathname } = useLocation()
+>>>>>>> development
   const Tab = ({ to, icon, badge, on, onClick }) => {
     const inner = <><span className="ico"><MIcon n={icon} />{badge > 0 && <i>{badge}</i>}</span><em>{LBL[icon]}</em></>
     return to ? <Link to={to} className={on ? 'on' : ''}>{inner}</Link> : <button onClick={onClick} className={on ? 'on' : ''}>{inner}</button>

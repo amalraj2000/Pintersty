@@ -116,12 +116,25 @@ export function TrackOrder() {
   const { orders } = useStore()
   const [id, setId] = useState('')
   const [res, setRes] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const track = (e) => {
+    e.preventDefault()
+    if (loading) return
+    setLoading(true)
+    setRes(null)
+    api(`/api/orders/track?id=${encodeURIComponent(id.trim())}`)
+      .then(setRes)
+      .catch(() => setRes('none'))
+      .finally(() => setLoading(false))
+  }
   return (
     <div className="container section narrow">
       <div className="track-hero"><span>📦</span><h1>Track your order</h1><p>Enter your order number to see where your parcel is.</p></div>
-      <form className="track-form" onSubmit={(e) => { e.preventDefault(); setRes(null); api(`/api/orders/track?id=${encodeURIComponent(id.trim())}`).then(setRes).catch(() => setRes('none')) }}>
+      <form className="track-form" onSubmit={track}>
         <label className="fld"><Icon n="search" size={20} /><input value={id} onChange={(e) => setId(e.target.value)} placeholder="Order number, e.g. PT1234567" required /></label>
-        <button className="btn">Track</button>
+        <button className="btn" disabled={loading}>
+          {loading ? <><span className="btn-spin" aria-hidden="true" /> Tracking…</> : 'Track'}
+        </button>
       </form>
       {res === 'none' && <div className="empty small"><span>🔍</span><h3>We couldn't find that order</h3><p>Check the number, or log in on the device you ordered from.</p></div>}
       {res && res !== 'none' && <OrderCard o={res} track />}

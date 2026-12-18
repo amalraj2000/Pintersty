@@ -1,33 +1,75 @@
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { Routes, Route, useLocation } from 'react-router-dom'
-import { useEffect } from 'react'
 import Header, { MobileBar } from './components/Header.jsx'
-import EmailPopup from './components/EmailPopup.jsx'
 import WhatsApp from './components/WhatsApp.jsx'
-import Theme from './components/Theme.jsx'
 import Footer from './components/Footer.jsx'
 import CartDrawer from './components/CartDrawer.jsx'
+import { PageLoader } from './components/Skeleton.jsx'
 import { useStore } from './context/Store.jsx'
+import { settings } from './data/products.js'
+
 import Home from './pages/Home.jsx'
 import Collection from './pages/Collection.jsx'
 import Product from './pages/Product.jsx'
 import Search from './pages/Search.jsx'
 import Cart from './pages/Cart.jsx'
 import Checkout from './pages/Checkout.jsx'
-import AdminApp from './admin/AdminApp.jsx'
-import { settings } from './data/products.js'
 import { Login, Account, Wishlist, TrackOrder } from './pages/Account.jsx'
-import { About, Contact, FAQ, Policy, NotFound, Blog, BlogPost } from './pages/Static.jsx'
+import { About, Contact, FAQ, Policy, Blog, BlogPost, NotFound } from './pages/Static.jsx'
+
+const AdminApp = lazy(() => import('./admin/AdminApp.jsx'))
+
+function RouteProgress({ pathname }) {
+  const [active, setActive] = useState(false)
+  const first = useRef(true)
+
+  useEffect(() => {
+    if (first.current) {
+      first.current = false
+      return
+    }
+    setActive(true)
+    const t = setTimeout(() => setActive(false), 320)
+    return () => clearTimeout(t)
+  }, [pathname])
+
+  if (!active) return null
+  return <div className="route-bar" aria-hidden="true" />
+}
 
 export default function App() {
   const { pathname } = useLocation()
   const { toast } = useStore()
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+
   const admin = pathname.startsWith('/admin')
-  if (admin) return <AdminApp />
-  if (settings.maintenance) return <div className="maint"><span>🛠️</span><h1>We'll be right back</h1><p>{settings.storeName} is getting a little makeover. Please check back soon 💗</p><a href="/admin" className="maint-a">Admin</a></div>
+  if (admin) {
+    return (
+      <>
+        <RouteProgress pathname={pathname} />
+        <Suspense fallback={<PageLoader full />}>
+          <AdminApp />
+        </Suspense>
+      </>
+    )
+  }
+
+  if (settings.maintenance) {
+    return (
+      <div className="maint">
+        <span>🛠️</span>
+        <h1>We'll be right back</h1>
+        <p>{settings.storeName} is getting a little makeover. Please check back soon 💗</p>
+        <a href="/admin" className="maint-a">Admin</a>
+      </div>
+    )
+  }
+
   const bare = pathname === '/checkout'
+
   return (
     <>
+      <RouteProgress pathname={pathname} />
       {!bare && <Header />}
       <main>
         <Routes>
@@ -53,9 +95,7 @@ export default function App() {
       {!bare && <Footer />}
       <CartDrawer />
       {!bare && <MobileBar />}
-      {!bare && <EmailPopup />}
       {!bare && <WhatsApp />}
-      {!bare && <Theme />}
       {toast && <div className="toast">{toast}</div>}
     </>
   )

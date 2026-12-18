@@ -8,9 +8,18 @@
     <link rel="icon" href="/logo.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Ms+Madi&display=swap" rel="stylesheet" />
+    <style>
+      .boot-load{min-height:100vh;display:grid;place-items:center;background:#fff7fa}
+      .boot-ring{width:42px;height:42px;border-radius:50%;border:3.5px solid rgba(255,26,117,.16);border-top-color:#ff1a75;animation:bootSpin .7s linear infinite}
+      @keyframes bootSpin{to{transform:rotate(360deg)}}
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot-load" aria-label="Loading">
+        <div class="boot-ring"></div>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

@@ -2,13 +2,21 @@ import { createClient } from '@libsql/client'
 import crypto from 'node:crypto'
 import { defaultSettings, defaultCategories, defaultProducts, seedReviews } from '../src/data/seed.js'
 
-let client
+const g = globalThis
+const isPlaceholder = (v) => !v || /paste-your|your-.*-here|example/i.test(v)
+
 export const db = () => {
-  if (!client) {
-    if (!process.env.TURSO_DATABASE_URL) throw new Error('TURSO_DATABASE_URL is not set')
-    client = createClient({ url: process.env.TURSO_DATABASE_URL, authToken: process.env.TURSO_AUTH_TOKEN })
+  if (!g.__pinterstyDb) {
+    const url = process.env.TURSO_DATABASE_URL
+    const authToken = process.env.TURSO_AUTH_TOKEN
+    if (url && !isPlaceholder(authToken)) {
+      g.__pinterstyDb = createClient({ url, authToken })
+    } else {
+      console.warn('[AI Studio] Turso not configured — using in-memory libSQL database')
+      g.__pinterstyDb = createClient({ url: ':memory:' })
+    }
   }
-  return client
+  return g.__pinterstyDb
 }
 
 export const hashPassword = (pw) => { const salt = crypto.randomBytes(16).toString('hex'); return `${salt}:${crypto.scryptSync(pw, salt, 32).toString('hex')}` }
@@ -36,11 +44,21 @@ const insProduct = (p) => ({
 const insCategory = (c, i = 0) => ({ sql: `INSERT OR REPLACE INTO categories (slug,name,emoji,color,subs,status,position) VALUES (?,?,?,?,?,?,?)`, args: [c.slug, c.name, c.emoji ?? '', c.color ?? '#ffd6e8', JSON.stringify(c.subs ?? []), c.status ?? 'active', c.position ?? i] })
 export { insProduct, insCategory }
 
-let ready
 export function ensure() {
-  if (!ready) ready = (async () => {
-    const c = db()
-    await c.batch(SCHEMA, 'write')
+  if (!g.__pinterstyReady) g.__pinterstyReady = (async () => {
+    let c = db()
+    try {
+      await c.batch(SCHEMA, 'write')
+    } catch (e) {
+      if (process.env.TURSO_DATABASE_URL) {
+        console.warn('[AI Studio] Turso connection failed — falling back to in-memory libSQL database:', e.message)
+        g.__pinterstyDb = createClient({ url: ':memory:' })
+        c = g.__pinterstyDb
+        await c.batch(SCHEMA, 'write')
+      } else {
+        throw e
+      }
+    }
     const [cats, set] = await Promise.all([c.execute('SELECT COUNT(*) n FROM categories'), c.execute('SELECT COUNT(*) n FROM settings')])
     const stmts = []
     if (!Number(cats.rows[0].n)) {
@@ -50,8 +68,8 @@ export function ensure() {
     }
     if (!Number(set.rows[0].n)) stmts.push({ sql: 'INSERT INTO settings (key,value) VALUES (?,?)', args: ['site', JSON.stringify(defaultSettings)] })
     if (stmts.length) await c.batch(stmts, 'write')
-  })().catch((e) => { ready = null; throw e })
-  return ready
+  })().catch((e) => { g.__pinterstyReady = null; throw e })
+  return g.__pinterstyReady
 }
 
 // ---- row mappers

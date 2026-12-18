@@ -11,6 +11,7 @@ import Admins from './pages/Admins.jsx'
 import Profile from './pages/Profile.jsx'
 import Settings from './pages/Settings.jsx'
 import { Ico } from './ui.jsx'
+import { PageLoader } from '../components/Skeleton.jsx'
 import './admin.css'
 
 const NAV = [
@@ -34,7 +35,7 @@ function Shell() {
   const { me, can, logout, toasts, dismiss, status, reload } = useAdmin()
   const [open, setOpen] = useState(false)
   const { pathname } = useLocation()
-  if (status === 'loading') return <div className="adm-load">Loading your dashboard…</div>
+  if (status === 'loading') return <PageLoader full />
   if (status === 'error') return <div className="adm-load">Couldn't reach the database.<button className="abtn" onClick={reload}>Try again</button></div>
   if (!me) return <Login />
   const items = NAV.filter(([, , , p]) => !p || (p === 'super' ? me.role === 'super' : can(p)))

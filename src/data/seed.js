@@ -1,8 +1,44 @@
 // Pure data used to seed the database (also the offline fallback). No browser APIs in this file.
 export const defaultSettings = {
-  storeName: 'Pintersty', tagline: 'Every gift tells a story', email: 'hello@pintersty.com', phone: '', address: '', whatsapp: '', instagram: '', pinterest: '', youtube: '',
-  freeShip: 999, shipFee: 60, codEnabled: true, announcementOn: true,
-  promoText: '✨ FREE SHIPPING ON ORDERS OVER ₹999 • COD AVAILABLE • SAME-DAY DISPATCH 🌸', defaultTheme: 'berry', maintenance: false,
+  storeName: 'Pintersty', tagline: 'Every gift tells a story', email: 'hello@pintersty.com', phone: '', address: '', whatsapp: '',
+  instagram: 'https://www.instagram.com/pinterstey_official?utm_source=qr&jplx=emdxbmRidW56eHQ2',
+  pinterest: 'https://in.pinterest.com/pinterstey/_profile/',
+  youtube: 'https://www.youtube.com/@pintersteyofficial',
+  facebook: 'https://www.facebook.com/profile.php?id=61597746206298&mibextid=wwXIfr&mibextid=wwXIfr',
+  freeShip: 1000, shipFee: 60, codEnabled: true, announcementOn: true,
+  promoText: '✨ FREE SHIPPING ON ORDERS OVER ₹1,000 • COD AVAILABLE • SAME-DAY DISPATCH 🌸', defaultTheme: 'berry', maintenance: false,
+  banners: [
+    {
+      id: 'b1',
+      badge: 'New Season Drop',
+      title: 'Cute Things… Happier You! 💖',
+      subtitle: 'Handcrafted Korean diecuts & adorable gifts to brighten your day.',
+      ctaText: 'Explore New Arrivals',
+      ctaLink: '/collections/new-arrivals',
+      image: 'hero-desk',
+      active: true,
+    },
+    {
+      id: 'b2',
+      badge: 'Cozy Favorites',
+      title: 'Soft Plushies & Ribbon Gifts 🎀',
+      subtitle: 'Ultra-fluffy bunny plushies, ribbon gift sets & dreamy desk treasures.',
+      ctaText: 'Shop Plushies',
+      ctaLink: '/collections/soft-toys-plushies',
+      image: 'hero-plushie',
+      active: true,
+    },
+    {
+      id: 'b3',
+      badge: 'Gift Ready',
+      title: 'Curated Gifts With a Story ✨',
+      subtitle: 'Pastel blind boxes, bow charms & stationery bundles wrapped with love.',
+      ctaText: 'Browse Gift Picks',
+      ctaLink: '/collections/gift-picks',
+      image: 'promo-gifts',
+      active: true,
+    },
+  ],
 }
 
 export const defaultCategories = [

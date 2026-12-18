@@ -14,4 +14,7 @@ const apiPlugin = (mode) => ({
   },
 })
 
-export default defineConfig(({ mode }) => ({ plugins: [react(), apiPlugin(mode)] }))
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), apiPlugin(mode)],
+  server: { host: '0.0.0.0', port: 3000, allowedHosts: true },
+}))
