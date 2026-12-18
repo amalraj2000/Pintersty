@@ -731,3 +731,13 @@ body{background:linear-gradient(180deg,var(--blush) 0,var(--blush) 900px,#fff 15
 .oc-track{background:var(--blush);border-radius:12px;padding:8px 12px;font-size:13.5px;margin-bottom:10px}.pill.st-cancelled{background:#fde2e2;color:#b91c1c}
 @media(max-width:767px){.revs-grid{grid-template-columns:1fr}}
 .maint{min-height:100vh;display:grid;place-content:center;text-align:center;gap:8px;padding:20px;background:linear-gradient(180deg,var(--rose),#fff)}.maint span{font-size:64px}.maint h1{color:var(--head);margin:0}.maint p{color:var(--muted);margin:0}.maint-a{margin-top:18px;font-size:12px;color:var(--muted)}
+/* compact mobile header logo */
+@media(max-width:991px){
+  .hdr-in{height:56px;gap:8px;padding:0 12px}.hdr.scrolled .hdr-in{height:52px}
+  .hdr-logo .logo-word{font-size:16px;letter-spacing:.3px;-webkit-text-stroke-width:1.6px}
+  .hdr-logo .logo-word sup{font-size:5px;right:-13px;top:-1px;padding:0 2px;border-width:1px}
+  .hdr-logo .logo-tag{font-size:6.5px;margin-top:2px;padding:0 6px;border-width:1px;line-height:1.5}
+  .hsearch input{height:36px;font-size:12px;padding:0 34px 0 12px}.hsearch button{width:28px;height:28px;top:4px}
+  .icons .ic-l,.icons .burger{width:32px;height:32px}.icons .ic-l svg,.icons .burger svg{width:22px;height:22px}
+}
+@media(max-width:991px){.co-grid{grid-template-columns:minmax(0,1fr)}.co-form,.co-grid>*{min-width:0}.co-form input,.co-form select{min-width:0;max-width:100%}.co .row2,.co .two-in{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
