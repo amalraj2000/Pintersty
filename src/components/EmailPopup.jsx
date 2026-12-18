@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Icon } from './Icons.jsx'
 
 export default function EmailPopup() {
   const [show, setShow] = useState(false)
@@ -14,7 +15,7 @@ export default function EmailPopup() {
     <div className="modal" onClick={close}>
       <div className="modal-box popup" onClick={(e) => e.stopPropagation()}>
         <button className="modal-x" onClick={close} aria-label="Close">✕</button>
-        <div className="popup-art">🎁</div>
+        <div className="popup-art"><Icon n="gift" size={72} sw={1.4} /></div>
         <div className="qv-info">
           <h3>Get 10% off your first order</h3>
           <p>Join the Pintersty club for early access to drops, offers and events.</p>

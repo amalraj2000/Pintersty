@@ -7,6 +7,7 @@ import CartDrawer from './components/CartDrawer.jsx'
 import { PageLoader } from './components/Skeleton.jsx'
 import { useStore } from './context/Store.jsx'
 import { settings } from './data/products.js'
+import { Icon } from './components/Icons.jsx'
 
 import Home from './pages/Home.jsx'
 import Collection from './pages/Collection.jsx'
@@ -57,7 +58,7 @@ export default function App() {
   if (settings.maintenance) {
     return (
       <div className="maint">
-        <span>🛠️</span>
+        <Icon n="sparkles" size={64} />
         <h1>We'll be right back</h1>
         <p>{settings.storeName} is getting a little makeover. Please check back soon 💗</p>
         <a href="/admin" className="maint-a">Admin</a>

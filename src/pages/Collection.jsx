@@ -7,6 +7,11 @@ import { categories, products, catBySlug, money } from '../data/products.js'
 import { NotFound } from './Static.jsx'
 
 const PAGE = 12
+const CATEGORY_ICONS = {
+  'drinkware-kitchen': 'cup', 'charms-keychains': 'key', 'soft-toys-plushies': 'heart',
+  'cute-stationery': 'edit', 'flowers-pots': 'flower', 'gifts-surprises': 'gift',
+  'home-room-decor': 'home2', 'toys-fun': 'star', 'beauty-fashion': 'sparkles', 'tech-accessories': 'headphones',
+}
 const DESC = {
   popular: 'Loved by everyone, picked just for you 💗 Shop our cutest must-have favourites and best-loved picks! ✨',
   'new-arrivals': 'Fresh off the shelf — the newest cuties just landed. ✨',
@@ -151,7 +156,7 @@ export function Listing({ title, list, desc, empty }) {
         <div className="pgrid">{view.map((p) => <ProductCard key={p.id} p={p} />)}</div>
       ) : (
         <div className="empty">
-          <span>🎀</span>
+          <Icon n="sparkles" size={42} />
           <h3>No matching cute finds</h3>
           <p>{empty || 'Nothing matches those filters right now — try widening your price or clearing filters.'}</p>
           {activeCount > 0 && <button type="button" className="btn small" onClick={clearAll}>Reset filters</button>}
@@ -260,7 +265,7 @@ export function Listing({ title, list, desc, empty }) {
                       aria-pressed={on}
                       onClick={() => toggleCat(c.slug)}
                     >
-                      <span className="fd2-cat-e">{c.emoji}</span>
+                  <span className="fd2-cat-e"><Icon n={CATEGORY_ICONS[c.slug] || 'grid'} size={17} /></span>
                       <span className="fd2-cat-n">{c.name}</span>
                       <small className="tabular-nums">{catCounts[c.slug] || 0}</small>
                     </button>

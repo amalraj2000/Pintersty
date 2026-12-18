@@ -94,7 +94,7 @@ export function FCard({ p, delay = 0 }) {
         <div className="fc-price"><b>{rs(p.price)}</b>{p.mrp > p.price && <small>MRP <s>{rs(p.mrp)}</s></small>}</div>
         <div className="fc-foot">
           <span className="fc-meta">
-            {p.popular && <em className="best">🔥 Best Seller</em>}
+            {p.popular && <em className="best"><Icon n="flame" size={13} /> Best Seller</em>}
             <span className="fc-rate"><Icon n="star" size={13} sw={1.6} style={{ fill: '#ffb400', stroke: '#ffb400' }} /> {p.rating} <small>({p.reviews})</small></span>
           </span>
           <button className={`fc-add ${added ? 'added' : ''}`} disabled={p.soldOut} onClick={onAdd}>

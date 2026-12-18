@@ -14,7 +14,7 @@ const eta = (iso) => new Date(new Date(iso).getTime() + 5 * 864e5).toLocaleDateS
 export function Timeline({ status }) {
   const at = stepOf(status)
   return (
-    <ol className="tl">{STEPS.map((s, i) => <li key={s} className={i < at ? 'done' : i === at ? 'now' : ''}><i>{i < at ? '✓' : i + 1}</i><span>{s}</span></li>)}</ol>
+    <ol className="tl">{STEPS.map((s, i) => <li key={s} className={i < at ? 'done' : i === at ? 'now' : ''}><i>{i < at ? <Icon n="check" size={13} sw={2.5} /> : i + 1}</i><span>{s}</span></li>)}</ol>
   )
 }
 
@@ -27,7 +27,7 @@ export function OrderCard({ o, track }) {
         <span className={`pill st-${o.status.toLowerCase()}`}>{o.status}</span>
       </div>
       {o.status !== 'Cancelled' && <Timeline status={o.status} />}
-      {o.tracking?.number && <div className="oc-track">🚚 {o.tracking.courier || 'Courier'} · Tracking no. <b>{o.tracking.number}</b>{o.tracking.note ? ` · ${o.tracking.note}` : ''}</div>}
+      {o.tracking?.number && <div className="oc-track"><Icon n="truck" size={16} /> {o.tracking.courier || 'Courier'} · Tracking no. <b>{o.tracking.number}</b>{o.tracking.note ? ` · ${o.tracking.note}` : ''}</div>}
       <div className="oc-items">
         {items.map((i) => (
           <div className="oc-item" key={i.id}>{i.p && <div className="oc-thumb"><Art p={i.p} /></div>}<div><span>{i.name}</span><small>Qty {i.qty} · {money(i.price)}</small></div></div>
@@ -54,9 +54,9 @@ export function Login() {
     <div className="container auth-wrap">
       <div className="auth">
         <aside className="auth-side">
-          <span className="a-e e1">🧸</span><span className="a-e e2">🎀</span><span className="a-e e3">🌷</span><span className="a-e e4">✨</span>
-          <h2>Welcome to<br />the Pouch Club 💗</h2>
-          <ul><li>🎁 Track every order in one place</li><li>💗 Save favourites to your wishlist</li><li>⚡ Faster checkout, every time</li></ul>
+          <span className="a-e e1"><Icon n="package" size={34} /></span><span className="a-e e2"><Icon n="gift" size={30} /></span><span className="a-e e3"><Icon n="flower" size={28} /></span><span className="a-e e4"><Icon n="sparkles" size={26} /></span>
+          <h2>Welcome to<br />the Pouch Club</h2>
+          <ul><li><Icon n="package" size={16} /> Track every order in one place</li><li><Icon n="heart" size={16} /> Save favourites to your wishlist</li><li><Icon n="check" size={16} /> Faster checkout, every time</li></ul>
         </aside>
         <div className="auth-form">
           <div className="auth-tabs"><button className={mode === 'login' ? 'on' : ''} onClick={() => setMode('login')}>Log in</button><button className={mode === 'signup' ? 'on' : ''} onClick={() => setMode('signup')}>Sign up</button></div>
@@ -83,7 +83,7 @@ export function Account() {
     <div className="container section acct">
       <div className="prof">
         <span className="avatar">{user.name.trim()[0]?.toUpperCase()}</span>
-        <div><h1>Hi, {user.name} 💗</h1><p>{user.email}</p></div>
+        <div><h1>Hi, {user.name}</h1><p>{user.email}</p></div>
         <button className="btn ghost small" onClick={logout}>Log out</button>
       </div>
       <div className="stats">
@@ -93,7 +93,7 @@ export function Account() {
       </div>
       <h2 className="acct-h">Your orders</h2>
       {orders.length === 0
-        ? <div className="empty"><span>🛍️</span><h3>No orders yet</h3><p>Your cute finds will show up here.</p><Link to="/collections/all" className="btn">Start shopping</Link></div>
+        ? <div className="empty"><Icon n="bag" size={44} /><h3>No orders yet</h3><p>Your cute finds will show up here.</p><Link to="/collections/all" className="btn">Start shopping</Link></div>
         : orders.map((o) => <OrderCard key={o.id} o={o} />)}
     </div>
   )
@@ -107,7 +107,7 @@ export function Wishlist() {
       <div className="pg-head"><h1 className="page-h">My Wishlist</h1>{list.length > 0 && <span className="count-pill">{list.length} item{list.length > 1 ? 's' : ''}</span>}</div>
       {list.length
         ? <div className="grid">{list.map((p) => <ProductCard key={p.id} p={p} />)}</div>
-        : <div className="empty"><span>💗</span><h3>Your wishlist is empty</h3><p>Tap the heart on anything you love and it will wait for you here.</p><Link to="/collections/all" className="btn">Browse products</Link></div>}
+        : <div className="empty"><Icon n="heart" size={44} /><h3>Your wishlist is empty</h3><p>Tap the heart on anything you love and it will wait for you here.</p><Link to="/collections/all" className="btn">Browse products</Link></div>}
     </div>
   )
 }
@@ -129,14 +129,14 @@ export function TrackOrder() {
   }
   return (
     <div className="container section narrow">
-      <div className="track-hero"><span>📦</span><h1>Track your order</h1><p>Enter your order number to see where your parcel is.</p></div>
+      <div className="track-hero"><Icon n="package" size={44} /><h1>Track your order</h1><p>Enter your order number to see where your parcel is.</p></div>
       <form className="track-form" onSubmit={track}>
         <label className="fld"><Icon n="search" size={20} /><input value={id} onChange={(e) => setId(e.target.value)} placeholder="Order number, e.g. PT1234567" required /></label>
         <button className="btn" disabled={loading}>
           {loading ? <><span className="btn-spin" aria-hidden="true" /> Tracking…</> : 'Track'}
         </button>
       </form>
-      {res === 'none' && <div className="empty small"><span>🔍</span><h3>We couldn't find that order</h3><p>Check the number, or log in on the device you ordered from.</p></div>}
+      {res === 'none' && <div className="empty small"><Icon n="search" size={38} /><h3>We couldn't find that order</h3><p>Check the number, or log in on the device you ordered from.</p></div>}
       {res && res !== 'none' && <OrderCard o={res} track />}
       {!res && orders.length > 0 && <><h2 className="acct-h">Recent orders</h2>{orders.slice(0, 3).map((o) => <OrderCard key={o.id} o={o} track />)}</>}
     </div>

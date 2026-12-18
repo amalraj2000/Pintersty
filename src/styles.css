@@ -1435,6 +1435,22 @@ h1,h2,h3,.logo,.head h2,.pc-name,.page-h,.fc-name{font-family:Fredoka,system-ui,
   .hero-glass-panel p{font-size:12.5px}
   .sortby2{max-width:128px}
 }
+
+/* Consistent vector icon sizing for the refreshed icon slots. */
+.col-img .col-symbol{width:clamp(64px,9vw,112px);height:auto;color:#633f50;filter:drop-shadow(0 8px 7px rgba(60,25,45,.16));transition:transform .35s var(--ease)}
+.col-tile a:hover .col-symbol{transform:scale(1.1) rotate(-5deg)}
+.trust i{width:58px;height:58px;margin:0 auto 14px;display:grid;place-items:center;color:var(--pink);font-size:0;animation:bob 3.5s infinite}
+.trust i svg{width:34px;height:34px}
+.fstrip>div>span{width:36px;height:36px;display:grid;place-items:center;color:var(--pink);font-size:0}
+.fstrip>div>span svg{width:23px;height:23px}
+.best{display:inline-flex;align-items:center;gap:4px}
+.auth-side ul li{display:flex;align-items:center;gap:9px}
+.auth-side ul li svg{flex:none}
+.a-e{display:grid;place-items:center;color:rgba(255,255,255,.9)}
+.popup-art svg{color:#fff}
+.empty>svg{display:block;margin:0 auto 12px;color:var(--pink)}
+.oc-track{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.track-hero>svg{color:var(--pink)}
 .progress2{
   position:relative;overflow:hidden;
   margin:12px 16px 6px;padding:14px 16px;border-radius:20px;

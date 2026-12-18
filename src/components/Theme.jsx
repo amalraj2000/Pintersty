@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { settings } from '../data/products.js'
+import { Icon } from './Icons.jsx'
 
 const THEMES = [
   ['berry', 'Blossom Berry Pink', '#FF1A75'],
@@ -16,7 +17,7 @@ export default function Theme() {
   return (
     <div className="theme">
       {open && <div className="theme-pop">{THEMES.map(([k, n, c]) => <button key={k} className={t === k ? 'on' : ''} onClick={() => { setT(k); setOpen(false) }}><i style={{ background: c }} />{n}</button>)}</div>}
-      <button className="theme-fab" onClick={() => setOpen(!open)} aria-label="Change colour theme">🎨</button>
+      <button className="theme-fab" onClick={() => setOpen(!open)} aria-label="Change colour theme"><Icon n="palette" size={21} /></button>
     </div>
   )
 }

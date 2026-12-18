@@ -108,7 +108,7 @@ export function WayToCute() {
   )
 }
 
-const people = [['👩', '#ffe0ec'], ['👧', '#dff1ff'], ['🧑', '#e6f6dc'], ['👩‍🦱', '#fff0c8']]
+const people = ['#ffe0ec', '#dff1ff', '#e6f6dc', '#fff0c8']
 export function ClientSays() {
   return (
     <section className="container sec">
@@ -116,7 +116,7 @@ export function ClientSays() {
       <Slider>
         {testimonials.map(([n, c, t], i) => (
           <Reveal key={n} delay={i * 80} className="say">
-            <div className="say-img" style={{ background: people[i][1] }}><span>{people[i][0]}</span></div>
+            <div className="say-img" style={{ background: people[i] }}><Icon n="user" size={44} sw={1.5} /></div>
             <div className="say-body">
               <h4>{n}</h4>
               <p>{t}</p>

@@ -116,10 +116,10 @@ export default function CartDrawer() {
             <div className="fs-pop-inline">
               <div className="fs-pop-ico" aria-hidden="true">
                 <Icon n="truck" size={20} sw={2.1} />
-                <span className="fs-pop-sparkle">✨</span>
+                <span className="fs-pop-sparkle"><Icon n="sparkles" size={13} /></span>
               </div>
               <div className="fs-pop-copy">
-                <b>Woohoo! Free Shipping Unlocked! 🎉</b>
+              <b>Free shipping unlocked</b>
                 <small>Delivery is on us — you saved ₹{shipFee}</small>
               </div>
               <span className="p2-pct done tabular-nums">100%</span>
@@ -159,7 +159,7 @@ export default function CartDrawer() {
         <div className="drawer-body">
           {lines.length === 0 && (
             <p className="muted center empty">
-              🛍️<br />Your pouch is empty.<br />
+              <Icon n="bag" size={38} /><br />Your pouch is empty.<br />
               <Link to="/collections/all" onClick={closeDrawer} className="btn small" style={{ marginTop: 12 }}>
                 Start shopping
               </Link>
