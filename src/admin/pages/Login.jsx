@@ -17,11 +17,7 @@ export default function Login() {
         <label className="af"><span>Email</span><input name="email" type="email" required /></label>
         <label className="af"><span>Password</span><div className="pw"><input name="password" type={show ? 'text' : 'password'} required /><button type="button" onClick={() => setShow(!show)}>{show ? 'Hide' : 'Show'}</button></div></label>
         {err && <div className="aerr">{err}</div>}
-<<<<<<< HEAD
-        <button className="abtn big" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
-=======
         <button className="abtn big" disabled={busy}>{busy ? <><span className="btn-spin" aria-hidden="true" /> Logging in…</> : 'Log in'}</button>
->>>>>>> development
         <Link to="/" className="back">Back to store</Link>
       </form>
     </div>

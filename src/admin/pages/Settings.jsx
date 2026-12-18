@@ -1,14 +1,6 @@
 import { useState } from 'react'
 import { useAdmin } from '../adminStore.jsx'
 import { Field, PageHead, Switch } from '../ui.jsx'
-<<<<<<< HEAD
-
-export default function Settings() {
-  const { settings, saveSettings, notify } = useAdmin()
-  const [s, setS] = useState(settings)
-  const set = (k) => (e) => setS({ ...s, [k]: e.target.value })
-  const save = (e) => { e.preventDefault(); saveSettings({ ...s, freeShip: +s.freeShip, shipFee: +s.shipFee }); notify('Settings saved. The storefront is updated.') }
-=======
 import { defaultSettings } from '../../data/seed.js'
 
 const PRESET_IMAGES = [
@@ -71,7 +63,6 @@ export default function Settings() {
     if (!err) notify('Settings saved. The storefront is updated.')
   }
 
->>>>>>> development
   return (
     <>
       <PageHead title="Site settings" sub="Changes apply to the storefront straight away." />
@@ -92,17 +83,6 @@ export default function Settings() {
         <div className="card aform"><h3 className="span">Storefront</h3>
           <div className="af span row2"><span>Show announcement bar</span><Switch on={s.announcementOn} onChange={(v) => setS({ ...s, announcementOn: v })} label="Announcement" /></div>
           <Field label="Announcement text" span><input value={s.promoText} onChange={set('promoText')} /></Field>
-<<<<<<< HEAD
-          <Field label="Default colour theme"><select value={s.defaultTheme} onChange={set('defaultTheme')}><option value="berry">Blossom Berry Pink</option><option value="orchid">Orchid Lilac</option><option value="matcha">Matcha Green</option><option value="butter">Butter Honey</option><option value="ocean">Ocean Sky Blue</option></select></Field>
-          <div className="af row2"><span>Maintenance mode</span><Switch on={s.maintenance} onChange={(v) => setS({ ...s, maintenance: v })} label="Maintenance" /></div>
-        </div>
-        <div className="card aform"><h3 className="span">Social links</h3>
-          <Field label="Instagram" span><input value={s.instagram} onChange={set('instagram')} placeholder="https://instagram.com/…" /></Field>
-          <Field label="Pinterest" span><input value={s.pinterest} onChange={set('pinterest')} /></Field>
-          <Field label="YouTube" span><input value={s.youtube} onChange={set('youtube')} /></Field>
-        </div>
-        <div className="set-save"><button className="abtn big">Save settings</button></div>
-=======
           <div className="af row2"><span>Maintenance mode</span><Switch on={s.maintenance} onChange={(v) => setS({ ...s, maintenance: v })} label="Maintenance" /></div>
         </div>
         <div className="card aform"><h3 className="span">Social links</h3>
@@ -145,7 +125,6 @@ export default function Settings() {
         </div>
 
         <div className="set-save"><button className="abtn big" disabled={saving}>{saving ? <><span className="btn-spin" aria-hidden="true" /> Saving settings…</> : 'Save settings'}</button></div>
->>>>>>> development
       </form>
     </>
   )

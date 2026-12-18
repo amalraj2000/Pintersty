@@ -7,11 +7,6 @@ const blank = { name: '', email: '', phone: '', password: '', perms: ['orders'],
 export default function Admins() {
   const { admins, me, saveAdmin, deleteAdmin, notify } = useAdmin()
   const [f, setF] = useState(null)
-<<<<<<< HEAD
-  const save = async (e) => {
-    e.preventDefault()
-    const err = await saveAdmin(f.id ? { ...f, password: f.password || undefined } : f)
-=======
   const [busy, setBusy] = useState(false)
   const save = async (e) => {
     e.preventDefault()
@@ -19,7 +14,6 @@ export default function Admins() {
     setBusy(true)
     const err = await saveAdmin(f.id ? { ...f, password: f.password || undefined } : f)
     setBusy(false)
->>>>>>> development
     if (!err) { notify(f.id ? 'Admin updated' : 'Sub admin added'); setF(null) }
   }
   const togglePerm = (k) => setF({ ...f, perms: f.perms.includes(k) ? f.perms.filter((x) => x !== k) : [...f.perms, k] })
@@ -42,11 +36,7 @@ export default function Admins() {
             <Field label="Phone"><input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
             <Field label={f.id ? 'New password' : 'Password'} hint={f.id ? 'Leave empty to keep the current one' : 'At least 6 characters'} span><input type="text" minLength={6} required={!f.id} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></Field>
             <div className="af span"><span>Can access</span><div className="checks">{PERMS.map(([k, l]) => <label key={k}><input type="checkbox" checked={f.perms.includes(k)} onChange={() => togglePerm(k)} /> {l}</label>)}</div></div>
-<<<<<<< HEAD
-            <div className="aform-act span"><button type="button" className="abtn ghost" onClick={() => setF(null)}>Cancel</button><button className="abtn">Save</button></div>
-=======
             <div className="aform-act span"><button type="button" className="abtn ghost" disabled={busy} onClick={() => setF(null)}>Cancel</button><button className="abtn" disabled={busy}>{busy ? <><span className="btn-spin" aria-hidden="true" /> Saving…</> : 'Save'}</button></div>
->>>>>>> development
           </form>
         </Modal>
       )}
