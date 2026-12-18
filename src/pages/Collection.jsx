@@ -1,0 +1,292 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useParams } from 'react-router-dom'
+import ProductCard from '../components/ProductCard.jsx'
+import DropSelect from '../components/DropSelect.jsx'
+import { Icon } from '../components/Icons.jsx'
+import { categories, products, catBySlug, money } from '../data/products.js'
+import { NotFound } from './Static.jsx'
+
+const PAGE = 12
+const DESC = {
+  popular: 'Loved by everyone, picked just for you 💗 Shop our cutest must-have favourites and best-loved picks! ✨',
+  'new-arrivals': 'Fresh off the shelf — the newest cuties just landed. ✨',
+  'gift-picks': 'Presents that say “I get you”. Hand-picked gifts for every budget 🎁',
+  all: 'Everything cute, in one place.',
+}
+
+export function resolve(slug) {
+  if (slug === 'all') return { title: 'All Products', list: products, desc: DESC.all }
+  if (slug === 'new-arrivals') return { title: 'Fresh Drops', list: products.filter((p) => p.isNew), desc: DESC['new-arrivals'] }
+  if (slug === 'popular') return { title: 'Crowd Favourites', list: products.filter((p) => p.popular), desc: DESC.popular }
+  if (slug === 'gift-picks') return { title: 'Gift Picks', list: products.filter((p) => p.gift), desc: DESC['gift-picks'] }
+  const m = slug.match(/^under-(\d+)$/)
+  if (m) return { title: `Under ${m[1]}`, list: products.filter((p) => p.price <= +m[1]), desc: `Cute finds under ${money(+m[1]).replace('.00', '')}.` }
+  const c = catBySlug(slug)
+  if (c) return { title: c.name, list: products.filter((p) => p.category === slug), desc: `Shop ${c.name} — ${c.subs.slice(0, 4).join(', ')} and more.` }
+  return null
+}
+
+const SORTS = [
+  ['best', 'Best Selling'],
+  ['featured', 'Featured'],
+  ['low', 'Price: Low to High'],
+  ['high', 'Price: High to Low'],
+  ['new', 'Newest First'],
+]
+
+const BUDGETS = [0, 99, 249, 499, 999]
+const QUICK_BUDGETS = [249, 499, 999]
+
+export function Listing({ title, list, desc, empty }) {
+  const [sort, setSort] = useState('best')
+  const [stock, setStock] = useState(false)
+  const [max, setMax] = useState(0)
+  const [cats, setCats] = useState([])
+  const [fopen, setFopen] = useState(false)
+  const [page, setPage] = useState(1)
+
+  const inStockCount = useMemo(() => list.filter((p) => !p.soldOut).length, [list])
+  const catCounts = useMemo(() => {
+    const m = {}
+    list.forEach((p) => { m[p.category] = (m[p.category] || 0) + 1 })
+    return m
+  }, [list])
+
+  const shown = useMemo(() => {
+    let l = list.filter((p) => (!stock || !p.soldOut) && (!max || p.price <= max) && (!cats.length || cats.includes(p.category)))
+    if (sort === 'low') l = [...l].sort((a, b) => a.price - b.price)
+    if (sort === 'high') l = [...l].sort((a, b) => b.price - a.price)
+    if (sort === 'new') l = [...l].sort((a, b) => b.id - a.id)
+    if (sort === 'best') l = [...l].sort((a, b) => b.reviews - a.reviews)
+    return l
+  }, [list, sort, stock, max, cats])
+
+  useEffect(() => setPage(1), [sort, stock, max, cats])
+  useEffect(() => {
+    if (!fopen) return
+    const onKey = (e) => { if (e.key === 'Escape') setFopen(false) }
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = ''
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [fopen])
+
+  const pages = Math.max(1, Math.ceil(shown.length / PAGE))
+  const view = shown.slice((page - 1) * PAGE, page * PAGE)
+  const toggleCat = (s) => setCats((c) => (c.includes(s) ? c.filter((x) => x !== s) : [...c, s]))
+  const clearAll = () => { setStock(false); setMax(0); setCats([]) }
+  const activeCount = (stock ? 1 : 0) + (max ? 1 : 0) + cats.length
+  const visibleCategories = categories.filter((c) => (catCounts[c.slug] || 0) > 0 || cats.includes(c.slug))
+
+  return (
+    <div className="container section">
+      <div className="coll-h"><h1>{title}</h1>{desc && <p>{desc}</p>}</div>
+
+      <div className="ctool2">
+        <div className="ctool2-row">
+          <div className="ctool2-left">
+            <button type="button" className={`fbtn2 ${activeCount > 0 ? 'active' : ''}`} onClick={() => setFopen(true)}>
+              <Icon n="filter" size={18} sw={2} />
+              <span>Filters</span>
+              {activeCount > 0 && <span className="fbadge tabular-nums">{activeCount}</span>}
+            </button>
+            <span className="fcount tabular-nums">{shown.length} item{shown.length === 1 ? '' : 's'}</span>
+            <div className="fq-quick" role="group" aria-label="Quick filters">
+              <button type="button" className={`fq-btn ${stock ? 'on' : ''}`} aria-pressed={stock} onClick={() => setStock((v) => !v)}>
+                In Stock
+              </button>
+              {QUICK_BUDGETS.map((b) => (
+                <button
+                  key={b}
+                  type="button"
+                  className={`fq-btn ${max === b ? 'on' : ''}`}
+                  aria-pressed={max === b}
+                  onClick={() => setMax((cur) => (cur === b ? 0 : b))}
+                >
+                  Under ₹{b}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <DropSelect
+            value={sort}
+            onChange={setSort}
+            options={SORTS}
+            prefix="Sort:"
+            icon={<Icon n="sort" size={15} sw={2} />}
+            align="right"
+            ariaLabel="Sort products"
+          />
+        </div>
+
+        {activeCount > 0 && (
+          <div className="factive-row">
+            {stock && (
+              <button type="button" className="factive-tag" onClick={() => setStock(false)}>
+                In stock only <Icon n="close" size={12} sw={2.5} />
+              </button>
+            )}
+            {max > 0 && (
+              <button type="button" className="factive-tag" onClick={() => setMax(0)}>
+                Under ₹{max} <Icon n="close" size={12} sw={2.5} />
+              </button>
+            )}
+            {cats.map((slug) => {
+              const c = catBySlug(slug)
+              return (
+                <button key={slug} type="button" className="factive-tag" onClick={() => toggleCat(slug)}>
+                  {c?.emoji} {c?.name || slug} <Icon n="close" size={12} sw={2.5} />
+                </button>
+              )
+            })}
+            <button type="button" className="factive-clear" onClick={clearAll}>Clear all</button>
+          </div>
+        )}
+      </div>
+
+      {view.length ? (
+        <div className="pgrid">{view.map((p) => <ProductCard key={p.id} p={p} />)}</div>
+      ) : (
+        <div className="empty">
+          <span>🎀</span>
+          <h3>No matching cute finds</h3>
+          <p>{empty || 'Nothing matches those filters right now — try widening your price or clearing filters.'}</p>
+          {activeCount > 0 && <button type="button" className="btn small" onClick={clearAll}>Reset filters</button>}
+        </div>
+      )}
+
+      {pages > 1 && (
+        <nav className="pager" aria-label="Pagination">
+          {Array.from({ length: pages }, (_, i) => (
+            <button key={i} className={page === i + 1 ? 'on' : ''} onClick={() => { setPage(i + 1); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
+              {i + 1}
+            </button>
+          ))}
+          {page < pages && (
+            <button onClick={() => { setPage(page + 1); window.scrollTo({ top: 0, behavior: 'smooth' }) }} aria-label="Next">
+              <Icon n="chevR" size={16} />
+            </button>
+          )}
+        </nav>
+      )}
+
+      <div className={`overlay ${fopen ? 'show' : ''}`} onClick={() => setFopen(false)} />
+      <aside className={`fdrawer fdrawer2 ${fopen ? 'open' : ''}`} aria-hidden={!fopen} aria-label="Product filters">
+        <div className="fd2-head">
+          <div>
+            <h3>Filter Products</h3>
+            <small className="tabular-nums">{shown.length} of {list.length} matching</small>
+          </div>
+          <button type="button" className="fd2-close" onClick={() => setFopen(false)} aria-label="Close filters">
+            <Icon n="close" size={18} sw={2.2} />
+          </button>
+        </div>
+
+        <div className="fd-body fd2-body">
+          <div className="fd2-card">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={stock}
+              className="fd2-switch-row"
+              onClick={() => setStock((v) => !v)}
+            >
+              <div>
+                <b>In stock only</b>
+                <small className="tabular-nums">{inStockCount} items ready to ship</small>
+              </div>
+              <span className={`fd2-switch ${stock ? 'on' : ''}`} aria-hidden="true"><i /></span>
+            </button>
+          </div>
+
+          <div className="fd2-card">
+            <div className="fd2-card-h">
+              <h4>Price Budget</h4>
+              <span className="fd2-val tabular-nums">{max ? `Up to ₹${max}` : 'Any price'}</span>
+            </div>
+            <input
+              type="range"
+              className="fd2-range"
+              min={49}
+              max={1500}
+              step={50}
+              value={max || 1500}
+              aria-label="Maximum price"
+              onChange={(e) => {
+                const v = Number(e.target.value)
+                setMax(v >= 1500 ? 0 : v)
+              }}
+            />
+            <div className="fd2-range-scale">
+              <span>₹49</span>
+              <span>₹750</span>
+              <span>₹1,500+</span>
+            </div>
+            <div className="fd2-chips">
+              {BUDGETS.map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  className={max === n ? 'on' : ''}
+                  onClick={() => setMax(n)}
+                >
+                  {n ? `Under ₹${n}` : 'Any'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {visibleCategories.length > 0 && (
+            <div className="fd2-card">
+              <div className="fd2-card-h">
+                <h4>Categories</h4>
+                {cats.length > 0 && (
+                  <button type="button" className="fd2-reset" onClick={() => setCats([])}>
+                    Clear ({cats.length})
+                  </button>
+                )}
+              </div>
+              <div className="fd2-cats">
+                {visibleCategories.map((c) => {
+                  const on = cats.includes(c.slug)
+                  return (
+                    <button
+                      key={c.slug}
+                      type="button"
+                      className={`fd2-cat ${on ? 'on' : ''}`}
+                      aria-pressed={on}
+                      onClick={() => toggleCat(c.slug)}
+                    >
+                      <span className="fd2-cat-e">{c.emoji}</span>
+                      <span className="fd2-cat-n">{c.name}</span>
+                      <small className="tabular-nums">{catCounts[c.slug] || 0}</small>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="fd2-foot">
+          <button type="button" className="btn ghost" disabled={activeCount === 0} onClick={clearAll}>
+            Reset
+          </button>
+          <button type="button" className="btn" onClick={() => setFopen(false)}>
+            Show {shown.length} item{shown.length === 1 ? '' : 's'}
+          </button>
+        </div>
+      </aside>
+    </div>
+  )
+}
+
+export default function Collection() {
+  const { slug } = useParams()
+  const r = resolve(slug)
+  if (!r) return <NotFound />
+  return <Listing key={slug} {...r} />
+}
