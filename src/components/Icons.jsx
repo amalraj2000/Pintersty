@@ -21,6 +21,22 @@ const P = {
   plus: <path d="M12 6v12M6 12h12" />,
   minus: <path d="M6 12h12" />,
   eye: <><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" /><circle cx="12" cy="12" r="2.8" /></>,
+  gift: <><path d="M3.5 10h17v10h-17zM2.5 6.5h19v3.5h-19zM12 6.5v13.5" /><path d="M12 6.5C8.2 7 6 5.8 6 3.8c0-2.6 4.3-2.4 6 2.7Zm0 0c3.8.5 6-0.7 6-2.7 0-2.6-4.3-2.4-6 2.7Z" /></>,
+  package: <><path d="m3 7 9-4 9 4v10l-9 4-9-4V7Z" /><path d="m3.5 7.2 8.5 4 8.5-4M12 11.5V21M7.5 5 16 9" /></>,
+  shield: <><path d="M12 3 20 6v5.5c0 4.5-3.2 7.6-8 9.5-4.8-1.9-8-5-8-9.5V6l8-3Z" /><path d="m8.5 12 2.2 2.2 4.8-5" /></>,
+  refresh: <><path d="M20 7v5h-5M4 17v-5h5" /><path d="M5.5 9a7 7 0 0 1 12-2L20 12M4 12l2.5 5a7 7 0 0 0 12-2" /></>,
+  chat: <><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 8.7 8.7 0 0 1-3.3-.6L4 20l1.2-3.7A7 7 0 0 1 4 12c0-4.2 3.6-7.5 8-7.5s8 2.8 8 7Z" /><path d="M8 12h.01M12 12h.01M16 12h.01" /></>,
+  diamond: <><path d="m3 9 4-5h10l4 5-9 11L3 9Z" /><path d="M3.5 9h17M7 4l2 5 3 11 3-11 2-5" /></>,
+  basket: <><path d="m3 10 2 10h14l2-10H3Z" /><path d="m7 10 5-7 5 7M9 13v4M12 13v4M15 13v4" /></>,
+  flame: <path d="M12 22c4.2 0 7-2.8 7-6.8 0-3.2-2-5.7-4.2-8.2.1 2.5-1.2 3.7-2.1 4.2C12.8 7.1 10.3 4.5 7 2c.7 4.6-2 7-2 12.4C5 18.8 7.8 22 12 22Z" />,
+  palette: <><path d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.5-3.3 1.7 1.7 0 0 1 1.3-2.8H18a3 3 0 0 0 3-3c0-5-4-8.9-9-8.9Z" /><circle cx="7.5" cy="11" r=".8" /><circle cx="10" cy="7.5" r=".8" /><circle cx="15" cy="7.7" r=".8" /><circle cx="17" cy="11" r=".8" /></>,
+  cup: <><path d="M5 4h12l-1 16H6L5 4Z" /><path d="M17 7h1.5a2.5 2.5 0 0 1 0 5H17M8 2v2M12 2v2M8 9v7M12 9v7" /></>,
+  flower: <><circle cx="12" cy="12" r="2" /><path d="M12 10c-5-1-5-6-2-7s4 2 2 7ZM14 12c1-5 6-5 7-2s-2 4-7 2ZM12 14c5 1 5 6 2 7s-4-2-2-7ZM10 12c-1 5-6 5-7 2s2-4 7-2Z" /><path d="M12 14v7" /></>,
+  key: <><circle cx="8" cy="9" r="4.5" /><path d="m11.5 12.5 8 8M16 17l2-2M18 19l2-2" /></>,
+  home2: <><path d="m3 11 9-7 9 7M5 10v10h14V10M9 20v-6h6v6" /></>,
+  edit: <><path d="m14.5 5.5 4 4M4 20l4.2-.8L19 8.4a2.1 2.1 0 0 0-3-3L5.2 16.2 4 20Z" /><path d="M13 7l4 4" /></>,
+  sparkles: <><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" /><path d="m19 14 .9 2.1L22 17l-2.1.9L19 20l-.9-2.1L16 17l2.1-.9L19 14ZM5 3l.7 1.8L7.5 5.5l-1.8.7L5 8l-.7-1.8-1.8-.7 1.8-.7L5 3Z" /></>,
+  headphones: <><path d="M4 13v-1a8 8 0 0 1 16 0v1" /><path d="M4 13h3v7H6a2 2 0 0 1-2-2v-5ZM20 13h-3v7h1a2 2 0 0 0 2-2v-5Z" /></>,
 }
 export function Icon({ n, size = 22, sw = 1.6, ...rest }) {
   return <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden {...rest}>{P[n]}</svg>

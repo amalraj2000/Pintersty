@@ -28,11 +28,11 @@ export function ProductRow({ title, to, list }) {
 }
 
 const collection = [
-  ['Drinkware & Kitchen', ['🥤', '🧋', '🍱'], '#d6ecff', '/collections/drinkware-kitchen'], ['Charms & Keychains', ['🔑', '🎀', '💗'], '#ffd9e6', '/collections/charms-keychains'],
-  ['Soft Toys & Plushies', ['🧸', '🐰', '🐻'], '#e4dcff', '/collections/soft-toys-plushies'], ['Cute Stationery', ['✏️', '📒', '🖍️'], '#fde2e8', '/collections/cute-stationery'],
-  ['Flowers & Pots', ['🌷', '🌼', '🌵'], '#d9f3e4', '/collections/flowers-pots'], ['Gifts & Surprises', ['🎁', '🎀', '📦'], '#ffe9c7', '/collections/gifts-surprises'],
-  ['Home & Room Decor', ['🕯️', '🛋️', '💡'], '#fff3bf', '/collections/home-room-decor'], ['Toys & Fun', ['🎲', '🍡', '🧩'], '#ffd0d6', '/collections/toys-fun'],
-  ['Beauty & Fashion', ['💄', '👜', '🪞'], '#fde9c9', '/collections/beauty-fashion'], ['Tech Accessories', ['🎧', '📱', '🔌'], '#d8e8ff', '/collections/tech-accessories'],
+  ['Drinkware & Kitchen', 'cup', '#d6ecff', '/collections/drinkware-kitchen'], ['Charms & Keychains', 'key', '#ffd9e6', '/collections/charms-keychains'],
+  ['Soft Toys & Plushies', 'heart', '#e4dcff', '/collections/soft-toys-plushies'], ['Cute Stationery', 'edit', '#fde2e8', '/collections/cute-stationery'],
+  ['Flowers & Pots', 'flower', '#d9f3e4', '/collections/flowers-pots'], ['Gifts & Surprises', 'gift', '#ffe9c7', '/collections/gifts-surprises'],
+  ['Home & Room Decor', 'home2', '#fff3bf', '/collections/home-room-decor'], ['Toys & Fun', 'star', '#ffd0d6', '/collections/toys-fun'],
+  ['Beauty & Fashion', 'sparkles', '#fde9c9', '/collections/beauty-fashion'], ['Tech Accessories', 'search', '#d8e8ff', '/collections/tech-accessories'],
 ]
 
 export function OurCollection() {
@@ -40,11 +40,11 @@ export function OurCollection() {
     <section className="container sec">
       <Head title="Our Collection" />
       <Slider>
-        {collection.map(([n, [a, b, c], bg, to], i) => (
+        {collection.map(([n, icon, bg, to], i) => (
           <Reveal key={n} delay={(i % 5) * 70} className="col-tile">
             <Link to={to} aria-label={n}>
               <div className="col-img" style={{ background: `radial-gradient(circle at 30% 22%, #fff9 0, transparent 55%), ${bg}` }}>
-                <span className="e main">{a}</span><span className="e s1">{b}</span><span className="e s2">{c}</span>
+                <Icon className="col-symbol" n={icon} size={88} sw={1.35} />
               </div>
               <span className="col-arrow"><Icon n="arrow" size={20} sw={2} /></span>
               <b>{n}</b>
@@ -194,11 +194,12 @@ export function Counters() {
 }
 
 export function TrustStrip() {
+  const items = [['diamond', 'Premium quality products'], ['gift', 'Authentic Kawaii Vibes'], ['basket', 'Hand picked with care'], ['package', 'Unique Collections']]
   return (
     <section className="container sec-sm">
       <Reveal className="trust">
         <span className="spark a">✦</span><span className="spark b">★</span>
-        {[['💎', 'Premium quality products'], ['🎁', 'Authentic Kawaii Vibes'], ['🧺', 'Hand Picked with care'], ['📦', 'Unique Collections']].map(([e, t]) => <div key={t}><i>{e}</i><span>{t}</span></div>)}
+        {items.map(([icon, label]) => <div key={label}><i><Icon n={icon} size={22} sw={1.7} /></i><span>{label}</span></div>)}
       </Reveal>
     </section>
   )
@@ -267,10 +268,10 @@ export function FeaturedProducts() {
 }
 
 export function FeatureStrip() {
-  const f = [['🚚', 'Free Shipping', `On orders above ₹${FREE_SHIP}`], ['↩️', 'Easy Returns', '7-day hassle-free returns'], ['🎁', 'Gift Ready', 'Cute packaging on request'], ['🔒', 'Secure & Reliable', 'Safe checkout every time'], ['💬', 'Friendly Support', 'We reply fast on WhatsApp']]
+  const f = [['truck', 'Free Shipping', `On orders above ₹${FREE_SHIP}`], ['refresh', 'Easy Returns', '7-day hassle-free returns'], ['gift', 'Gift Ready', 'Cute packaging on request'], ['shield', 'Secure & Reliable', 'Safe checkout every time'], ['chat', 'Friendly Support', 'We reply fast on WhatsApp']]
   return (
     <section className="container fstrip">
-      {f.map(([e, t, d]) => <div key={t}><span>{e}</span><div><b>{t}</b><small>{d}</small></div></div>)}
+      {f.map(([icon, t, d]) => <div key={t}><span><Icon n={icon} size={22} sw={1.8} /></span><div><b>{t}</b><small>{d}</small></div></div>)}
     </section>
   )
 }
