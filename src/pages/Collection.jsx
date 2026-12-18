@@ -87,11 +87,7 @@ export function Listing({ title, list, desc, empty }) {
       <div className="ctool2">
         <div className="ctool2-row">
           <div className="ctool2-left">
-            <button type="button" className={`fbtn2 ${activeCount > 0 ? 'active' : ''}`} onClick={() => setFopen(true)}>
-              <Icon n="filter" size={18} sw={2} />
-              <span>Filters</span>
-              {activeCount > 0 && <span className="fbadge tabular-nums">{activeCount}</span>}
-            </button>
+       
             <span className="fcount tabular-nums">{shown.length} item{shown.length === 1 ? '' : 's'}</span>
             <div className="fq-quick" role="group" aria-label="Quick filters">
               <button type="button" className={`fq-btn ${stock ? 'on' : ''}`} aria-pressed={stock} onClick={() => setStock((v) => !v)}>
@@ -110,8 +106,12 @@ export function Listing({ title, list, desc, empty }) {
               ))}
             </div>
           </div>
-
-          <DropSelect
+     <button type="button" className={`fbtn2 ${activeCount > 0 ? 'active' : ''}`} onClick={() => setFopen(true)}>
+              <Icon n="filter" size={18} sw={2} />
+              <span>Filters</span>
+              {activeCount > 0 && <span className="fbadge tabular-nums">{activeCount}</span>}
+            </button>
+          {/* <DropSelect
             value={sort}
             onChange={setSort}
             options={SORTS}
@@ -119,7 +119,7 @@ export function Listing({ title, list, desc, empty }) {
             icon={<Icon n="sort" size={15} sw={2} />}
             align="right"
             ariaLabel="Sort products"
-          />
+          /> */}
         </div>
 
         {activeCount > 0 && (
