@@ -88,3 +88,21 @@
   .modal{padding:8px}.modal-box,.modal-box.wide{width:100%;max-height:calc(100dvh - 16px);border-radius:14px}.modal-box form,.modal-box .form-grid{padding:14px}
   .modal-head{padding:13px 14px}.who button{margin-left:0}
 }
+
+/* Admin login */
+.alogin{--adm-bg:#f8f4f6;--adm-card:#fff;--adm-line:#eee2e8;--adm-text:#342b31;--adm-muted:#81727a;--adm-pink:#ee2761;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 20% 10%,#ffe1ec,transparent 55%),#f8f4f6;font:15px/1.5 Inter,system-ui,sans-serif;color:#342b31}
+.alogin *{box-sizing:border-box}
+.alogin-card{width:min(420px,100%);display:grid;gap:14px;padding:32px 28px;background:#fff;border:1px solid #eee2e8;border-radius:20px;box-shadow:0 18px 50px rgba(59,27,43,.10)}
+.alogin-card .side-logo{padding:0 0 6px;font-size:22px}
+.alogin-card h1{margin:0;font-size:26px;font-weight:700;color:#342b31}
+.alogin-card>p{margin:-8px 0 4px;color:#81727a}
+.alogin .af input{width:100%;border:1px solid #eee2e8;border-radius:10px;padding:11px 12px;font:inherit;font-size:14px}
+.alogin .af input:focus{outline:2px solid #ee2761;border-color:transparent}
+.alogin .pw{position:relative;display:flex}
+.alogin .pw input{padding-right:70px}
+.alogin .pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:#ee2761;font:inherit;font-size:13px;font-weight:600;padding:6px 8px;border-radius:8px;cursor:pointer}
+.alogin .pw button:hover{background:#fff0f5}
+.aerr{padding:10px 12px;border-radius:10px;background:#ffe8e9;color:#ae3440;font-size:13px}
+.abtn.big{width:100%;min-height:46px;font-size:15px}
+.alogin .back{text-align:center;color:#81727a;font-size:13px}.alogin .back:hover{color:#ee2761}
+@media(max-width:480px){.alogin{padding:12px}.alogin-card{padding:24px 18px;border-radius:16px}}

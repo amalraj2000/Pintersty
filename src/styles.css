@@ -1852,3 +1852,20 @@ h1,h2,h3,.logo,.head h2,.pc-name,.page-h,.fc-name{font-family:Fredoka,system-ui,
 .btn,.paynow,.ps-f button{display:inline-flex;align-items:center;justify-content:center}
 .paynow:disabled,.ps-f button:disabled{opacity:.72;cursor:not-allowed;transform:none;box-shadow:none}
 
+
+/* ═════════ Design fixes (responsive polish) ═════════ */
+/* feature strip: align with the rest of the container instead of overriding its gutters */
+.fstrip.container{padding:14px;width:calc(100% - 2*var(--pad));max-width:calc(1440px - 2*var(--pad))}
+.fstrip small{overflow-wrap:anywhere}
+@media(min-width:768px) and (max-width:1199px){
+  .fstrip{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .fstrip>div{grid-column:span 2}.fstrip>div:nth-child(4){grid-column:2/span 2}
+}
+@media(min-width:521px) and (max-width:767px){.fstrip>div:last-child:nth-child(odd){grid-column:1/-1}}
+/* product card rows line up even when a card has no badge / one-line title */
+.fc-name{min-height:2.5em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fc-meta{justify-content:flex-end;min-height:calc(2 * 1.5em + 3px)}
+@media(max-width:640px){.fc-name{min-height:2.5em}}
+/* content pages: breathing room under the sticky header and above the footer */
+main>.container.section,main>article.container.section{padding-top:36px;padding-bottom:56px}
+@media(max-width:640px){main>.container.section{padding-top:20px;padding-bottom:40px}}
