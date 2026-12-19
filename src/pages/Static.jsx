@@ -37,40 +37,48 @@ export function Contact() {
     settings.instagram && { ic: Social.Instagram, t: 'Instagram', d: '@pinterstey_official', href: settings.instagram },
     settings.phone && String(settings.phone).replace(/\D/g, '').slice(-10) !== waRaw.slice(-10) && { ic: <Icon n="headphones" size={26} sw={1.8} />, t: 'Call us', d: settings.phone, href: `tel:${settings.phone}` },
   ].filter(Boolean)
+  const topics = ['Order help', 'Product question', 'Returns', 'Gifting', 'Other']
   return (
     <section className="ct">
       <div className="container">
         <header className="ct-hero">
-          <h1 className="page-h">Get in touch</h1>
-          <p>Questions about an order or a gift idea? We’re happy to help.</p>
+          <span className="ct-script">say hello</span>
+          <h1 className="page-h">Drop us a note</h1>
         </header>
-        <div className="ct-cards">
-          {cards.map((c) => (
-            <a key={c.t} className="ct-card" href={c.href} target={c.href.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer">
+
+        <form className="ct-card2" onSubmit={submit}>
+          <img className="ct-stamp" src="/icon-512.png" alt="" width="84" height="84" />
+          <div className="ct-postmark" aria-hidden="true"><span>Pintersty</span><span>with love</span></div>
+          <div className="ct-to"><small>To</small><b>{settings.storeName || 'Pintersty'}</b><span>{mail}</span></div>
+
+          <div className="ct-topics" role="radiogroup" aria-label="Topic">
+            {topics.map((t) => (
+              <button type="button" key={t} role="radio" aria-checked={f.topic === t} className={f.topic === t ? 'on' : ''} onClick={() => setF((x) => ({ ...x, topic: t }))}>{t}</button>
+            ))}
+          </div>
+
+          <div className="ct-from">
+            <label><span>From</span><input required value={f.name} onChange={set('name')} placeholder="your name" autoComplete="name" /></label>
+            <label><span>Email</span><input required type="email" value={f.email} onChange={set('email')} placeholder="you@example.com" autoComplete="email" /></label>
+            <label><span>Order</span><input value={f.order} onChange={set('order')} placeholder="PT-1234 (if any)" /></label>
+          </div>
+
+          <textarea className="ct-paper" required rows={6} value={f.msg} onChange={set('msg')} placeholder="Dear Pintersty…" aria-label="Message" />
+
+          <div className="ct-foot">
+            <button className="btn ct-send" type="submit">Send note <Icon n="arrow" size={18} sw={2.2} /></button>
+            {sent && <p className="ct-ok"><Icon n="check" size={16} sw={2.6} /> Your email app should open with the note ready. Just press send.</p>}
+          </div>
+        </form>
+
+        <p className="ct-or">or reach us straight away</p>
+        <div className="ct-stickers">
+          {cards.map((c, i) => (
+            <a key={c.t} className="ct-sticker" style={{ '--r': ['-2.5deg', '2deg', '-1.5deg', '2.5deg'][i % 4] }} href={c.href} target={c.href.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer">
               <span className="ct-ic">{c.ic}</span>
-              <span className="ct-t"><b>{c.t}</b><span className="ct-d">{/^[^@\s]+@[^@\s]+$/.test(c.d) ? <>{c.d.split('@')[0]}<wbr />@{c.d.split('@')[1]}</> : c.d}</span></span>
+              <span className="ct-t"><b>{c.t}</b><span className="ct-d">{c.d}</span></span>
             </a>
           ))}
-        </div>
-        <div className="ct-wrap">
-          <form className="ct-form" onSubmit={submit}>
-            <h2>Or send us a message</h2>
-            <div className="ct-row">
-              <label><span>Your name</span><input required value={f.name} onChange={set('name')} placeholder="Priya" autoComplete="name" /></label>
-              <label><span>Email</span><input required type="email" value={f.email} onChange={set('email')} placeholder="you@example.com" autoComplete="email" /></label>
-            </div>
-            <div className="ct-row">
-              <label><span>Topic</span>
-                <select value={f.topic} onChange={set('topic')}>
-                  {['Order help', 'Product question', 'Returns & refunds', 'Gifting / bulk orders', 'Something else'].map((t) => <option key={t}>{t}</option>)}
-                </select>
-              </label>
-              <label><span>Order ID <em>(optional)</em></span><input value={f.order} onChange={set('order')} placeholder="PT-1234" /></label>
-            </div>
-            <label><span>Message</span><textarea required rows={5} value={f.msg} onChange={set('msg')} placeholder="Tell us how we can help…" /></label>
-            <button className="btn ct-send" type="submit">Send message <Icon n="arrow" size={18} sw={2.2} /></button>
-            {sent && <p className="ct-ok"><Icon n="check" size={16} sw={2.6} /> Your email app should open with the message ready. Just press send.</p>}
-          </form>
         </div>
       </div>
     </section>
