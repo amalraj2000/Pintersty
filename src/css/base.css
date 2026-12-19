@@ -47,7 +47,7 @@ ul{margin:0;padding:0;list-style:none}
   background:linear-gradient(180deg,#ff5c8a,var(--pink));color:#fff;font:600 15px var(--font-head);letter-spacing:.2px;cursor:pointer;
   box-shadow:0 8px 18px rgba(236,36,96,.28),inset 0 1.5px 0 rgba(255,255,255,.35);transition:transform .2s var(--ease),box-shadow .2s,background .2s,color .2s}
 .btn:hover{transform:translateY(-2px);box-shadow:0 12px 24px rgba(236,36,96,.34),inset 0 1.5px 0 rgba(255,255,255,.35)}
-.btn:active{transform:scale(.97)}
+
 .btn:disabled{opacity:.55;cursor:not-allowed;transform:none;box-shadow:none}
 .btn.ghost{background:#fff;color:var(--pink);box-shadow:none}
 .btn.ghost:hover{background:var(--blush);box-shadow:var(--shadow-s)}
