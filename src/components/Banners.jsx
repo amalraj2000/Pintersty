@@ -1,0 +1,182 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Reveal } from './hooks.jsx'
+import { Icon } from './Icons.jsx'
+import { LazyImage } from './Skeleton.jsx'
+import { bannerImg } from '../data/images.js'
+import { defaultSettings, settings } from '../data/products.js'
+
+export function Hero() {
+  const configured = Array.isArray(settings?.banners) ? settings.banners.filter((b) => b.active !== false) : []
+  const slides = configured.length ? configured : defaultSettings.banners
+  const [idx, setIdx] = useState(0)
+  const [paused, setPaused] = useState(false)
+  const [failed, setFailed] = useState({})
+
+  useEffect(() => {
+    if (idx >= slides.length) setIdx(0)
+  }, [slides.length, idx])
+
+  useEffect(() => {
+    if (slides.length <= 1 || paused) return
+    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+    if (mq?.matches) return
+    const t = setInterval(() => setIdx((i) => (i + 1) % slides.length), 6000)
+    return () => clearInterval(t)
+  }, [slides.length, paused])
+
+  const prev = () => setIdx((i) => (i - 1 + slides.length) % slides.length)
+  const next = () => setIdx((i) => (i + 1) % slides.length)
+
+  return (
+    <section
+      className="hero2"
+      aria-label="Featured promotions"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
+      <div className="container">
+        <div className="hero-carousel">
+          {slides.map((b, i) => {
+            const src = !failed[b.id || i] ? bannerImg(b.image) : ''
+            const active = i === idx
+            return (
+              <div
+                key={b.id || i}
+                className={`hero-banner-slide ${active ? 'on' : ''}`}
+                aria-hidden={!active}
+              >
+                {src && (
+                  <LazyImage
+                    className="hero-banner-bg"
+                    src={src}
+                    alt={b.title || 'Pintersty collection banner'}
+                    eager={i === 0 || active}
+                    onError={() => setFailed((f) => ({ ...f, [b.id || i]: true }))}
+                  />
+                )}
+                <div className="hero-banner-scrim" aria-hidden="true" />
+                <div className="hero-glass-panel">
+                  {b.badge && <span className="hero-kicker">{b.badge}</span>}
+                  <h1>{b.title}</h1>
+                  {b.subtitle && <p>{b.subtitle}</p>}
+                  <Link to={b.ctaLink || '/collections/new-arrivals'} className="shopnow">
+                    {b.ctaText || 'Explore New Arrivals'}
+                    <Icon n="arrow" size={17} sw={2.2} style={{ transform: 'rotate(45deg)' }} />
+                  </Link>
+                </div>
+              </div>
+            )
+          })}
+
+          {slides.length > 1 && (
+            <>
+              <button type="button" className="hero-nav prev" onClick={prev} aria-label="Previous banner">
+                <Icon n="chevL" size={20} sw={2.2} />
+              </button>
+              <button type="button" className="hero-nav next" onClick={next} aria-label="Next banner">
+                <Icon n="chevR" size={20} sw={2.2} />
+              </button>
+              <div className="hero-dots2" role="tablist" aria-label="Banner slides">
+                {slides.map((b, i) => (
+                  <button
+                    key={b.id || i}
+                    type="button"
+                    role="tab"
+                    aria-selected={i === idx}
+                    aria-label={`Slide ${i + 1}: ${b.title}`}
+                    className={i === idx ? 'on' : ''}
+                    onClick={() => setIdx(i)}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function PhotoBanner({ to, imgKey, title, subtitle, cta = 'Shop Now', badge, cls = '' }) {
+  const [err, setErr] = useState(false)
+  const src = !err ? bannerImg(imgKey) : ''
+  return (
+    <Reveal className="container bn-wrap">
+      <Link to={to} className={`real-bn ${cls}`}>
+        {src && (
+          <LazyImage
+            src={src}
+            alt={title}
+            className="real-bn-img"
+            onError={() => setErr(true)}
+          />
+        )}
+        <div className="real-bn-scrim" aria-hidden="true" />
+        <div className="real-bn-glass">
+          {badge && <span className="hero-kicker">{badge}</span>}
+          <h2>{title}</h2>
+          {subtitle && <p>{subtitle}</p>}
+          <span className="shopnow sm">
+            {cta} <Icon n="arrow" size={16} sw={2.2} style={{ transform: 'rotate(45deg)' }} />
+          </span>
+        </div>
+      </Link>
+    </Reveal>
+  )
+}
+
+export function BannerToo({ to = '/collections/gift-picks' }) {
+  return (
+    <PhotoBanner
+      to={to}
+      imgKey="promo-gifts"
+      badge="Curated Bundles"
+      title="Gifts that say it for you."
+      subtitle="Pastel blind boxes, bow charms & stationery treasures wrapped with love."
+      cta="Shop Gift Picks"
+      cls="bn-gifts"
+    />
+  )
+}
+
+export function BannerBite({ to = '/collections/popular' }) {
+  return (
+    <PhotoBanner
+      to={to}
+      imgKey="hero-plushie"
+      badge="Customer Favorites"
+      title="Sweet picks, happy hearts."
+      subtitle="Ultra-soft plushies and charming desk essentials made to spark joy."
+      cta="Shop Favorites"
+      cls="bn-plush"
+    />
+  )
+}
+
+export function BannerCool({ to = '/collections/home-room-decor' }) {
+  return (
+    <PhotoBanner
+      to={to}
+      imgKey="promo-cozy"
+      badge="Room Aesthetic"
+      title="Cosy corners. Happy hearts."
+      subtitle="Warm night lamps, soy candles & pastel home accents for your desk."
+      cta="Explore Decor"
+      cls="bn-cozy"
+    />
+  )
+}
+
+export function BannerSmall({ to = '/collections/home-room-decor' }) {
+  return (
+    <PhotoBanner
+      to={to}
+      imgKey="hero-desk"
+      badge="Everyday Joy"
+      title="Tiny treasures for every day."
+      subtitle="Handpicked Korean stationery and cute desk companions."
+      cta="Shop Now"
+    />
+  )
+}
