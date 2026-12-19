@@ -37,6 +37,7 @@ export const checkPassword = (pw, stored) => {
 }
 
 const SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS subscribers (email TEXT PRIMARY KEY, date TEXT NOT NULL, source TEXT DEFAULT 'footer')`,
   `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS categories (slug TEXT PRIMARY KEY, name TEXT NOT NULL, emoji TEXT, color TEXT, image TEXT DEFAULT '', subs TEXT DEFAULT '[]', status TEXT DEFAULT 'active', position INTEGER DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS products (id INTEGER PRIMARY KEY, handle TEXT UNIQUE NOT NULL, name TEXT NOT NULL, category TEXT, price REAL NOT NULL, mrp REAL, stock INTEGER DEFAULT 0, emoji TEXT, image TEXT, images TEXT DEFAULT '[]', colors TEXT DEFAULT '[]', description TEXT, is_new INTEGER DEFAULT 0, popular INTEGER DEFAULT 0, gift INTEGER DEFAULT 0, status TEXT DEFAULT 'active', bg TEXT, rating TEXT DEFAULT '4.5', reviews INTEGER DEFAULT 0)`,

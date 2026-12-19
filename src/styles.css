@@ -2479,3 +2479,55 @@ footer{content-visibility:auto;contain-intrinsic-size:auto 520px}
 @media (max-width:600px){
   main,.footer2{zoom:.88}
 }
+
+/* wishlist + cart live in the bottom bar on phones/tablets: don't repeat them in the header */
+@media (max-width:991px){.hdr .icons>.ic-l{display:none!important}}
+.f2-err{flex-basis:100%;margin:6px 0 0;color:#c0183f;font-size:13px}
+
+/* ── mobile footer: compact, no accordions, no dead space ── */
+@media (max-width:991px){
+  body{padding-bottom:0}
+  .footer2{margin-top:24px}
+  .footer2-glass{padding:20px var(--pad) calc(104px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0}
+  .f2-grid{grid-template-columns:1fr 1fr;gap:16px 14px}
+  .f2-brand,.f2-news{grid-column:1/-1}
+  .f2-brand{display:grid;gap:10px}
+  .f2-brand .logo-img{height:30px}
+  .f2-brand .f2-desc{margin:0;font-size:13.5px;line-height:1.5;max-width:none}
+  .f2-social{gap:8px}.f2-social a{width:34px;height:34px}
+  .fc2-h{padding:0 0 6px;margin:0 0 8px;font-size:15px;cursor:default;border-bottom-width:1px}
+  .fc2-h i{display:none}
+  .fc2-body,.fc2.open .fc2-body{display:grid;gap:6px;padding:0}
+  .fc2-body a{font-size:13.5px}
+  .f2-news-card{padding:14px;border-radius:16px}
+  .f2-news-card h4{font-size:16px;margin-bottom:2px}
+  .f2-news-card p{font-size:12.5px;margin-bottom:10px}
+  .f2-bottom{margin-top:14px;padding-top:12px;gap:4px;font-size:12px;line-height:1.5}
+}
+
+/* ── account page: plain, readable ── */
+@media (max-width:991px){
+  .dash{display:block;padding-top:14px;padding-bottom:20px}
+  .dash-side{position:static;display:block;background:none;border:0;box-shadow:none;padding:0;margin:0 0 14px;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .dash-me,.dash-out,.dash-hello .btn{display:none}
+  .dash-nav{display:flex;gap:0;overflow-x:auto;margin:0;padding:0;border-bottom:1.5px solid #f0d3df;scrollbar-width:none;background:none}
+  .dash-nav::-webkit-scrollbar{display:none}
+  .dash-nav button{flex:1 0 auto;justify-content:center;gap:6px;width:auto;padding:11px 14px;border-radius:0;background:none!important;box-shadow:none!important;color:#6b4b5a;font-size:15px;font-weight:500;border-bottom:3px solid transparent;margin-bottom:-1.5px}
+  .dash-nav button svg{display:none}
+  .dash-nav button span{flex:none}
+  .dash-nav button.on{color:var(--pink);border-bottom-color:var(--pink);font-weight:600}
+  .dash-nav em{background:#ffe3ee!important;color:var(--pink)!important;padding:0 7px;min-width:0;font-size:12px}
+  .dash-main{gap:14px}
+  .dash-hello h1{font-size:22px}.dash-hello p{font-size:14px;margin-top:2px}
+  .dash-stats{grid-template-columns:1fr 1fr;gap:10px}
+  .dash-stats>*{padding:12px 14px;border-radius:14px;box-shadow:none;gap:0}
+  .dash-stats .ds-ic{display:none}
+  .dash-stats b{font-size:20px}.dash-stats small{font-size:13px}
+  .dash-stats button:hover{transform:none;box-shadow:none}
+  .dash-card{padding:14px;border-radius:16px;box-shadow:none}
+  .dc-h h2{font-size:17px}
+  .dash-order{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"main status" "total link";row-gap:6px;padding:12px 0}
+  .dash-order .do-thumbs{display:none}
+  .dash-order .do-main{grid-area:main}.dash-order .pill{grid-area:status;justify-self:end}
+  .dash-order .do-total{grid-area:total}.dash-order .do-link{grid-area:link;justify-self:end}
+}

@@ -99,6 +99,12 @@ export default async function handler(req, res) {
         return sendDataUri(res, seg[3] === 'i' ? row.image : row.images?.[Number(seg[3])])
       }
     }
+    if (m === 'POST' && key === 'subscribe') {
+      const email = String(body.email || '').trim().toLowerCase()
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 120) fail(400, 'Please enter a valid email address.')
+      await c.execute({ sql: 'INSERT OR IGNORE INTO subscribers (email,date,source) VALUES (?,?,?)', args: [email, new Date().toISOString(), String(body.source || 'footer').slice(0, 20)] })
+      return send(res, 201, { ok: true })
+    }
     if (m === 'POST' && key === 'reviews') {
       const { productId, name, rating, text } = body
       if (!productId || !name || !text) fail(400, 'Name and review text are required.')

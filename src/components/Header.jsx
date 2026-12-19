@@ -212,7 +212,7 @@ export default function Header() {
         <div className="hdr-in">
           <div className="hdr-logo"><Logo size="md" /></div>
           <form className="hsearch" onSubmit={go}>
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search cute diecuts, lamps, plushies..." aria-label="Search" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search cute finds…" aria-label="Search" />
             <button aria-label="Search"><Icon n="search" size={20} sw={2} /></button>
           </form>
           <div className="icons">

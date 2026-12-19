@@ -8,6 +8,8 @@ export default function Checkout() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const navigate = useNavigate()
+  const [code, setCode] = useState('')
+  const discount = code.trim().toUpperCase() === 'CUTE10' ? Math.round(subtotal * 0.1) : 0 // same rule the server applies
   const shipping = subtotal === 0 || subtotal >= FREE_SHIP ? 0 : SHIP_FEE
 
   if (!lines.length) return <section className="container section center"><h1 className="page-h">Your cart is empty</h1><Link className="btn" to="/collections/all">Continue shopping</Link></section>
@@ -49,7 +51,7 @@ export default function Checkout() {
           </fieldset>
           <fieldset><legend>Payment</legend><label className="radio"><input type="radio" name="payment" value="cod" defaultChecked /> Cash on delivery</label><label className="radio"><input type="radio" name="payment" value="online" /> Pay online</label></fieldset>
         </div>
-        <aside className="summary"><h2>Order summary</h2>{lines.map(({ product, qty }) => <div className="row" key={product.id}><span>{product.name} × {qty}</span><b>{money(product.price * qty)}</b></div>)}<div className="row"><span>Subtotal</span><b>{money(subtotal)}</b></div><div className="row"><span>Shipping</span><b>{shipping ? money(shipping) : 'Free'}</b></div><div className="row total"><span>Total</span><b>{money(subtotal + shipping)}</b></div><label>Discount code<input name="code" placeholder="Optional" /></label>{error && <p role="alert" className="error">{error}</p>}<div className="co-btns"><Link className="btn ghost" to="/cart">← Return to cart</Link><button className="btn" disabled={busy}>{busy ? 'Placing order…' : 'Place order'}</button></div></aside>
+        <aside className="summary"><h2>Order summary</h2>{lines.map(({ product, qty }) => <div className="row" key={product.id}><span>{product.name} × {qty}</span><b>{money(product.price * qty)}</b></div>)}<div className="row"><span>Subtotal</span><b>{money(subtotal)}</b></div><div className="row"><span>Shipping</span><b>{shipping ? money(shipping) : 'Free'}</b></div>{discount > 0 && <div className="row"><span>Discount (CUTE10)</span><b>−{money(discount)}</b></div>}<div className="row total"><span>Total</span><b>{money(subtotal - discount + shipping)}</b></div><label>Discount code<input name="code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Optional" /></label>{error && <p role="alert" className="error">{error}</p>}<div className="co-btns"><Link className="btn ghost" to="/cart">← Return to cart</Link><button className="btn" disabled={busy}>{busy ? 'Placing order…' : 'Place order'}</button></div></aside>
       </form>
     </section>
   )

@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Icon } from './Icons.jsx'
+import { api } from '../api.js'
 
 export default function EmailPopup() {
   const [show, setShow] = useState(false)
   const [done, setDone] = useState(false)
+  const [err, setErr] = useState('')
   useEffect(() => {
     if (localStorage.getItem('pt_popup')) return
     const t = setTimeout(() => setShow(true), 7000)
@@ -19,7 +21,7 @@ export default function EmailPopup() {
         <div className="qv-info">
           <h3>Get 10% off your first order</h3>
           <p>Join the Pintersty club for early access to drops, offers and events.</p>
-          {done ? <p><b>Use code CUTE10 at checkout 💗</b></p> : <form className="stack" onSubmit={(e) => { e.preventDefault(); setDone(true) }}><input type="email" required placeholder="Your email" /><button className="btn block">Unlock my code</button></form>}
+          {done ? <p><b>Use code CUTE10 at checkout 💗</b></p> : <form className="stack" onSubmit={async (e) => { e.preventDefault(); const email = new FormData(e.currentTarget).get('email'); try { await api('/api/subscribe', { method: 'POST', body: { email, source: 'popup' } }); setDone(true) } catch (x) { setErr(x.message) } }}><input type="email" name="email" required placeholder="Your email" />{err && <small role="alert" style={{ color: '#c0183f' }}>{err}</small>}<button className="btn block">Unlock my code</button></form>}
         </div>
       </div>
     </div>

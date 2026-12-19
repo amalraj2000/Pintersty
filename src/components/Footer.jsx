@@ -4,6 +4,7 @@ import Logo from './Logo.jsx'
 import { Reveal } from './hooks.jsx'
 import { Icon, Social } from './Icons.jsx'
 import { useStore } from '../context/Store.jsx'
+import { api } from '../api.js'
 import { settings, FREE_SHIP } from '../data/products.js'
 
 function Col({ title, children, cls = '' }) {
@@ -23,6 +24,7 @@ export default function Footer() {
   const { user } = useStore()
   const [done, setDone] = useState(false)
   const [email, setEmail] = useState('')
+  const [subErr, setSubErr] = useState('')
   return (
     <footer className="footer2">
       <div className="footer2-glow" aria-hidden="true" />
@@ -71,7 +73,7 @@ export default function Footer() {
                     <Icon n="check" size={16} sw={2.6} /> Welcome to the Pouch Club! 💗
                   </div>
                 ) : (
-                  <form className="f2-form" onSubmit={(e) => { e.preventDefault(); if (email.trim()) setDone(true) }}>
+                  <form className="f2-form" onSubmit={async (e) => { e.preventDefault(); if (!email.trim()) return; try { await api('/api/subscribe', { method: 'POST', body: { email, source: 'footer' } }); setDone(true) } catch (err) { setSubErr(err.message) } }}>
                     <input
                       type="email"
                       required
@@ -81,6 +83,7 @@ export default function Footer() {
                       aria-label="Email address"
                     />
                     <button type="submit">Join</button>
+                    {subErr && <p role="alert" className="f2-err">{subErr}</p>}
                   </form>
                 )}
               </div>

@@ -73,7 +73,7 @@ export function StoreProvider({ children }) {
           setToast('Added to cart 🎀'); if (pending.open) setDrawer(true)
         } else setToast(`Welcome, ${customer.name} 💗`)
       },
-      logout: () => { setCustomerToken(null); setUser(null); setOrders([]) },
+      logout: () => { setCustomerToken(null); setUser(null); setOrders([]); setCart([]); setWishlist([]); setDrawer(false) },
       placeOrder: async (details) => {
         const order = await api('/api/orders', { method: 'POST', customer: true, body: { items: lines.map((l) => ({ id: l.id, qty: l.qty })), customer: details.customer, payment: details.payment, code: details.code } })
         const saved = { ...order, customer: details.customer }
