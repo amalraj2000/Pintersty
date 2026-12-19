@@ -2379,3 +2379,32 @@ footer{content-visibility:auto;contain-intrinsic-size:auto 520px}
   .ct-foot{align-items:stretch}.ct-send{justify-content:center}
   .ct-stickers{flex-direction:column;align-items:stretch}.ct-sticker{border-radius:24px}
 }
+
+/* contact: simple desktop layout (postcard look stays on mobile/tablet) */
+@media (min-width:992px){
+  .ct .container{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px 40px;align-items:start;max-width:1040px}
+  .ct-hero{grid-column:1/-1;margin-bottom:8px}
+  .ct-script{display:none}
+  .ct-hero .page-h{font-size:40px}
+  .ct-card2{max-width:none;margin:0;padding:32px;border:1.5px solid #ffd6e6;border-image:none;border-radius:24px;background:#fff;box-shadow:0 10px 30px rgba(238,39,97,.07);transform:none}
+  .ct-stamp,.ct-postmark{display:none}
+  .ct-to{max-width:none;flex-direction:row;align-items:baseline;gap:10px;margin-bottom:20px}
+  .ct-to small{font:600 14px Inter,sans-serif;color:#8a6b7a}.ct-to small::after{content:':'}
+  .ct-to b{font-size:18px}.ct-to span{display:none}
+  .ct-topics button{border-style:solid;border-color:#ffd0e1}
+  .ct-topics button.on{transform:none;box-shadow:none}
+  .ct-from label{flex-direction:column;align-items:stretch;gap:4px;border:0;padding:0 0 12px}
+  .ct-from span{font:600 14px Inter,sans-serif;color:#4a3a42}
+  .ct-from input{border:2px solid #ffd0e1;border-radius:14px;background:#fff7fa;padding:12px 14px}
+  .ct-from input:focus{border-color:var(--pink);background:#fff}
+  .ct-paper{background:#fff7fa;border:2px solid #ffd0e1;border-radius:14px;padding:12px 14px;line-height:1.5;margin-top:0;min-height:150px}
+  .ct-paper:focus{border-color:var(--pink);background:#fff}
+  .ct-paper::placeholder{font-family:Inter,sans-serif;font-size:16px;color:#a98396}
+  .ct-foot{align-items:stretch}.ct-send{justify-content:center}
+  .ct-or{display:none}
+  .ct-stickers{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:12px;grid-column:2;grid-row:2}
+  .ct-sticker{transform:none;outline:0;border:1.5px solid #ffd6e6;border-radius:20px;box-shadow:none;padding:14px 18px 14px 14px}
+  .ct-sticker:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(238,39,97,.14)}
+  .ct-sticker .ct-t b{text-transform:none;letter-spacing:0;font-size:13px;font-weight:500}
+  .ct-sticker .ct-d{font-size:16px}
+}
