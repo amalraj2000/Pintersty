@@ -107,8 +107,8 @@
 .mbar{display:none}
 
 /* footer */
-.ft{--coral:#e6287c;margin-top:70px;background:var(--coral);color:#fff;padding:110px 0 26px;position:relative}
-.ft::before{content:"";position:absolute;left:0;right:0;top:-1px;height:clamp(50px,7vw,100px);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0H1440V62C1250 25 1000 8 800 18C600 28 450 92 260 90C140 88 60 70 0 52Z' fill='%23fde1ec'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+.ft{--coral:#e6287c;margin-top:70px;background:var(--coral);color:#fff;padding:56px 0 26px;position:relative}
+.ft::before{content:"";position:absolute;left:0;right:0;bottom:calc(100% - 1px);height:clamp(50px,7vw,100px);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 100' preserveAspectRatio='none'%3E%3Cpath d='M0 52C60 70 140 88 260 90C450 92 600 28 800 18C1000 8 1250 25 1440 62V100H0Z' fill='%23e6287c'/%3E%3C/svg%3E") center/100% 100% no-repeat;pointer-events:none}
 .ft a{color:#fff;opacity:.92}.ft a:hover{opacity:1;text-decoration:underline}
 .ft-news{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;background:rgba(255,255,255,.14);border-radius:var(--r-lg);padding:26px 30px;margin-bottom:44px}
 .ft-news h3{font:600 1.45rem var(--font-head);color:#fff;margin-bottom:4px}.ft-news p{opacity:.92;font-size:.94rem}
@@ -138,7 +138,7 @@
   .mbar .ico i{position:absolute;top:-5px;right:-9px;min-width:17px;height:17px;border-radius:99px;background:var(--pink);color:#fff;font:700 .62rem/17px var(--font);font-style:normal;text-align:center;padding:0 4px}
   .mbar em{font-style:normal}
   body{padding-bottom:70px}
-  .ft{margin-top:50px;padding-top:56px}.ft-grid{grid-template-columns:1fr 1fr;gap:28px}.ft-brand{grid-column:1/-1}
+  .ft{margin-top:50px;padding-top:40px}.ft-grid{grid-template-columns:1fr 1fr;gap:28px}.ft-brand{grid-column:1/-1}
 }
 @media(max-width:560px){.ft-news{padding:20px}.ft-news input{min-width:0;flex:1}.ft-news form{width:100%}.ft-grid{gap:22px}}
 @media(max-width:1023px){.wa{bottom:84px!important}}
