@@ -55,7 +55,7 @@ function QuickView({ p, onClose }) {
   ), document.body)
 }
 
-export default function ProductCard({ p, delay = 0 }) {
+export default function ProductCard({ p, delay = 0, eager = false }) {
   const { addToCart, toggleWish, wishlist } = useStore()
   const [qv, setQv] = useState(false)
   const [added, setAdded] = useState(false)
