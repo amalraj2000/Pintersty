@@ -1,8 +1,8 @@
 /* ═════════ Pintersty storefront — design system (built from scratch from the supplied mockup) ═════════
-   Look: soft pink page, white rounded cards, hot-pink (#ec2460, the logo colour) actions,
+   Look: soft pink page, white rounded cards, hot-pink (#e6287c, the logo colour) actions,
    chunky rounded headings (Fredoka), friendly small icons. Every other css file builds on these tokens. */
 :root{
-  --pink:#ec2460; --pink-d:#cf1a4f; --pink-l:#ff6f9c; --blush:#fff2f7; --rose:#ffe3ee; --rose2:#ffd0e1;
+  --pink:#e6287c; --pink-d:#c91d68; --pink-l:#ff6fa8; --blush:#fff2f7; --rose:#fde1ec; --rose2:#ffd0e1;
   --ink:#4a1230; --text:#6a3a4f; --muted:#a2828f; --line:#f7d2e0; --white:#fff;
   --gold:#ffb400; --green:#1fa971;
   --r-sm:12px; --r:18px; --r-lg:26px; --pill:999px;
