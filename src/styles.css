@@ -2446,3 +2446,13 @@ footer{content-visibility:auto;contain-intrinsic-size:auto 520px}
   .footer2{margin-top:36px;padding:0}
   .footer2-glass{border-radius:28px 28px 0 0;padding:28px var(--pad) calc(104px + env(safe-area-inset-bottom))}
 }
+
+/* clear, crisp edges for footer and header */
+.footer2-glass{
+  border-top:2px solid #ff8fb8;
+  background:linear-gradient(180deg,#fff 0%,#ffe6f1 45%,#ffd0e3 100%);
+  box-shadow:0 -6px 18px rgba(238,39,97,.10);
+}
+.f2-bottom{border-top:1.5px solid rgba(238,39,97,.22)}
+.fc2-h{border-bottom-color:rgba(238,39,97,.25)}
+.hdr{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:1.5px solid #ffc2d9;box-shadow:0 4px 14px rgba(238,39,97,.07)}
