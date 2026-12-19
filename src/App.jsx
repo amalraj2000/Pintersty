@@ -9,6 +9,7 @@ import { PageLoader, PageSkeleton } from './components/Skeleton.jsx'
 import { useStore } from './context/Store.jsx'
 import { settings } from './data/products.js'
 import { Icon } from './components/Icons.jsx'
+import { useAutoReveal, useClickFx } from './components/hooks.jsx'
 
 import Home from './pages/Home.jsx'
 // everything except the home page is split into its own chunk and loaded on demand
@@ -58,6 +59,8 @@ export default function App({ ready = true }) {
   const { toast } = useStore()
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
 
+  useAutoReveal(pathname + (ready ? '1' : '0'))
+  useClickFx()
   const admin = pathname.startsWith('/admin')
   if (admin) {
     return (

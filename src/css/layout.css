@@ -158,3 +158,34 @@
 .ft-bottom b{display:inline-block;transition:transform .3s var(--ease)}.ft-bottom:hover b{transform:scale(1.15) rotate(-3deg)}
 .ft-news input:focus{box-shadow:none}.ft-news form{transition:box-shadow .3s}.ft-news form:hover,.ft-news form:focus-within{box-shadow:0 0 0 4px rgba(255,255,255,.35)}
 @media(hover:none){.ft-col a:hover{transform:none}.ft-col a::before{display:none}}
+
+/* ===== footer entrance ===== */
+.ft{overflow:visible}
+.ft-hearts{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.ft-hearts i{position:absolute;bottom:-30px;left:calc(8% + var(--i) * 13%);font-style:normal;color:rgba(255,255,255,.28);font-size:calc(16px + (var(--i) * 5px));opacity:0}
+.ft .container{position:relative;z-index:1}
+.ft-in .ft-hearts i{animation:heartUp 5.5s calc(.4s + var(--i) * .55s) ease-in infinite}
+@keyframes heartUp{0%{opacity:0;transform:translateY(0) scale(.6) rotate(-10deg)}15%{opacity:1}100%{opacity:0;transform:translateY(-300px) scale(1.2) rotate(14deg)}}
+.ft:not(.ft-in) .ft-news,.ft:not(.ft-in) .ft-brand>*,.ft:not(.ft-in) .ft-col>*,.ft:not(.ft-in) .ft-bottom{opacity:0}
+.ft:not(.ft-in)::before{transform:translateY(40px) scaleY(.2);transform-origin:bottom}
+.ft::before{transition:transform 1.1s cubic-bezier(.16,1,.3,1)}
+.ft-in::before{transform:none}
+.ft-in .ft-news{animation:ftPop .95s cubic-bezier(.34,1.56,.64,1) .15s both}
+@keyframes ftPop{from{opacity:0;transform:translateY(70px) scale(.9) rotate(-1.5deg)}}
+.ft-in .ft-brand .logo{display:inline-block;animation:ftLogo 1s cubic-bezier(.34,1.56,.64,1) .35s both}
+@keyframes ftLogo{from{opacity:0;transform:translateX(-60px) rotate(-12deg) scale(.6)}}
+.ft-in .ft-brand p{animation:ftUp .8s var(--ease) .55s both}
+.ft-in .ft-social a{animation:ftSocial .6s cubic-bezier(.34,1.56,.64,1) both}
+.ft-in .ft-social a:nth-child(1){animation-delay:.8s}.ft-in .ft-social a:nth-child(2){animation-delay:.92s}.ft-in .ft-social a:nth-child(3){animation-delay:1.04s}.ft-in .ft-social a:nth-child(4){animation-delay:1.16s}
+@keyframes ftSocial{from{opacity:0;transform:translateY(30px) scale(0) rotate(-120deg)}}
+.ft-in .ft-col h4{animation:ftUp .7s var(--ease) both}
+.ft-in .ft-col:nth-of-type(2) h4{animation-delay:.5s}.ft-in .ft-col:nth-of-type(3) h4{animation-delay:.65s}.ft-in .ft-col:nth-of-type(4) h4{animation-delay:.8s}
+.ft-in .ft-col a{animation:ftLink .7s var(--ease) both;animation-delay:calc(.7s + var(--c,0) * .1s + var(--l,0) * .07s)}
+.ft-in .ft-col:nth-of-type(2){--c:0}.ft-in .ft-col:nth-of-type(3){--c:1}.ft-in .ft-col:nth-of-type(4){--c:2}
+.ft-in .ft-col a:nth-of-type(1){--l:1}.ft-in .ft-col a:nth-of-type(2){--l:2}.ft-in .ft-col a:nth-of-type(3){--l:3}.ft-in .ft-col a:nth-of-type(4){--l:4}.ft-in .ft-col a:nth-of-type(5){--l:5}
+@keyframes ftLink{from{opacity:0;transform:translateX(-26px)}}
+@keyframes ftUp{from{opacity:0;transform:translateY(34px)}}
+.ft-in .ft-bottom{animation:ftUp .8s var(--ease) 1.3s both}
+.ft-in .ft-bottom b{animation:ftBrand 1.2s cubic-bezier(.34,1.56,.64,1) 1.5s both}
+@keyframes ftBrand{from{opacity:0;letter-spacing:.5em;transform:scale(.7)}}
+@media(prefers-reduced-motion:reduce){.ft-hearts{display:none}.ft:not(.ft-in) .ft-news,.ft:not(.ft-in) .ft-brand>*,.ft:not(.ft-in) .ft-col>*,.ft:not(.ft-in) .ft-bottom{opacity:1}}
