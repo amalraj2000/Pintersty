@@ -57,35 +57,3 @@ export function useAutoReveal(key) {
     return () => { ts.forEach(clearTimeout); io.disconnect() }
   }, [key])
 }
-
-// Click feedback everywhere: a soft ripple under the pointer, plus a heart burst on cart / wishlist actions.
-const CLICKABLE = 'button,a,summary,[role="button"],.fcard,.pcard,.cc,.bud,.post,.st-contact,.ocard,label.radio,.dd-opt'
-const BURST = '.fc-add,.pc-add,.pdp-add,.pc-heart,.pdp-wish,.qv-box .btn'
-export function useClickFx() {
-  useEffect(() => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const spawn = (cls, x, y, style = {}) => {
-      const el = document.createElement('span')
-      el.className = cls
-      el.style.left = x + 'px'; el.style.top = y + 'px'
-      Object.entries(style).forEach(([k, v]) => el.style.setProperty(k, v))
-      document.body.appendChild(el)
-      el.addEventListener('animationend', () => el.remove(), { once: true })
-      setTimeout(() => el.remove(), 1400)
-    }
-    const onDown = (e) => {
-      const t = e.target.closest?.(CLICKABLE)
-      if (!t || t.disabled || t.closest('.admin, .msearch input')) return
-      spawn('click-ripple', e.clientX, e.clientY)
-      if (t.matches(BURST) || e.target.closest(BURST)) {
-        for (let i = 0; i < 7; i++) {
-          const a = (Math.PI * 2 * i) / 7 + Math.random() * 0.6
-          const d = 36 + Math.random() * 34
-          spawn('click-heart', e.clientX, e.clientY, { '--dx': Math.cos(a) * d + 'px', '--dy': Math.sin(a) * d - 22 + 'px', '--s': 0.7 + Math.random() * 0.8, '--r': (Math.random() * 60 - 30) + 'deg' })
-        }
-      }
-    }
-    document.addEventListener('pointerdown', onDown, { passive: true })
-    return () => document.removeEventListener('pointerdown', onDown)
-  }, [])
-}

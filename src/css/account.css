@@ -208,3 +208,34 @@ label.fld:has(.eye)>input{padding-right:50px}
   .auth-modal{padding:26px 18px 22px;max-width:100%}
   .modal:has(.auth-modal){align-items:end;padding:10px}
 }
+
+/* ===== simple + aesthetic login popup / form ===== */
+.modal:has(.auth-modal){background:rgba(74,18,48,.28);backdrop-filter:blur(6px)}
+.auth-modal{max-width:400px;padding:34px 30px 30px;gap:20px;border-radius:28px;background:#fff;box-shadow:0 30px 80px rgba(230,40,124,.22)}
+.auth-modal .modal-x{top:14px;right:14px;width:34px;height:34px;background:var(--rose);color:var(--pink);box-shadow:none}
+.auth-modal .modal-x:hover{background:var(--pink);color:#fff;transform:rotate(90deg)}
+.am-intro{gap:4px}
+.am-ic{width:44px;height:44px;margin-bottom:6px;background:var(--rose);color:var(--pink)}
+.am-intro h2{font-size:25px}
+.am-intro p{font-size:14px;max-width:270px}
+/* text tabs with a sliding underline */
+.auth-tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:0;padding:0;background:none;border-radius:0;border-bottom:1.5px solid var(--line)}
+.auth-tabs button{min-height:42px;background:none!important;box-shadow:none!important;color:var(--muted);font:600 15px var(--font-head);border-radius:0}
+.auth-tabs button.on{color:var(--pink)}
+.auth-tabs::after{content:"";position:absolute;left:0;bottom:-1.5px;width:50%;height:3px;border-radius:3px;background:var(--pink);transition:transform .4s var(--ease)}
+.auth-tabs.is-signup::after{transform:translateX(100%)}
+.auth-form form{gap:14px}
+label.fld>input{padding:14px 18px;border:1.5px solid var(--line);border-radius:16px;background:#fff;font-size:15px;transition:border-color .2s,box-shadow .2s,background .2s}
+label.fld>input::placeholder{color:#c7a3b4}
+label.fld>input:hover{border-color:var(--rose2)}
+label.fld>input:focus{border-color:var(--pink)!important;box-shadow:0 0 0 4px rgba(230,40,124,.1)!important;outline:none}
+label.fld:has(.eye)>input{padding-right:50px}
+/* stop the browser's blue autofill colour */
+label.fld>input:-webkit-autofill,label.fld>input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 40px #fff inset!important;-webkit-text-fill-color:var(--ink)!important;caret-color:var(--ink)}
+.auth-form .btn.block{min-height:50px;font-size:16px;border-radius:16px;background:var(--pink);box-shadow:0 8px 20px rgba(230,40,124,.28)}
+.auth-form .btn.block:hover{background:var(--pink-d);transform:translateY(-2px)}
+.auth-err{background:#fff0f4;border-radius:12px;padding:10px 14px;font-size:13.5px;color:#c4166a;margin:0}
+@media(max-width:700px){.auth-modal{padding:28px 20px 24px;border-radius:26px 26px 0 0}}
+.am-logo{height:62px;width:auto;margin:2px auto 6px;display:block;animation:logoIn .7s var(--ease) both}
+@keyframes logoIn{from{opacity:0;transform:scale(.7) rotate(-6deg)}}
+.am-intro h2{font-size:23px}

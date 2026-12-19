@@ -44,7 +44,6 @@
 .fc-add,.pc-add,.btn,.shopnow,.sh-all,.hn-deals{position:relative;overflow:hidden}
 .fc-add::after,.pc-add::after,.btn::after,.shopnow::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);transition:left .6s var(--ease)}
 .fc-add:hover::after,.pc-add:hover::after,.btn:hover::after,.shopnow:hover::after{left:130%}
-.fc-add:active,.pc-add:active,.btn:active,.shopnow:active{transform:scale(.96)}
 .pc-heart:hover svg{animation:heartbeat .6s var(--ease)}@keyframes heartbeat{30%{transform:scale(1.35)}60%{transform:scale(.92)}}
 .fcard:hover .fc-name,.pcard:hover .pc-name{color:var(--pink)}
 .fcard:hover .sale-badge,.pcard:hover .sale-badge{animation:wiggle .5s}@keyframes wiggle{25%{transform:rotate(-8deg) scale(1.08)}75%{transform:rotate(6deg) scale(1.08)}}
