@@ -6,19 +6,55 @@ import { useStore } from '../context/Store.jsx'
 import { categories, products, money, FREE_SHIP, settings } from '../data/products.js'
 import { categoryImg, productImg } from '../data/images.js'
 
+const hay = (p) => `${p.name} ${p.category || p.cat || ''} ${p.sub || ''} ${(p.tags || []).join(' ')}`.toLowerCase()
 export function SearchBox({ onDone, autoFocus }) {
   const [q, setQ] = useState('')
+  const [open, setOpen] = useState(false)
+  const [cur, setCur] = useState(-1)
   const nav = useNavigate()
-  const hits = q.length > 1 ? products.filter((p) => p.name.toLowerCase().includes(q.toLowerCase())).slice(0, 5) : []
-  const go = (e) => { e.preventDefault(); if (q.trim()) { nav(`/search?q=${encodeURIComponent(q)}`); onDone?.() } }
+  const term = q.trim().toLowerCase()
+  const words = term.split(/\s+/).filter(Boolean)
+  // suggestions come straight from the live catalog (products + categories tables)
+  const hits = words.length ? products.filter((p) => words.every((w) => hay(p).includes(w))).slice(0, 6) : []
+  const catHits = words.length ? categories.filter((c) => words.every((w) => `${c.name} ${(c.subs || []).join(' ')}`.toLowerCase().includes(w))).slice(0, 3) : []
+  const trending = [...products].filter((p) => !p.soldOut).sort((a, b) => (b.popular ? 1 : 0) - (a.popular ? 1 : 0) || (b.reviews || 0) - (a.reviews || 0)).slice(0, 5)
+  const list = words.length ? hits : trending
+  const close = () => { setOpen(false); setCur(-1) }
+  const finish = () => { setQ(''); close(); onDone?.() }
+  const go = (e) => { e.preventDefault(); if (cur >= 0 && list[cur]) { nav(`/products/${list[cur].handle}`); return finish() } if (q.trim()) { nav(`/search?q=${encodeURIComponent(q.trim())}`); close(); onDone?.() } }
+  const key = (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setCur((c) => (c + 1) % Math.max(list.length, 1)) }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setCur((c) => (c <= 0 ? list.length - 1 : c - 1)) }
+    else if (e.key === 'Escape') close()
+  }
+  const mark = (name) => {
+    if (!words.length) return name
+    const i = name.toLowerCase().indexOf(words[0])
+    return i < 0 ? name : <>{name.slice(0, i)}<mark>{name.slice(i, i + words[0].length)}</mark>{name.slice(i + words[0].length)}</>
+  }
   return (
-    <form className="search" onSubmit={go}>
-      <input autoFocus={autoFocus} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search cute diecuts, lamps, plushies..." />
+    <form className={`search ${open ? 'is-open' : ''}`} onSubmit={go} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) close() }}>
+      <input autoFocus={autoFocus} value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); setCur(-1) }} onFocus={() => setOpen(true)} onKeyDown={key} placeholder="Search cute diecuts, lamps, plushies..." autoComplete="off" aria-label="Search products" />
+      {q && <button type="button" className="search-clear" aria-label="Clear" onClick={() => { setQ(''); setCur(-1) }}><Icon n="close" size={14} sw={2.4} /></button>}
       <button aria-label="Search"><Icon n="search" size={20} /></button>
-      {hits.length > 0 && (
-        <div className="suggest">
-          {hits.map((p) => <Link key={p.id} to={`/products/${p.handle}`} onClick={() => { setQ(''); onDone?.() }}><img loading="lazy" decoding="async" className="sug-thumb" src={p.image || productImg(p)} alt="" /> <span className="sug-name">{p.name}</span> <b>{money(p.price)}</b></Link>)}
-          <Link to={`/search?q=${encodeURIComponent(q)}`} className="all" onClick={onDone}>View all results →</Link>
+      {open && (
+        <div className="suggest" onMouseDown={(e) => e.preventDefault()}>
+          {!words.length && <div className="sg-h"><Icon n="flame" size={15} sw={2} /> Trending now</div>}
+          {words.length > 0 && catHits.length > 0 && <div className="sg-cats">{catHits.map((c) => <Link key={c.slug} to={`/collections/${c.slug}`} onClick={finish}><img src={c.image || categoryImg(c.slug)} alt="" />{c.name}</Link>)}</div>}
+          {words.length > 0 && hits.length > 0 && <div className="sg-h">Products</div>}
+          {list.map((p, i) => (
+            <Link key={p.id} to={`/products/${p.handle}`} className={cur === i ? 'cur' : ''} onMouseEnter={() => setCur(i)} onClick={finish}>
+              <img loading="lazy" decoding="async" className="sug-thumb" src={p.image || productImg(p)} alt="" />
+              <span className="sug-name">{mark(p.name)}</span><b>{money(p.price)}</b>
+            </Link>
+          ))}
+          {words.length > 0 && !hits.length && !catHits.length && (
+            <div className="sg-none">No match for “{q}”. Try another word, or see what's trending:
+              {trending.slice(0, 3).map((p) => <Link key={p.id} to={`/products/${p.handle}`} onClick={finish}>{p.name}</Link>)}
+            </div>
+          )}
+          {!words.length && <div className="sg-chips">{categories.slice(0, 6).map((c) => <Link key={c.slug} to={`/collections/${c.slug}`} onClick={finish}>{c.name}</Link>)}</div>}
+          {words.length > 0 && hits.length > 0 && <Link to={`/search?q=${encodeURIComponent(q.trim())}`} className="all" onClick={finish}>View all results for “{q.trim()}” →</Link>}
         </div>
       )}
     </form>
