@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { useStore } from '../context/Store.jsx'
 import { money } from '../data/products.js'
@@ -22,21 +23,32 @@ const SW = ['#f8b4c8', '#ffe14d', '#e53935', '#7ad0ff', '#7ed957']
 
 function QuickView({ p, onClose }) {
   const { addToCart } = useStore()
-  return (
-    <div className="modal" onClick={onClose}>
-      <div className="modal-box" onClick={(e) => e.stopPropagation()}>
-        <button className="modal-x" onClick={onClose} aria-label="Close"><Icon n="close" size={18} /></button>
-        <Art p={p} />
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKeyDown = (e) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [onClose])
+
+  return createPortal((
+    <div className="modal qv-modal" onClick={onClose}>
+      <div className="qv-box" role="dialog" aria-modal="true" aria-label={`Quick view: ${p.name}`} onClick={(e) => e.stopPropagation()}>
+        <button type="button" className="qv-close" onClick={onClose} aria-label="Close"><Icon n="close" size={18} /></button>
+        <Art p={p} big eager />
         <div className="qv-info">
           <h3>{p.name}</h3>
-          <div className="pprice"><b>{money(p.price)}</b> <s>{money(p.mrp)}</s></div>
-          <p>{p.description}</p>
-          <button className="btn block" disabled={p.soldOut} onClick={() => { addToCart(p.id); onClose() }}>{p.soldOut ? 'Sold out' : 'Add to Pouch'}</button>
+          <div className="pprice"><b>{money(p.price)}</b>{p.mrp > p.price && <s>{money(p.mrp)}</s>}</div>
+          <p>{p.description || 'A lovely little find, picked to make your everyday a bit brighter.'}</p>
+          <button type="button" className="btn block" disabled={p.soldOut} onClick={() => { addToCart(p.id); onClose() }}>{p.soldOut ? 'Sold out' : 'Add to Pouch'}</button>
           <Link to={`/products/${p.handle}`} onClick={onClose} className="link">View full details</Link>
         </div>
       </div>
     </div>
-  )
+  ), document.body)
 }
 
 export default function ProductCard({ p, delay = 0 }) {

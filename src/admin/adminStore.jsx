@@ -48,7 +48,21 @@ export function AdminProvider({ children }) {
     admins: data?.admins || [], products: data?.products || [], categories: data?.categories || [], orders: data?.orders || [], reviews: data?.reviews || [], settings: data?.settings || {},
     can: (p) => !!me && (me.role === 'super' || me.perms.includes(p)),
     login: async (email, password) => {
-      try { const r = await api('/api/admin/login', { method: 'POST', body: { email, password } }); setToken(r.token); setStatus('loading'); await load(); return null } catch (e) { return e.message }
+      try {
+        const r = await api('/api/admin/login', { method: 'POST', body: { email: String(email || '').trim().toLowerCase(), password: String(password || '') } })
+        if (!r.token) throw new Error('Login succeeded without a session token. Please try again.')
+        setToken(r.token)
+        setStatus('loading')
+        try {
+          const d = await api('/api/admin/data', { admin: true })
+          setData(d); setStatus('ready')
+          setCatalog({ categories: d.categories, products: d.products }); setSettings(d.settings)
+          return null
+        } catch (e) {
+          setToken(null); setData(null); setStatus('out')
+          return `Signed in, but the admin workspace could not load: ${e.message}`
+        }
+      } catch (e) { setToken(null); setData(null); setStatus('out'); return e.message || 'Unable to sign in.' }
     },
     logout: () => { setToken(null); setData(null); setStatus('out') },
     saveAdmin: (a) => run(async () => { a.id ? await api(`/api/admin/admins/${a.id}`, { method: 'PATCH', admin: true, body: a }) : await api('/api/admin/admins', { method: 'POST', admin: true, body: a }); await load() }),

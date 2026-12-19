@@ -5,19 +5,28 @@ import { defaultSettings, defaultCategories, defaultProducts, seedReviews } from
 const g = globalThis
 const isPlaceholder = (v) => !v || /paste-your|your-.*-here|example/i.test(v)
 
+
 export const db = () => {
   if (!g.__pinterstyDb) {
-    const url = process.env.TURSO_DATABASE_URL
-    const authToken = process.env.TURSO_AUTH_TOKEN
+    const url = process.env.TURSO_DATABASE_URL?.trim()
+    const authToken = process.env.TURSO_AUTH_TOKEN?.trim()
+
     if (url && !isPlaceholder(authToken)) {
-      g.__pinterstyDb = createClient({ url, authToken })
+      g.__pinterstyDb = createClient({
+        url,
+        authToken,
+      })
     } else {
-      console.warn('[AI Studio] Turso not configured — using in-memory libSQL database')
+      console.warn(
+        '[AI Studio] Turso not configured — using in-memory libSQL database'
+      )
       g.__pinterstyDb = createClient({ url: ':memory:' })
     }
   }
+
   return g.__pinterstyDb
 }
+
 
 export const hashPassword = (pw) => { const salt = crypto.randomBytes(16).toString('hex'); return `${salt}:${crypto.scryptSync(pw, salt, 32).toString('hex')}` }
 export const checkPassword = (pw, stored) => {

@@ -38,6 +38,10 @@ export function Modal({ title, onClose, wide, children }) {
   return <div className="modal" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}><section className={`modal-box${wide ? ' wide' : ''}`} role="dialog" aria-modal="true" aria-label={title}><header className="modal-head"><h2>{title}</h2><button type="button" className="icon-btn" onClick={onClose} aria-label="Close">×</button></header>{children}</section></div>
 }
 
+export function ConfirmModal({ title = 'Confirm deletion', message, onCancel, onConfirm, busy = false }) {
+  return <Modal title={title} onClose={onCancel}><div className="confirm-body"><p>{message}</p><div className="aform-act"><button type="button" className="abtn ghost" disabled={busy} onClick={onCancel}>Cancel</button><button type="button" className="abtn danger-btn" disabled={busy} onClick={onConfirm}>{busy ? <><span className="btn-spin" aria-hidden="true" /> Deleting…</> : 'Delete'}</button></div></div></Modal>
+}
+
 export function DataTable({ rows = [], columns = [], pageSize = 10, searchText, filters = [], empty = 'No records found.' }) {
   const [query, setQuery] = useState('')
   const [filterValues, setFilterValues] = useState({})

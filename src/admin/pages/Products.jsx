@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useAdmin } from '../adminStore.jsx'
-import { Badge, DataTable, Field, IconBtn, Ico, Thumb, Modal, PageHead, Switch, fmt } from '../ui.jsx'
+import { Badge, DataTable, Field, IconBtn, Ico, Thumb, Modal, PageHead, Switch, fmt, ConfirmModal } from '../ui.jsx'
 
 const blank = { name: '', category: '', price: '', mrp: '', stock: 20, emoji: '🎁', image: '', description: '', isNew: false, popular: false, gift: false, status: 'active' }
 const bgs = ['#ffd6e8', '#d9f3e4', '#ffe9c7', '#e4dcff', '#d6ecff', '#fff3bf', '#ffd0d6']
@@ -14,20 +14,27 @@ function shrink(file, cb) {
 export default function Products() {
   const { products, categories, saveProducts, notify } = useAdmin()
   const [f, setF] = useState(null)
+  const [deleting, setDeleting] = useState(null)
+  const [busy, setBusy] = useState(false)
   const catName = (s) => categories.find((c) => c.slug === s)?.name || s
   const toggle = (p) => { saveProducts(products.map((x) => x.id === p.id ? { ...x, status: x.status === 'active' ? 'draft' : 'active' } : x)); notify(`${p.name} set to ${p.status === 'active' ? 'draft' : 'active'}`) }
-  const save = (e) => {
+  const save = async (e) => {
     e.preventDefault()
+    if (busy) return
+    setBusy(true)
     const base = { ...f, price: +f.price, mrp: +f.mrp || +f.price, stock: +f.stock }
-    if (f.id) saveProducts(products.map((p) => p.id === f.id ? { ...p, ...base } : p))
+    let next
+    if (f.id) next = products.map((p) => p.id === f.id ? { ...p, ...base } : p)
     else {
       const id = Math.max(0, ...products.map((p) => p.id)) + 1
-      let handle = f.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); if (products.some((p) => p.handle === handle)) handle += '-' + id
-      saveProducts([...products, { ...base, id, handle, bg: bgs[id % bgs.length], rating: '4.5', reviews: 0 }])
+      let handle = f.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `product-${id}`
+      if (products.some((p) => p.handle === handle)) handle += '-' + id
+      next = [...products, { ...base, id, handle, bg: bgs[id % bgs.length], rating: '4.5', reviews: 0 }]
     }
-    notify('Product saved'); setF(null)
+    const err = await saveProducts(next)
+    setBusy(false); if (!err) { notify('Product saved'); setF(null) }
   }
-  const del = (p) => confirm(`Delete "${p.name}"?`) && saveProducts(products.filter((x) => x.id !== p.id))
+  const del = async () => { const p = deleting; if (!p) return; setBusy(true); const err = await saveProducts(products.filter((x) => x.id !== p.id)); setBusy(false); if (!err) { notify('Product deleted'); setDeleting(null) } }
   return (
     <>
       <PageHead title="Products" sub="Set a product to Draft to hide it from the storefront. Stock of 0 shows as Sold out."><button className="abtn" onClick={() => setF({ ...blank, category: categories[0]?.slug })}>+ Add product</button></PageHead>
@@ -40,7 +47,7 @@ export default function Products() {
           { key: 'price', label: 'Price', sortBy: (p) => p.price, render: (p) => <div className="cell2"><b>{fmt(p.price)}</b>{p.mrp > p.price && <small><s>{fmt(p.mrp)}</s></small>}</div> },
           { key: 'stock', label: 'Stock', sortBy: (p) => p.stock, render: (p) => <Badge s={p.stock <= 0 ? 'out' : p.stock <= 5 ? 'low' : 'ok'}>{p.stock <= 0 ? 'Sold out' : p.stock}</Badge> },
           { key: 'status', label: 'Status', render: (p) => <div className="stcell"><Switch on={p.status === 'active'} onChange={() => toggle(p)} label="Toggle status" /><Badge s={p.status} /></div> },
-          { key: 'act', label: 'Actions', render: (p) => <div className="acts"><IconBtn title="Edit" onClick={() => setF({ ...p })}><Ico n="edit" /></IconBtn><IconBtn danger title="Delete" onClick={() => del(p)}><Ico n="trash" /></IconBtn></div> },
+          { key: 'act', label: 'Actions', render: (p) => <div className="acts"><IconBtn title="Edit" onClick={() => setF({ ...p })}><Ico n="edit" /></IconBtn><IconBtn danger title="Delete" onClick={() => setDeleting(p)}><Ico n="trash" /></IconBtn></div> },
         ]} />
       {f && (
         <Modal title={f.id ? 'Edit product' : 'Add product'} onClose={() => setF(null)} wide>
@@ -56,10 +63,11 @@ export default function Products() {
             </Field>
             <Field label="Description" span><textarea rows={3} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
             <div className="af span checks">{[['isNew', 'New arrival'], ['popular', 'Popular pick'], ['gift', 'Gift pick']].map(([k, l]) => <label key={k}><input type="checkbox" checked={!!f[k]} onChange={(e) => setF({ ...f, [k]: e.target.checked })} /> {l}</label>)}</div>
-            <div className="aform-act span"><button type="button" className="abtn ghost" onClick={() => setF(null)}>Cancel</button><button className="abtn">Save product</button></div>
+            <div className="aform-act span"><button type="button" className="abtn ghost" disabled={busy} onClick={() => setF(null)}>Cancel</button><button className="abtn" disabled={busy}>{busy ? <><span className="btn-spin" aria-hidden="true" /> Saving…</> : 'Save product'}</button></div>
           </form>
         </Modal>
       )}
+      {deleting && <ConfirmModal message={`Delete “${deleting.name}”? This cannot be undone.`} busy={busy} onCancel={() => !busy && setDeleting(null)} onConfirm={del} />}
     </>
   )
 }
