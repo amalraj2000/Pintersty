@@ -14,6 +14,25 @@ function verify(token) {
 }
 
 const send = (res, code, data) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify(data)) }
+const sendCached = (res, data, cc) => { const body = JSON.stringify(data); res.statusCode = 200; res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', cc); res.end(body) }
+// Inline base64 images bloat the catalog: swap them for small cacheable /api/media URLs.
+const isData = (v) => typeof v === 'string' && v.startsWith('data:')
+const vhash = (v) => crypto.createHash('md5').update(v).digest('hex').slice(0, 8)
+const slimProduct = (p) => {
+  const out = { ...p }
+  if (isData(out.image)) out.image = `/api/media/p/${p.id}/i?v=${vhash(out.image)}`
+  if (Array.isArray(out.images)) out.images = out.images.map((v, n) => (isData(v) ? `/api/media/p/${p.id}/${n}?v=${vhash(v)}` : v))
+  return out
+}
+const slimCategory = (c) => (isData(c.image) ? { ...c, image: `/api/media/c/${c.slug}?v=${vhash(c.image)}` } : c)
+function sendDataUri(res, uri) {
+  const m = /^data:([^;,]+)(;base64)?,(.*)$/s.exec(uri || '')
+  if (!m) { res.statusCode = 404; return res.end() }
+  res.statusCode = 200
+  res.setHeader('Content-Type', m[1])
+  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
+  res.end(m[2] ? Buffer.from(m[3], 'base64') : Buffer.from(decodeURIComponent(m[3])))
+}
 class HttpError extends Error { constructor(code, msg) { super(msg); this.code = code } }
 const fail = (code, msg) => { throw new HttpError(code, msg) }
 
@@ -69,7 +88,16 @@ export default async function handler(req, res) {
     if (m === 'GET' && key === 'health') return send(res, 200, { ok: true })
     if (m === 'GET' && key === 'catalog') {
       const [cats, prods, revs, settings] = await Promise.all([c.execute("SELECT * FROM categories WHERE status='active' ORDER BY position"), c.execute("SELECT * FROM products WHERE status='active'"), c.execute("SELECT * FROM reviews WHERE status='approved' ORDER BY date DESC"), getSettings()])
-      return send(res, 200, { categories: cats.rows.map(mapCategory), products: prods.rows.map(mapProduct), reviews: revs.rows.map(mapReview), settings })
+      return sendCached(res, { categories: cats.rows.map(mapCategory).map(slimCategory), products: prods.rows.map(mapProduct).map(slimProduct), reviews: revs.rows.map(mapReview), settings }, 'public, max-age=0, s-maxage=30, stale-while-revalidate=300')
+    }
+    if (m === 'GET' && seg[0] === 'media' && seg.length >= 3) {
+      if (seg[1] === 'c') { const r = await c.execute({ sql: 'SELECT image FROM categories WHERE slug=?', args: [seg[2]] }); return sendDataUri(res, r.rows[0]?.image) }
+      if (seg[1] === 'p' && seg.length === 4) {
+        const r = await c.execute({ sql: 'SELECT image, images FROM products WHERE id=?', args: [Number(seg[2])] })
+        if (!r.rows[0]) { res.statusCode = 404; return res.end() }
+        const row = mapProduct(r.rows[0])
+        return sendDataUri(res, seg[3] === 'i' ? row.image : row.images?.[Number(seg[3])])
+      }
     }
     if (m === 'POST' && key === 'reviews') {
       const { productId, name, rating, text } = body

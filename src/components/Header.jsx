@@ -17,7 +17,7 @@ export function SearchBox({ onDone, autoFocus }) {
       <button aria-label="Search"><Icon n="search" size={20} /></button>
       {hits.length > 0 && (
         <div className="suggest">
-          {hits.map((p) => <Link key={p.id} to={`/products/${p.handle}`} onClick={() => { setQ(''); onDone?.() }}><img className="sug-thumb" src={p.image || productImg(p)} alt="" /> <span className="sug-name">{p.name}</span> <b>{money(p.price)}</b></Link>)}
+          {hits.map((p) => <Link key={p.id} to={`/products/${p.handle}`} onClick={() => { setQ(''); onDone?.() }}><img loading="lazy" decoding="async" className="sug-thumb" src={p.image || productImg(p)} alt="" /> <span className="sug-name">{p.name}</span> <b>{money(p.price)}</b></Link>)}
           <Link to={`/search?q=${encodeURIComponent(q)}`} className="all" onClick={onDone}>View all results →</Link>
         </div>
       )}
@@ -55,7 +55,7 @@ function SearchOverlay({ onClose }) {
             hits.length ? (
               <>
                 <div className="msx-h">Products</div>
-                {hits.map((p) => <Link key={p.id} className="msx-hit" to={`/products/${p.handle}`} onClick={onClose}><img src={p.image || productImg(p)} alt="" /><span>{p.name}</span><b>{money(p.price)}</b></Link>)}
+                {hits.map((p) => <Link key={p.id} className="msx-hit" to={`/products/${p.handle}`} onClick={onClose}><img loading="lazy" decoding="async" src={p.image || productImg(p)} alt="" /><span>{p.name}</span><b>{money(p.price)}</b></Link>)}
                 <Link className="msx-all" to={`/search?q=${encodeURIComponent(term)}`} onClick={onClose}>See all results for “{term}” <Icon n="chevR" size={14} sw={2.4} /></Link>
               </>
             ) : <p className="msx-none">No matches for “{term}”. Try another word.</p>
@@ -63,7 +63,7 @@ function SearchOverlay({ onClose }) {
             <>
               <div className="msx-h">Popular categories</div>
               <div className="msx-chips">
-                {categories.map((c) => <Link key={c.slug} to={`/collections/${c.slug}`} onClick={onClose}><img src={categoryImg(c.slug)} alt="" />{c.name}</Link>)}
+                {categories.map((c) => <Link key={c.slug} to={`/collections/${c.slug}`} onClick={onClose}><img loading="lazy" decoding="async" src={categoryImg(c.slug)} alt="" />{c.name}</Link>)}
               </div>
             </>
           )}
@@ -104,7 +104,7 @@ function MobileMenu({ open, onClose }) {
               {categories.map((c) => (
                 <div key={c.slug} className="mcat">
                   <div className="mcat-row">
-                    <Link to={`/collections/${c.slug}`} onClick={onClose}><span className="mthumb" style={{ background: c.color }}><img src={categoryImg(c.slug)} alt="" /></span>{c.name}</Link>
+                    <Link to={`/collections/${c.slug}`} onClick={onClose}><span className="mthumb" style={{ background: c.color }}><img loading="lazy" decoding="async" src={categoryImg(c.slug)} alt="" /></span>{c.name}</Link>
                     <button className={exp === c.slug ? 'on' : ''} onClick={() => setExp(exp === c.slug ? null : c.slug)} aria-label="Expand"><Icon n={exp === c.slug ? 'minus' : 'plus'} size={16} sw={2.2} /></button>
                   </div>
                   <div className="msubs" style={{ maxHeight: exp === c.slug ? c.subs.length * 44 + 8 : 0 }}>
@@ -184,7 +184,7 @@ export default function Header() {
       <div className="mega2-grid">
         {categories.map((c) => (
           <Link key={c.slug} to={`/collections/${c.slug}`} className="mega2-item">
-            <span className="mega2-ic" style={{ background: c.color }}><img src={categoryImg(c.slug)} alt="" /></span>
+            <span className="mega2-ic" style={{ background: c.color }}><img loading="lazy" decoding="async" src={categoryImg(c.slug)} alt="" /></span>
             <div className="mega2-t">
               <b>{c.name}</b>
               <small>{c.subs.slice(0, 3).join(' · ')}</small>

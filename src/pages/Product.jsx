@@ -56,7 +56,7 @@ export default function Product() {
                   className={`pdp-thumb${i === activeImg ? ' on' : ''}`}
                   onClick={() => setActiveImg(i)}
                 >
-                  <img src={src} alt={`${product.name} view ${i + 1}`} referrerPolicy="no-referrer" />
+                  <img loading={i === 0 ? "eager" : "lazy"} decoding="async" src={src} alt={`${product.name} view ${i + 1}`} referrerPolicy="no-referrer" />
                 </button>
               ))}
             </div>

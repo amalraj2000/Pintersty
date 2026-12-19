@@ -16,5 +16,6 @@ const apiPlugin = (mode) => ({
 
 export default defineConfig(({ mode }) => ({
   plugins: [react(), apiPlugin(mode)],
+  build: { target: 'es2020', cssCodeSplit: true, rollupOptions: { output: { manualChunks: { react: ['react', 'react-dom', 'react-router-dom'] } } } },
   server: { host: '0.0.0.0', port: 3000, allowedHosts: true },
 }))

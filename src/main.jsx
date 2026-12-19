@@ -9,6 +9,7 @@ import { setApproved } from './data/reviews.js'
 import './styles.css'
 
 document.documentElement.dataset.theme = 'berry'
+const CACHE_KEY = 'pt_catalog_v1'
 
 function Root() {
   const [catalogVersion, setCatalogVersion] = useState(0)
@@ -16,17 +17,27 @@ function Root() {
 
   useEffect(() => {
     let active = true
-    api('/api/catalog', { timeout: 6000 })
+    const apply = (d) => {
+      setCatalog({ categories: d.categories, products: d.products })
+      setSettings(d.settings)
+      setApproved(d.reviews)
+      setCatalogVersion((v) => v + 1)
+      setReady(true)
+    }
+    // stale-while-revalidate: paint instantly from the last catalog, refresh in the background
+    let hadCache = false
+    try {
+      const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null')
+      if (c?.products?.length) { apply(c); hadCache = true }
+    } catch { /* ignore bad cache */ }
+    api('/api/catalog', { timeout: 8000 })
       .then((d) => {
         if (!active) return
-        setCatalog({ categories: d.categories, products: d.products })
-        setSettings(d.settings)
-        setApproved(d.reviews)
-        setCatalogVersion((v) => v + 1)
-        setReady(true)
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify(d)) } catch { /* quota */ }
+        apply(d)
       })
       .catch((e) => {
-        console.warn('Using built-in sample catalog:', e.message)
+        console.warn('Using ' + (hadCache ? 'cached' : 'built-in sample') + ' catalog:', e.message)
         if (active) setReady(true)
       })
     return () => {
