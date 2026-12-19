@@ -30,7 +30,7 @@ export default function Footer() {
       <div className="footer2-glow" aria-hidden="true" />
       <div className="container">
         <Reveal className="footer2-glass">
-          <div className="f2-grid">
+          <div className={`f2-grid${settings.newsletterOn === false ? ' no-news' : ''}`}>
             <div className="f2-brand">
               <Logo size="sm" tone="pink" />
               <p className="f2-desc">
@@ -63,7 +63,7 @@ export default function Footer() {
               <Link to="/policies/terms">Terms & Conditions</Link>
             </Col>
 
-            <div className="f2-news">
+            {settings.newsletterOn !== false && <div className="f2-news">
               <div className="f2-news-card">
                 <span className="f2-kicker">Pouch Club 🎀</span>
                 <h4>Sweet drops in your inbox</h4>
@@ -87,7 +87,7 @@ export default function Footer() {
                   </form>
                 )}
               </div>
-            </div>
+            </div>}
           </div>
 
           <div className="f2-bottom">

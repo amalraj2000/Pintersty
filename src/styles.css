@@ -2531,3 +2531,4 @@ footer{content-visibility:auto;contain-intrinsic-size:auto 520px}
   .dash-order .do-main{grid-area:main}.dash-order .pill{grid-area:status;justify-self:end}
   .dash-order .do-total{grid-area:total}.dash-order .do-link{grid-area:link;justify-self:end}
 }
+@media (min-width:992px){.f2-grid.no-news{grid-template-columns:1.6fr .9fr .9fr}}

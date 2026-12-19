@@ -734,6 +734,17 @@ export default function Settings() {
             </div>
             <div className="toggle-row" style={{ marginTop: 16 }}>
               <div className="toggle-row-txt">
+                <strong>Show newsletter signup</strong>
+                <small>The "Pouch Club – Sweet drops in your inbox" email box in the storefront footer.</small>
+              </div>
+              <Switch
+                on={s.newsletterOn !== false}
+                onChange={(v) => setS((cur) => ({ ...cur, newsletterOn: v }))}
+                label="Toggle newsletter signup"
+              />
+            </div>
+            <div className="toggle-row" style={{ marginTop: 16 }}>
+              <div className="toggle-row-txt">
                 <strong>Maintenance mode</strong>
                 <small>Temporarily replaces the storefront with a "be right back" page.</small>
               </div>

@@ -5,7 +5,7 @@ export const defaultSettings = {
   pinterest: 'https://in.pinterest.com/pinterstey/_profile/',
   youtube: 'https://www.youtube.com/@pintersteyofficial',
   facebook: 'https://www.facebook.com/profile.php?id=61597746206298&mibextid=wwXIfr&mibextid=wwXIfr',
-  freeShip: 1000, shipFee: 60, codEnabled: true, announcementOn: true,
+  freeShip: 1000, shipFee: 60, codEnabled: true, announcementOn: true, newsletterOn: true,
   promoText: '✨ FREE SHIPPING ON ORDERS OVER ₹1,000 • COD AVAILABLE • SAME-DAY DISPATCH 🌸', defaultTheme: 'berry', maintenance: false,
   banners: [
     {
