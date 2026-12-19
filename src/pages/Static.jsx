@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Reveal } from '../components/hooks.jsx'
 import { Link, useParams } from 'react-router-dom'
 import { posts, settings } from '../data/products.js'
 import { showcasePhotos } from '../data/images.js'
@@ -127,15 +128,15 @@ export function FAQ() {
       <div className="narrow">
         <Hero kicker="Help" title="Frequently asked questions" lead="Quick answers to the things we get asked most." />
         {FAQS.map((grp) => (
-          <div className="st-group" key={grp.g}>
+          <Reveal className="st-group" key={grp.g}>
             <h2>{grp.g}</h2>
-            {grp.items.map(([q, a]) => (
-              <details className="faq" key={q}>
+            {grp.items.map(([q, a], i) => (
+              <details className="faq" key={q} style={{ '--i': i }}>
                 <summary>{q}</summary>
                 {a ? <p>{a}</p> : <p>Email us at <a href={`mailto:${mail}`}>{mail}</a> and include your order number if you have one.</p>}
               </details>
             ))}
-          </div>
+          </Reveal>
         ))}
       </div>
     </section>

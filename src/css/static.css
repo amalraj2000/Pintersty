@@ -90,3 +90,22 @@
 }
 .container.section.st{padding-left:var(--pad);padding-right:var(--pad)}
 @media(max-width:560px){.container.section.st{padding-left:16px;padding-right:16px;padding-top:22px}}
+
+/* ===== FAQ motion ===== */
+:root{interpolate-size:allow-keywords}
+.faq{transition:transform .3s var(--ease),box-shadow .3s,border-color .3s;animation:faqIn .6s var(--ease) both;animation-delay:calc(var(--i,0) * 70ms)}
+@keyframes faqIn{from{opacity:0;transform:translateY(18px)}}
+.faq:hover{transform:translateY(-3px);box-shadow:var(--shadow);border-color:var(--rose2)}
+.faq[open]{border-color:var(--pink);box-shadow:var(--shadow)}
+.faq summary{transition:color .25s,background .25s}
+.faq summary:hover{color:var(--pink);background:var(--blush)}
+.faq[open] summary{color:var(--pink)}
+.faq summary::after{transition:transform .45s var(--ease),background .25s,color .25s}
+.faq[open] summary::after{transform:rotate(180deg)}
+.faq:hover summary::after{transform:scale(1.15)}.faq[open]:hover summary::after{transform:rotate(180deg) scale(1.15)}
+/* smooth height + fade for the answer */
+.faq::details-content{block-size:0;overflow:hidden;opacity:0;transition:block-size .45s var(--ease),opacity .35s,content-visibility .45s allow-discrete}
+.faq[open]::details-content{block-size:auto;opacity:1}
+.faq[open] p{animation:faqAns .5s var(--ease) both}
+@keyframes faqAns{from{opacity:0;transform:translateY(-10px)}}
+@media(prefers-reduced-motion:reduce){.faq,.faq[open] p{animation:none}}
