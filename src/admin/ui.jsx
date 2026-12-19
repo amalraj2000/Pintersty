@@ -31,7 +31,13 @@ export function IconBtn({ children, title, danger, ...props }) {
 }
 
 export function Thumb({ p }) {
-  return <img className="thumb" src={p.image || productImg(p)} alt={p.name} loading="lazy" />
+  return <ImageThumb src={p.image || productImg(p)} alt={p.name} />
+}
+
+export function ImageThumb({ src, alt = 'Image preview' }) {
+  const [open, setOpen] = useState(false)
+  if (!src) return <span className="thumb-placeholder" aria-label="No image">—</span>
+  return <><button type="button" className="thumb-button" onClick={() => setOpen(true)} aria-label={`Preview ${alt}`}><img className="thumb" src={src} alt={alt} loading="lazy" /></button>{open && <div className="lightbox" role="presentation" onClick={() => setOpen(false)}><button type="button" aria-label="Close image preview" onClick={() => setOpen(false)}>×</button><img src={src} alt={alt} onClick={(e) => e.stopPropagation()} /></div>}</>
 }
 
 export function Modal({ title, onClose, wide, children }) {
