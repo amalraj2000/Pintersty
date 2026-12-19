@@ -142,3 +142,19 @@
 }
 @media(max-width:560px){.ft-news{padding:20px}.ft-news input{min-width:0;flex:1}.ft-news form{width:100%}.ft-grid{gap:22px}}
 @media(max-width:1023px){.wa{bottom:84px!important}}
+
+/* ===== footer hover motion ===== */
+.ft-col a{padding:6px 0 6px 0;transition:transform .3s var(--ease),padding .3s var(--ease),color .2s}
+.ft-col a::before{content:"→";position:absolute;left:-20px;top:50%;transform:translateY(-50%) translateX(-6px);opacity:0;transition:.3s var(--ease);font-weight:700}
+.ft-col a:hover{transform:translateX(22px);color:#fff;opacity:1}
+.ft-col a:hover::before{opacity:1;transform:translateY(-50%) translateX(0)}
+.ft-col h4{position:relative;width:fit-content;transition:transform .3s var(--ease)}
+.ft-col h4::after{content:"";position:absolute;left:0;bottom:-5px;height:3px;width:28px;border-radius:3px;background:#fff;opacity:.7;transition:width .4s var(--ease)}
+.ft-col:hover h4::after{width:100%}
+.ft-col:hover h4{transform:translateY(-2px)}
+.ft-social a:hover{animation:socialpop .6s var(--ease)!important}
+@keyframes socialpop{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-12px) rotate(-10deg) scale(1.2)}65%{transform:translateY(-3px) rotate(6deg) scale(1.12)}100%{transform:translateY(-6px) rotate(-8deg) scale(1.12)}}
+.ft-brand .logo:hover .logo-img{animation:logowob .7s}
+.ft-bottom b{display:inline-block;transition:transform .3s var(--ease)}.ft-bottom:hover b{transform:scale(1.15) rotate(-3deg)}
+.ft-news input:focus{box-shadow:none}.ft-news form{transition:box-shadow .3s}.ft-news form:hover,.ft-news form:focus-within{box-shadow:0 0 0 4px rgba(255,255,255,.35)}
+@media(hover:none){.ft-col a:hover{transform:none}.ft-col a::before{display:none}}
