@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Reveal } from './hooks.jsx'
 import Logo from './Logo.jsx'
 import { Icon, Social } from './Icons.jsx'
 import { useStore } from '../context/Store.jsx'
@@ -31,7 +32,7 @@ export default function Footer() {
             )}
           </div>
         )}
-        <div className="ft-grid">
+        <Reveal className="ft-grid">
           <div className="ft-brand">
             <Logo size="sm" tone="white" />
             <p>{settings.storeName} brings kawaii stationery, dreamy night lamps, soft plushies and cosy gifts together, wrapped with a story.</p>
@@ -51,7 +52,7 @@ export default function Footer() {
           <div className="ft-col"><h4>Help & Policies</h4>
             <Link to="/policies/shipping">Shipping & Delivery</Link><Link to="/policies/returns">Returns & Refunds</Link><Link to="/policies/privacy">Privacy Policy</Link><Link to="/policies/terms">Terms & Conditions</Link>
           </div>
-        </div>
+        </Reveal>
         <div className="ft-bottom">© {new Date().getFullYear()} <b>{settings.storeName}</b></div>
       </div>
     </footer>

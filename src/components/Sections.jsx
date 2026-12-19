@@ -22,11 +22,11 @@ export function CatCircles() {
   return (
     <section className="container hs-cats" aria-label="Shop by category">
       <div className="cc-row">
-        {list.map((c) => (
-          <Link key={c.slug} to={`/collections/${c.slug}`} className="cc">
+        {list.map((c, i) => (
+          <Reveal key={c.slug} dir="zoom" delay={Math.min(i, 8) * 70} className="cc-w"><Link to={`/collections/${c.slug}`} className="cc">
             <span className="cc-ic"><LazyImage src={c.image || categoryImg(c.slug)} alt="" /></span>
             <b>{c.name}</b>
-          </Link>
+          </Link></Reveal>
         ))}
       </div>
     </section>
@@ -48,7 +48,7 @@ export function TrustStrip() {
   const items = [['truck', 'Free Shipping', `Orders above ₹${FREE_SHIP}`], ['refresh', 'Easy Returns', '7-day hassle-free'], ['basket', settings.codEnabled ? 'Cash on Delivery' : 'Prepaid Checkout', 'Pay the way you like'], ['gift', 'Gift Ready', 'Cute packaging on request'], ['shield', 'Secure & Reliable', 'Safe checkout every time'], ['chat', 'Friendly Support', 'We reply fast on WhatsApp']]
   return (
     <section className="container hs-trust" aria-label="Why shop with us">
-      {items.map(([icon, t, d]) => <div key={t}><i><Icon n={icon} size={22} sw={1.7} /></i><span><b>{t}</b><small>{d}</small></span></div>)}
+      {items.map(([icon, t, d], i) => <Reveal key={t} dir="zoom" delay={i * 80}><i><Icon n={icon} size={22} sw={1.7} /></i><span><b>{t}</b><small>{d}</small></span></Reveal>)}
     </section>
   )
 }
@@ -75,8 +75,8 @@ export function Reviews() {
     <section className="container hs-rev">
       <SectionHead icon="heart" title="Kind Words From Our Pouch Pals" center />
       <div className="rev-row">
-        {testimonials.map(([n, c, t]) => (
-          <Reveal key={n} className="rv">
+        {testimonials.map(([n, c, t], i) => (
+          <Reveal key={n} className="rv" dir={i === 0 ? 'left' : i === 2 ? 'right' : 'up'} delay={i * 90}>
             <span className="rv-q"><Quote /></span>
             <p>{t}</p>
             <div className="rv-by"><span className="rv-av">{n[0]}</span><div><b>{n}</b><span className="rv-stars">★★★★★</span></div></div>

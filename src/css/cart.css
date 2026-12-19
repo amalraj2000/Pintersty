@@ -7,7 +7,7 @@
 /* ---------- cart page ---------- */
 .container.section>.page-h{margin-bottom:22px}
 .center .page-h{margin-bottom:18px}
-.two:has(>.summary),.two:has(>aside.summary){grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:24px;align-items:start}
+.two:has(>.summary){grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:24px;align-items:start}
 .two>div:first-child:has(>.line){background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-s);padding:6px 22px}
 .line:last-child{border-bottom:0}
 .line.big .line-art{flex-basis:104px;width:104px;height:104px;border-radius:var(--r)}

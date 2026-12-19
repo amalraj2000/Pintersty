@@ -94,3 +94,13 @@
   .rev-row{grid-template-columns:1fr}.bud{width:140px}.sl-arrow{display:none}
   .real-bn{border-radius:22px}.real-bn-glass{max-width:80%}
 }
+
+/* entrance + hover motion */
+.cc-w{flex:none}
+.hero-banner-slide.on .hero-glass-panel>*{animation:heroIn .9s var(--ease) both}
+.hero-banner-slide.on .hero-glass-panel>*:nth-child(2){animation-delay:.12s}.hero-banner-slide.on .hero-glass-panel>*:nth-child(3){animation-delay:.24s}
+.hero-banner-slide.on .hero-banner-bg{animation:heroZoom 7s ease-out both}
+@keyframes heroIn{from{opacity:0;transform:translateX(-40px)}}
+@keyframes heroZoom{from{transform:scale(1.08)}}
+.hs-trust>div{transition:transform .3s var(--ease),box-shadow .3s}.hs-trust>div:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+.rv{transition:opacity .8s var(--ease),transform .8s var(--ease),box-shadow .3s}.rv.in:hover{transform:translateY(-6px);box-shadow:var(--shadow)}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-export function useInView(opts = { threshold: 0.01, rootMargin: '160px 0px' }) {
+export function useInView(opts = { threshold: 0.12, rootMargin: '0px 0px -6% 0px' }) {
   const ref = useRef(null)
   const [seen, setSeen] = useState(false)
   useEffect(() => {
