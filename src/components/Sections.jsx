@@ -24,7 +24,7 @@ export function CatCircles() {
       <div className="cc-row">
         {list.map((c, i) => (
           <Reveal key={c.slug} dir="zoom" delay={Math.min(i, 8) * 70} className="cc-w"><Link to={`/collections/${c.slug}`} className="cc">
-            <span className="cc-ic"><LazyImage src={c.image || categoryImg(c.slug)} alt="" /></span>
+            <span className="cc-ic"><LazyImage src={c.image || categoryImg(c.slug)} alt="" eager={i < 8} /></span>
             <b>{c.name}</b>
           </Link></Reveal>
         ))}
@@ -39,7 +39,7 @@ export function ProductSection({ title, to, list, icon = 'star', count = 10 }) {
   return (
     <section className="container hs-prod">
       <SectionHead icon={icon} title={title} to={to} />
-      <div className="fgrid">{items.map((p, i) => <FCard key={p.id} p={p} delay={(i % 5) * 60} />)}</div>
+      <div className="fgrid">{items.map((p, i) => <FCard key={p.id} p={p} delay={(i % 5) * 60} eager={i < 5} />)}</div>
     </section>
   )
 }

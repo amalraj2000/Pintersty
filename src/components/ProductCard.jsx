@@ -71,7 +71,7 @@ export default function ProductCard({ p, delay = 0 }) {
   return (
     <Reveal className="pcard" delay={delay}>
       <div className="pcard-img">
-        <Link to={`/products/${p.handle}`} aria-label={p.name}><Art p={p} /></Link>
+        <Link to={`/products/${p.handle}`} aria-label={p.name}><Art p={p} eager={eager} /></Link>
         <button className={`pc-heart ${liked ? 'on' : ''}`} onClick={() => toggleWish(p.id)} aria-label="Wishlist"><Icon n="heart" size={19} fill={liked ? 'currentColor' : 'none'} /></button>
         <button className="pc-eye" onClick={() => setQv(true)} aria-label="Quick view"><Icon n="eye" size={18} /></button>
         {p.soldOut ? <span className="soldout">Sold out</span> : p.mrp > p.price && <span className="sale-badge">Sale</span>}
@@ -91,7 +91,7 @@ export default function ProductCard({ p, delay = 0 }) {
   )
 }
 
-export function FCard({ p, delay = 0 }) {
+export function FCard({ p, delay = 0, eager = false }) {
   const { addToCart, toggleWish, wishlist } = useStore()
   const [added, setAdded] = useState(false)
   const liked = wishlist.includes(p.id)
@@ -104,7 +104,7 @@ export function FCard({ p, delay = 0 }) {
   return (
     <Reveal className="fcard" delay={delay}>
       <div className="fc-img">
-        <Link to={`/products/${p.handle}`} aria-label={p.name}><Art p={p} /></Link>
+        <Link to={`/products/${p.handle}`} aria-label={p.name}><Art p={p} eager={eager} /></Link>
         {p.soldOut ? <span className="soldout">Sold out</span> : p.mrp > p.price && <span className="sale-badge">Sale</span>}
         <button className={`pc-heart ${liked ? 'on' : ''}`} onClick={() => toggleWish(p.id)} aria-label="Wishlist"><Icon n="heart" size={18} fill={liked ? 'currentColor' : 'none'} /></button>
       </div>

@@ -39,3 +39,34 @@
   .fcard>.fc-info,.fcard>.fc-add{grid-column:2}
   .fc-info{display:flex}.sale-badge{top:8px;left:8px;font-size:.7rem;padding:3px 10px}.pc-heart{width:32px;height:32px;top:8px;right:8px}
 }
+
+/* ===== hover motion ===== */
+.fc-add,.pc-add,.btn,.shopnow,.sh-all,.hn-deals{position:relative;overflow:hidden}
+.fc-add::after,.pc-add::after,.btn::after,.shopnow::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);transition:left .6s var(--ease)}
+.fc-add:hover::after,.pc-add:hover::after,.btn:hover::after,.shopnow:hover::after{left:130%}
+.fc-add:active,.pc-add:active,.btn:active,.shopnow:active{transform:scale(.96)}
+.pc-heart:hover svg{animation:heartbeat .6s var(--ease)}@keyframes heartbeat{30%{transform:scale(1.35)}60%{transform:scale(.92)}}
+.fcard:hover .fc-name,.pcard:hover .pc-name{color:var(--pink)}
+.fcard:hover .sale-badge,.pcard:hover .sale-badge{animation:wiggle .5s}@keyframes wiggle{25%{transform:rotate(-8deg) scale(1.08)}75%{transform:rotate(6deg) scale(1.08)}}
+.hd-ic:hover svg{animation:iconhop .45s var(--ease)}@keyframes iconhop{40%{transform:translateY(-4px) scale(1.12)}}
+.hn-links a svg,.hn-deals svg{transition:transform .3s var(--ease)}.hn-links a:hover svg,.hn-deals:hover svg{transform:rotate(-12deg) scale(1.2)}
+.hn-deals:hover svg{animation:spinstar .7s}@keyframes spinstar{to{transform:rotate(360deg)}}
+.cc:hover .cc-ic{animation:cwob .6s var(--ease)}@keyframes cwob{40%{transform:translateY(-8px) scale(1.1) rotate(-3deg)}}
+.sh-all svg{transition:transform .3s var(--ease)}.sh-all:hover svg{transform:translate(3px,-3px)}
+.logo:hover .logo-img{animation:logowob .6s}@keyframes logowob{30%{transform:rotate(-4deg) scale(1.06)}65%{transform:rotate(3deg) scale(1.06)}}
+.search{transition:transform .3s var(--ease),border-color .2s,box-shadow .2s}.search:hover{border-color:var(--pink-l)}
+.cp-item{transition:transform .25s var(--ease),background .2s}.cp-item:hover{transform:translateX(6px)}
+.bud:hover .bud-img img{transform:scale(1.1)}.bud-img img{transition:transform .5s var(--ease)}
+.real-bn-img img{transition:transform .8s var(--ease)}.real-bn:hover .real-bn-img img{transform:scale(1.06)}
+/* footer links: slide + underline grow */
+.ft-col a{position:relative;display:block;width:fit-content;transition:transform .3s var(--ease),opacity .2s}
+.ft-col a::after{content:"";position:absolute;left:0;bottom:2px;height:2px;width:0;background:#fff;border-radius:2px;transition:width .3s var(--ease)}
+.ft-col a:hover{transform:translateX(8px);text-decoration:none}.ft-col a:hover::after{width:100%}
+.ft-social a:hover{animation:iconhop .5s var(--ease)}
+.ft-social a{transition:transform .3s var(--ease),background .25s,color .25s,box-shadow .3s}
+.ft-social a:hover{background:#fff;color:var(--pink);transform:translateY(-6px) rotate(-8deg) scale(1.12);box-shadow:0 10px 20px rgba(0,0,0,.2);animation:none}
+.ft-social a:nth-child(even):hover{transform:translateY(-6px) rotate(8deg) scale(1.12)}
+.ft-brand .logo-img{transition:transform .4s var(--ease),filter .3s}.ft-brand .logo:hover .logo-img{filter:drop-shadow(0 6px 10px rgba(0,0,0,.25))}
+.ft-brand p{transition:opacity .3s}
+.ft-news{transition:transform .35s var(--ease),background .3s}.ft-news:hover{transform:translateY(-3px);background:rgba(255,255,255,.2)}
+.ft-news button{transition:transform .2s,background .2s}.ft-news button:hover{transform:scale(1.07)}
