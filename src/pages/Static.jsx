@@ -40,21 +40,21 @@ export function About() {
     <section className="container section st">
       <Hero kicker="About us" title="A little more about us" lead={`${store()} is a happy place for thoughtful gifts, cute stationery and little things that make everyday life brighter.`} />
       <div className="st-values">
-        {values.map((v) => (
-          <div className="st-value card" key={v.t}>
+        {values.map((v, i) => (
+          <Reveal className="st-value card" key={v.t} dir={i === 0 ? 'left' : i === 2 ? 'right' : 'up'} delay={i * 110}>
             <span className="st-ic"><Icon n={v.ic} size={26} sw={1.8} /></span>
             <h3>{v.t}</h3>
             <p>{v.d}</p>
-          </div>
+          </Reveal>
         ))}
       </div>
       <div className="st-tiles">
-        {tiles.map((k) => <img key={k} src={showcasePhotos[k]} alt="" loading="lazy" />)}
+        {tiles.map((k, i) => <Reveal className="st-tile" key={k} dir="zoom" delay={i * 100}><img src={showcasePhotos[k]} alt="" loading="lazy" /></Reveal>)}
       </div>
-      <div className="st-cta card">
+      <Reveal className="st-cta card" dir="zoom">
         <h2>Ready to find something lovely?</h2>
         <Link className="btn" to="/collections/all">Start shopping <Icon n="arrow" size={18} sw={2.2} /></Link>
-      </div>
+      </Reveal>
     </section>
   )
 }
@@ -169,8 +169,8 @@ export function Policy() {
   const secs = copy[kind] || []
   return (
     <StaticPage kicker="Policies" title={titles[kind] || 'Store policy'}>
-      {secs.map(([h, p]) => <div key={h}><h2>{h}</h2><p>{p}</p></div>)}
-      <p>For questions about this policy or an order, contact us at <a href={`mailto:${mail}`}>{mail}</a>.</p>
+      {secs.map(([h, p], i) => <Reveal key={h} className="pol-sec" dir="left" delay={i * 120}><h2>{h}</h2><p>{p}</p></Reveal>)}
+      <Reveal className="pol-sec pol-contact" dir="up" delay={secs.length * 120}><p>For questions about this policy or an order, contact us at <a href={`mailto:${mail}`}>{mail}</a>.</p></Reveal>
     </StaticPage>
   )
 }
