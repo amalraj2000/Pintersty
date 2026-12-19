@@ -2474,3 +2474,8 @@ footer{content-visibility:auto;contain-intrinsic-size:auto 520px}
 .mfollow>div>span{font-size:15px}.msocial{gap:10px;margin-top:8px}.msocial a{width:32px;height:32px}.msocial a svg{width:16px;height:16px}
 .mfollow>svg{width:30px;height:30px}
 @media (min-width:600px){.mnav{width:310px}}
+
+/* phones: scale all page content down ~12% (header, bottom bar and menus keep full-size tap targets) */
+@media (max-width:600px){
+  main,.footer2{zoom:.88}
+}
