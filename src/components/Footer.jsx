@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import Logo from './Logo.jsx'
 import { Reveal } from './hooks.jsx'
 import { Icon, Social } from './Icons.jsx'
+import { useStore } from '../context/Store.jsx'
 import { settings, FREE_SHIP } from '../data/products.js'
 
 function Col({ title, children, cls = '' }) {
@@ -19,6 +20,7 @@ function Col({ title, children, cls = '' }) {
 }
 
 export default function Footer() {
+  const { user } = useStore()
   const [done, setDone] = useState(false)
   const [email, setEmail] = useState('')
   return (
@@ -45,7 +47,7 @@ export default function Footer() {
               <Link to="/collections/popular">Crowd Favourites</Link>
               <Link to="/collections/gift-picks">Gift Picks</Link>
               <Link to="/collections/all">All Products</Link>
-              <Link to="/track-order">Track Order</Link>
+              {user && <Link to="/track-order">Track Order</Link>}
             </Col>
 
             <Col title="Help & Policies" cls="f2-help">

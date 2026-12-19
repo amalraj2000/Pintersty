@@ -26,7 +26,51 @@ export function SearchBox({ onDone, autoFocus }) {
 }
 
 function SearchOverlay({ onClose }) {
-  return <div className="msearch" onClick={onClose}><div className="msearch-in" onClick={(e) => e.stopPropagation()}><button onClick={onClose} aria-label="Close"><Icon n="close" size={22} /></button><SearchBox autoFocus onDone={onClose} /></div></div>
+  const [q, setQ] = useState('')
+  const nav = useNavigate()
+  const ref = useRef(null)
+  useEffect(() => {
+    ref.current?.focus()
+    const esc = (e) => { if (e.key === 'Escape') onClose() }
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    document.addEventListener('keydown', esc)
+    return () => { document.body.style.overflow = prev; document.removeEventListener('keydown', esc) }
+  }, [onClose])
+  const term = q.trim()
+  const hits = term.length > 1 ? products.filter((p) => p.name.toLowerCase().includes(term.toLowerCase())).slice(0, 6) : []
+  const go = (e) => { e.preventDefault(); if (term) { nav(`/search?q=${encodeURIComponent(term)}`); onClose() } }
+  return (
+    <div className="msearch" onClick={onClose}>
+      <div className="msx" role="dialog" aria-label="Search" onClick={(e) => e.stopPropagation()}>
+        <div className="msx-top"><b>Search</b><button type="button" onClick={onClose} aria-label="Close search"><Icon n="close" size={18} sw={2.2} /></button></div>
+        <form className="msx-form" onSubmit={go}>
+          <Icon n="search" size={20} sw={2} />
+          <input ref={ref} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search diecuts, lamps, plushies..." enterKeyHint="search" aria-label="Search products" />
+          {q && <button type="button" className="msx-clear" onClick={() => { setQ(''); ref.current?.focus() }} aria-label="Clear"><Icon n="close" size={14} sw={2.4} /></button>}
+          <button className="msx-go" aria-label="Search"><Icon n="chevR" size={18} sw={2.4} /></button>
+        </form>
+        <div className="msx-body">
+          {term.length > 1 ? (
+            hits.length ? (
+              <>
+                <div className="msx-h">Products</div>
+                {hits.map((p) => <Link key={p.id} className="msx-hit" to={`/products/${p.handle}`} onClick={onClose}><img src={p.image || productImg(p)} alt="" /><span>{p.name}</span><b>{money(p.price)}</b></Link>)}
+                <Link className="msx-all" to={`/search?q=${encodeURIComponent(term)}`} onClick={onClose}>See all results for “{term}” <Icon n="chevR" size={14} sw={2.4} /></Link>
+              </>
+            ) : <p className="msx-none">No matches for “{term}”. Try another word.</p>
+          ) : (
+            <>
+              <div className="msx-h">Popular categories</div>
+              <div className="msx-chips">
+                {categories.map((c) => <Link key={c.slug} to={`/collections/${c.slug}`} onClick={onClose}><img src={categoryImg(c.slug)} alt="" />{c.name}</Link>)}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  )
 }
 
 function MobileMenu({ open, onClose }) {
@@ -48,7 +92,7 @@ function MobileMenu({ open, onClose }) {
               <Link className="mrow" to="/collections/new-arrivals" onClick={onClose}>Fresh Drops</Link>
               <Link className="mrow" to="/collections/gift-picks" onClick={onClose}>Gift Picks</Link>
               {user ? <Link className="mrow" to="/account" onClick={onClose}>My Account</Link> : <button className="mrow" onClick={() => { onClose(); openAuth('login') }}>Log in / Sign up</button>}
-              <Link className="mrow" to="/track-order" onClick={onClose}>Track Order</Link>
+              {user && <Link className="mrow" to="/track-order" onClick={onClose}>Track Order</Link>}
               <Link className="mrow" to="/about" onClick={onClose}>Our Story</Link>
               <Link className="mrow" to="/blog" onClick={onClose}>Blog</Link>
               <Link className="mrow" to="/contact" onClick={onClose}>Contact</Link>
@@ -77,7 +121,7 @@ function MobileMenu({ open, onClose }) {
   )
 }
 
-const LBL = { home: 'Home', shop: 'Shop', cats: 'Categories', heart: 'Wishlist', bag: 'Cart', user: 'Log in' }
+const LBL = { home: 'Home', shop: 'Shop', search: 'Search', cats: 'Categories', heart: 'Wishlist', bag: 'Cart', user: 'Log in' }
 
 function AccountMenu() {
   const { user, logout, orders } = useStore()
@@ -126,6 +170,8 @@ export default function Header() {
     if (!nav) return
     const target = el || nav.querySelector('a.active')
     if (!target) { nav.style.setProperty('--io', '0'); return }
+    const ind = nav.querySelector('.menu-ind')
+    if (ind && nav.style.getPropertyValue('--ix') !== target.offsetLeft + 'px') { ind.classList.remove('flow'); void ind.offsetWidth; ind.classList.add('flow') }
     nav.style.setProperty('--ix', target.offsetLeft + 'px')
     nav.style.setProperty('--iw', target.offsetWidth + 'px')
     nav.style.setProperty('--io', '1')
@@ -159,7 +205,7 @@ export default function Header() {
       <div className="topbar2">
         <div className="tb-in">
           <span className="tb-promo"><b>{settings.announcementOn ? settings.promoText : `Welcome to ${settings.storeName}`}</b></span>
-          <span className="tb-links"><Link to="/track-order">Track Order</Link><i>|</i>{user ? <Link to="/account">My Account</Link> : <button type="button" className="tb-btn" onClick={() => openAuth('login')}>Log in</button>}<i>|</i><Link to="/faq">Help</Link></span>
+          <span className="tb-links">{user && <><Link to="/track-order">Track Order</Link><i>|</i></>}{user ? <Link to="/account">My Account</Link> : <button type="button" className="tb-btn" onClick={() => openAuth('login')}>Log in</button>}<i>|</i><Link to="/faq">Help</Link></span>
         </div>
       </div>
       <header className={`hdr ${scrolled ? 'scrolled' : ''}`}>
@@ -177,7 +223,7 @@ export default function Header() {
                 <button className={`ic-l ${count ? 'bump' : ''}`} key={count} onClick={openDrawer} aria-label="Cart"><Icon n="bag" size={24} /><em>Cart</em>{count > 0 && <i>{count}</i>}</button>
               </>
             ) : (
-              <button className="login-pill" onClick={() => openAuth('login')}><span className="lp-ic"><Icon n="user" size={16} sw={2.2} /></span><span className="lp-t">Log in <span className="hide-xs">/ Sign up</span></span></button>
+              <button type="button" className="ic-l d-only" onClick={() => openAuth('login')} aria-label="Log in or sign up"><Icon n="user" size={24} /><em>Log in</em></button>
             )}
             <button className="burger m-only" onClick={() => setMenu(true)} aria-label="Open menu"><Icon n="sort" size={24} sw={2} /></button>
           </div>
@@ -190,7 +236,7 @@ export default function Header() {
               <NavLink to="/collections/all"><Icon n="grid" size={17} />Shop</NavLink>
               <div className="has-mega"><NavLink to="/collections/all"><Icon n="tag" size={17} />Categories <Icon n="chevD" size={13} sw={2.4} /></NavLink><MegaCats cls="mega mega2" /></div>
               <NavLink to="/collections/gift-picks"><Icon n="heart" size={17} />Gift Picks</NavLink>
-              <NavLink to="/track-order"><Icon n="truck" size={17} />Track Order</NavLink>
+              {user && <NavLink to="/track-order"><Icon n="truck" size={17} />Track Order</NavLink>}
               <NavLink to="/contact"><Icon n="mail" size={17} />Contact</NavLink>
             </nav>
           </div>
@@ -206,6 +252,7 @@ const Ic = {
   home: <path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h4.5v-5h4v5h4.5V10" />,
   shop: <><path d="M5 8h14l-1 11.2a1.5 1.5 0 0 1-1.5 1.3h-9A1.5 1.5 0 0 1 6 19.2L5 8Z" /><path d="M9 8V7a3 3 0 0 1 6 0v1M9.5 12.5c.6 1 1.4 1.5 2.5 1.5s1.9-.5 2.5-1.5" /></>,
   cats: <><rect x="4" y="4" width="6.5" height="6.5" rx="1.6" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6" /></>,
+  search: <><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></>,
   heart: <path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z" />,
   bag: <><path d="M4.5 9h15l-1.3 10.2a1.5 1.5 0 0 1-1.5 1.3H7.3a1.5 1.5 0 0 1-1.5-1.3L4.5 9Z" /><path d="M8.5 9V7.5a3.5 3.5 0 0 1 7 0V9" /></>,
   user: <><circle cx="12" cy="8.5" r="3.8" /><path d="M4.5 20c.6-3.6 3.6-5.5 7.5-5.5s6.9 1.9 7.5 5.5" /></>,
@@ -214,15 +261,18 @@ const MIcon = ({ n }) => <svg viewBox="0 0 24 24" width="24" height="24" fill="n
 
 export function MobileBar() {
   const { wishlist, count, openDrawer, user, openAuth } = useStore()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
+  const [searching, setSearching] = useState(false)
+  useEffect(() => { setSearching(false) }, [pathname, search])
   const Tab = ({ to, icon, badge, on, onClick }) => {
     const inner = <><span className="ico"><MIcon n={icon} />{badge > 0 && <i>{badge}</i>}</span><em>{LBL[icon]}</em></>
     return to ? <Link to={to} className={on ? 'on' : ''}>{inner}</Link> : <button onClick={onClick} className={on ? 'on' : ''}>{inner}</button>
   }
   return (
+    <>
     <nav className="mbar" aria-label="Quick navigation" style={{ gridTemplateColumns: 'repeat(' + (user ? 5 : 4) + ', 1fr)' }}>
       <Tab to="/" icon="home" on={pathname === '/'} />
-      <Tab to="/collections/all" icon="shop" on={pathname === '/collections/all'} />
+      <Tab icon="search" on={searching || pathname === '/search'} onClick={() => setSearching(true)} />
       <Tab to="/collections/cute-stationery" icon="cats" on={pathname.startsWith('/collections/') && pathname !== '/collections/all'} />
       {user ? (
         <>
@@ -231,5 +281,7 @@ export function MobileBar() {
         </>
       ) : <Tab icon="user" onClick={() => openAuth('login')} />}
     </nav>
+    {searching && <SearchOverlay onClose={() => setSearching(false)} />}
+    </>
   )
 }
