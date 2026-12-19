@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Icon } from './Icons.jsx'
 import { api } from '../api.js'
 import { useStore } from '../context/Store.jsx'
@@ -10,6 +10,23 @@ export default function AuthForm({ initialMode = 'login', heading = true }) {
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const root = useRef(null)
+  const busyFlip = useRef(false)
+
+  // switching tabs flips the whole popup card (or the form, on the /login page) like a coin
+  const switchTo = (m) => {
+    if (m === mode || busyFlip.current) return
+    const el = root.current?.closest('.auth-modal') || root.current
+    if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) { setMode(m); setError(''); return }
+    busyFlip.current = true
+    el.style.willChange = 'transform, opacity'
+    el.classList.add('flip-out')
+    setTimeout(() => {
+      setMode(m); setError('')
+      el.classList.remove('flip-out'); el.classList.add('flip-in')
+      setTimeout(() => { el.classList.remove('flip-in'); el.style.willChange = ''; busyFlip.current = false }, 300)
+    }, 110)
+  }
 
   const submit = async (e) => {
     e.preventDefault()
@@ -26,10 +43,10 @@ export default function AuthForm({ initialMode = 'login', heading = true }) {
   }
 
   return (
-    <div className="auth-form">
+    <div className="auth-form" ref={root}>
       <div className={`auth-tabs ${mode === 'signup' ? 'is-signup' : ''}`} role="tablist">
-        <button type="button" role="tab" aria-selected={mode === 'login'} className={mode === 'login' ? 'on' : ''} onClick={() => { setMode('login'); setError('') }}>Log in</button>
-        <button type="button" role="tab" aria-selected={mode === 'signup'} className={mode === 'signup' ? 'on' : ''} onClick={() => { setMode('signup'); setError('') }}>Sign up</button>
+        <button type="button" role="tab" aria-selected={mode === 'login'} className={mode === 'login' ? 'on' : ''} onClick={() => switchTo('login')}>Log in</button>
+        <button type="button" role="tab" aria-selected={mode === 'signup'} className={mode === 'signup' ? 'on' : ''} onClick={() => switchTo('signup')}>Sign up</button>
       </div>
       {heading && <>
         <h1>{mode === 'login' ? 'Hello again!' : 'Join Pintersty'}</h1>

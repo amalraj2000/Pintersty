@@ -157,3 +157,7 @@ input,select,textarea{transition:box-shadow .25s,border-color .25s}
 .ocard:hover,.dash-card:hover,.post:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
 .line{transition:opacity .7s var(--ease) var(--ard,0ms),transform .7s var(--ease) var(--ard,0ms),background .2s}
 @media(prefers-reduced-motion:reduce){.page-in,.toast,.modal-box,.auth-modal,.qv-box,.avatar,.hd-ic>i{animation:none}.ar{opacity:1;transform:none}}
+
+/* slide-in reveals start off-screen: never let them create sideways scroll */
+html,body{overflow-x:clip}
+@media(max-width:700px){.reveal.from-left,.reveal.from-right{transform:translateY(40px)}}
