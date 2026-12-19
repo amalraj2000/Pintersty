@@ -2,13 +2,17 @@ const TOKEN_KEY = 'pt_admin_token'
 export const getToken = () => localStorage.getItem(TOKEN_KEY)
 export const setToken = (t) => (t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY))
 
-export async function api(path, { method = 'GET', body, admin, timeout = 15000 } = {}) {
+const CKEY = 'pt_customer_token'
+export const getCustomerToken = () => localStorage.getItem(CKEY)
+export const setCustomerToken = (t) => (t ? localStorage.setItem(CKEY, t) : localStorage.removeItem(CKEY))
+
+export async function api(path, { method = 'GET', body, admin, customer, timeout = 15000 } = {}) {
   const ctl = new AbortController()
   const t = setTimeout(() => ctl.abort(), timeout)
   try {
     const res = await fetch(path, {
       method, signal: ctl.signal,
-      headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(admin && getToken() ? { Authorization: `Bearer ${getToken()}` } : {}) },
+      headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(admin && getToken() ? { Authorization: `Bearer ${getToken()}` } : {}), ...(customer && getCustomerToken() ? { Authorization: `Bearer ${getCustomerToken()}` } : {}) },
       body: body ? JSON.stringify(body) : undefined,
     })
     const data = await res.json().catch(() => ({}))

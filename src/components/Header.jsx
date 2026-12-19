@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import Logo from './Logo.jsx'
 import { Icon, Social } from './Icons.jsx'
@@ -30,7 +30,7 @@ function SearchOverlay({ onClose }) {
 }
 
 function MobileMenu({ open, onClose }) {
-  const { user } = useStore()
+  const { user, openAuth, logout } = useStore()
   const [view, setView] = useState('root')
   const [exp, setExp] = useState(null)
   useEffect(() => { if (!open) { setView('root'); setExp(null) } }, [open])
@@ -47,11 +47,12 @@ function MobileMenu({ open, onClose }) {
               <Link className="mrow" to="/collections/popular" onClick={onClose}>Crowd Favourites</Link>
               <Link className="mrow" to="/collections/new-arrivals" onClick={onClose}>Fresh Drops</Link>
               <Link className="mrow" to="/collections/gift-picks" onClick={onClose}>Gift Picks</Link>
-              <Link className="mrow" to={user ? '/account' : '/login'} onClick={onClose}>My Account</Link>
+              {user ? <Link className="mrow" to="/account" onClick={onClose}>My Account</Link> : <button className="mrow" onClick={() => { onClose(); openAuth('login') }}>Log in / Sign up</button>}
               <Link className="mrow" to="/track-order" onClick={onClose}>Track Order</Link>
               <Link className="mrow" to="/about" onClick={onClose}>Our Story</Link>
               <Link className="mrow" to="/blog" onClick={onClose}>Blog</Link>
               <Link className="mrow" to="/contact" onClick={onClose}>Contact</Link>
+              {user && <button className="mrow" onClick={() => { onClose(); logout() }}>Log out</button>}
             </div>
           ) : (
             <div key="picks" className="mview">
@@ -76,10 +77,38 @@ function MobileMenu({ open, onClose }) {
   )
 }
 
-const LBL = { home: 'Home', shop: 'Shop', cats: 'Categories', heart: 'Wishlist', bag: 'Cart', user: 'Account' }
+const LBL = { home: 'Home', shop: 'Shop', cats: 'Categories', heart: 'Wishlist', bag: 'Cart', user: 'Log in' }
+
+function AccountMenu() {
+  const { user, logout, orders } = useStore()
+  const [open, setOpen] = useState(false)
+  const ref = useRef(null)
+  const { pathname, search } = useLocation()
+  useEffect(() => { setOpen(false) }, [pathname, search])
+  useEffect(() => {
+    if (!open) return
+    const off = (e) => { if (!ref.current?.contains(e.target)) setOpen(false) }
+    const esc = (e) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('mousedown', off); document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('mousedown', off); document.removeEventListener('keydown', esc) }
+  }, [open])
+  const items = [['/account', 'Overview', 'home'], ['/account?tab=orders', 'My orders', 'package'], ['/account?tab=wishlist', 'Wishlist', 'heart'], ['/account?tab=profile', 'Profile', 'user']]
+  return (
+    <div className="acct-menu d-only" ref={ref}>
+      <button className={`ic-l ${open ? 'open' : ''}`} onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label="Account menu"><Icon n="user" size={24} /><em>Account</em></button>
+      {open && (
+        <div className="acct-pop" role="menu">
+          <div className="ap-me"><span className="avatar">{user.name.trim()[0]?.toUpperCase()}</span><div><b>{user.name}</b><small>{user.email}</small></div></div>
+          {items.map(([to, label, icon]) => <Link key={to} to={to} role="menuitem"><Icon n={icon} size={18} /><span>{label}</span>{label === 'My orders' && orders.length > 0 && <em>{orders.length}</em>}</Link>)}
+          <button className="ap-out" role="menuitem" onClick={() => { setOpen(false); logout() }}><Icon n="logout" size={18} /><span>Log out</span></button>
+        </div>
+      )}
+    </div>
+  )
+}
 
 export default function Header() {
-  const { count, wishlist, user, openDrawer } = useStore()
+  const { count, wishlist, user, openDrawer, openAuth } = useStore()
   const [menu, setMenu] = useState(false)
   const [search, setSearch] = useState(false)
   const [scrolled, setScrolled] = useState(false)
@@ -117,7 +146,7 @@ export default function Header() {
       <div className="topbar2">
         <div className="tb-in">
           <span className="tb-promo"><b>{settings.announcementOn ? settings.promoText : `Welcome to ${settings.storeName}`}</b></span>
-          <span className="tb-links"><Link to="/track-order">Track Order</Link><i>|</i><Link to={acct}>My Account</Link><i>|</i><Link to="/faq">Help</Link></span>
+          <span className="tb-links"><Link to="/track-order">Track Order</Link><i>|</i>{user ? <Link to="/account">My Account</Link> : <button type="button" className="tb-btn" onClick={() => openAuth('login')}>Log in</button>}<i>|</i><Link to="/faq">Help</Link></span>
         </div>
       </div>
       <header className={`hdr ${scrolled ? 'scrolled' : ''}`}>
@@ -128,9 +157,15 @@ export default function Header() {
             <button aria-label="Search"><Icon n="search" size={20} sw={2} /></button>
           </form>
           <div className="icons">
-            <Link className="d-only ic-l" to={acct} aria-label="Account"><Icon n="user" size={24} /><em>Account</em></Link>
-            <Link className="ic-l" to="/wishlist" aria-label="Wishlist"><Icon n="heart" size={24} /><em>Wishlist</em>{wishlist.length > 0 && <i>{wishlist.length}</i>}</Link>
-            <button className={`ic-l ${count ? 'bump' : ''}`} key={count} onClick={openDrawer} aria-label="Cart"><Icon n="bag" size={24} /><em>Cart</em>{count > 0 && <i>{count}</i>}</button>
+            {user ? (
+              <>
+                <AccountMenu />
+                <Link className="ic-l" to="/wishlist" aria-label="Wishlist"><Icon n="heart" size={24} /><em>Wishlist</em>{wishlist.length > 0 && <i>{wishlist.length}</i>}</Link>
+                <button className={`ic-l ${count ? 'bump' : ''}`} key={count} onClick={openDrawer} aria-label="Cart"><Icon n="bag" size={24} /><em>Cart</em>{count > 0 && <i>{count}</i>}</button>
+              </>
+            ) : (
+              <button className="login-pill" onClick={() => openAuth('login')}><Icon n="user" size={18} sw={2} /><span className="lp-t">Log in <span className="hide-xs">/ Sign up</span></span></button>
+            )}
             <button className="burger m-only" onClick={() => setMenu(true)} aria-label="Open menu"><Icon n="sort" size={24} sw={2} /></button>
           </div>
         </div>
@@ -164,19 +199,23 @@ const Ic = {
 const MIcon = ({ n }) => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{Ic[n]}</svg>
 
 export function MobileBar() {
-  const { wishlist, count, openDrawer } = useStore()
+  const { wishlist, count, openDrawer, user, openAuth } = useStore()
   const { pathname } = useLocation()
   const Tab = ({ to, icon, badge, on, onClick }) => {
     const inner = <><span className="ico"><MIcon n={icon} />{badge > 0 && <i>{badge}</i>}</span><em>{LBL[icon]}</em></>
     return to ? <Link to={to} className={on ? 'on' : ''}>{inner}</Link> : <button onClick={onClick} className={on ? 'on' : ''}>{inner}</button>
   }
   return (
-    <nav className="mbar" aria-label="Quick navigation">
+    <nav className="mbar" aria-label="Quick navigation" style={{ gridTemplateColumns: 'repeat(' + (user ? 5 : 4) + ', 1fr)' }}>
       <Tab to="/" icon="home" on={pathname === '/'} />
       <Tab to="/collections/all" icon="shop" on={pathname === '/collections/all'} />
       <Tab to="/collections/cute-stationery" icon="cats" on={pathname.startsWith('/collections/') && pathname !== '/collections/all'} />
-      <Tab to="/wishlist" icon="heart" badge={wishlist.length} on={pathname === '/wishlist'} />
-      <Tab icon="bag" badge={count} onClick={openDrawer} />
+      {user ? (
+        <>
+          <Tab to="/wishlist" icon="heart" badge={wishlist.length} on={pathname === '/wishlist'} />
+          <Tab icon="bag" badge={count} onClick={openDrawer} />
+        </>
+      ) : <Tab icon="user" onClick={() => openAuth('login')} />}
     </nav>
   )
 }

@@ -1,5 +1,5 @@
 import crypto from 'node:crypto'
-import { db, ensure, checkPassword, hashPassword, insProduct, insCategory, mapProduct, mapCategory, mapOrder, mapReview, mapAdmin, PERMS } from './db.js'
+import { db, ensure, checkPassword, hashPassword, insProduct, insCategory, mapProduct, mapCategory, mapOrder, mapReview, mapAdmin, mapCustomer, PERMS } from './db.js'
 import { defaultSettings } from '../src/data/seed.js'
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
@@ -29,13 +29,24 @@ const getSettings = async () => { const r = await db().execute("SELECT value FRO
 
 async function requireAdmin(req, perm) {
   const p = verify((req.headers.authorization || '').replace(/^Bearer\s+/i, ''))
-  if (!p) fail(401, 'Please log in again.')
+  if (!p || p.cid) fail(401, 'Please log in again.')
   const r = await db().execute({ sql: 'SELECT * FROM admins WHERE id=?', args: [p.id] })
   const a = r.rows[0] && mapAdmin(r.rows[0])
   if (!a || a.status !== 'active') fail(401, 'This account is not active.')
   if (perm === 'super' ? a.role !== 'super' : perm && a.role !== 'super' && !a.perms.includes(perm)) fail(403, 'You do not have permission for this.')
   return a
 }
+
+async function requireCustomer(req) {
+  const p = verify((req.headers.authorization || '').replace(/^Bearer\s+/i, ''))
+  if (!p || !p.cid) fail(401, 'Please log in again.')
+  const r = await db().execute({ sql: 'SELECT * FROM customers WHERE id=?', args: [p.cid] })
+  const u = r.rows[0] && mapCustomer(r.rows[0])
+  if (!u || u.status !== 'active') fail(401, 'This account is not active.')
+  return u
+}
+const customerToken = (id) => sign({ cid: Number(id), exp: Date.now() + 30 * 864e5 })
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 const orderId = () => 'PT' + String(Math.floor(1e6 + Math.random() * 9e6))
 const publicOrder = (o) => ({ id: o.id, date: o.date, status: o.status, payment: o.payment, total: o.total, discount: o.discount, items: o.items, tracking: o.tracking })
@@ -63,7 +74,9 @@ export default async function handler(req, res) {
       return send(res, 201, { ok: true })
     }
     if (m === 'POST' && key === 'orders') {
-      const { items = [], customer = {}, payment = 'online', code = '' } = body
+      const { items = [], payment = 'online', code = '' } = body
+      let customer = body.customer || {}
+      if (/^Bearer\s+\S/i.test(req.headers.authorization || '')) { try { customer = { ...customer, customerId: (await requireCustomer(req)).id } } catch { /* guest order */ } }
       if (!items.length) fail(400, 'Your cart is empty.')
       const settings = await getSettings()
       if (payment === 'cod' && !settings.codEnabled) fail(400, 'Cash on delivery is not available.')
@@ -95,6 +108,31 @@ export default async function handler(req, res) {
       return send(res, 200, { orders: r.rows.map((x) => publicOrder(mapOrder(x))) })
     }
 
+    // ---------- customer accounts
+    if (m === 'POST' && key === 'customer/signup') {
+      const name = String(body.name || '').trim().slice(0, 80), email = String(body.email || '').trim().toLowerCase(), password = String(body.password || '')
+      if (!name) fail(400, 'Please enter your name.')
+      if (!EMAIL_RE.test(email)) fail(400, 'Please enter a valid email address.')
+      if (password.length < 6) fail(400, 'Password needs 6+ characters.')
+      const id = Date.now()
+      try { await c.execute({ sql: 'INSERT INTO customers (id,name,email,phone,password_hash,status,created) VALUES (?,?,?,?,?,?,?)', args: [id, name, email, String(body.phone || '').slice(0, 20), hashPassword(password), 'active', new Date().toISOString()] }) } catch (e) { if (/UNIQUE|constraint/i.test(String(e?.message))) fail(409, 'An account with this email already exists. Please log in.'); throw e }
+      const row = (await c.execute({ sql: 'SELECT * FROM customers WHERE id=?', args: [id] })).rows[0]
+      return send(res, 201, { token: customerToken(id), customer: mapCustomer(row) })
+    }
+    if (m === 'POST' && key === 'customer/login') {
+      const r = await c.execute({ sql: 'SELECT * FROM customers WHERE email=?', args: [String(body.email || '').trim().toLowerCase()] })
+      const row = r.rows[0]
+      if (!row || !checkPassword(String(body.password || ''), row.password_hash)) fail(401, 'Wrong email or password.')
+      if (row.status !== 'active') fail(403, 'This account is disabled. Please contact support.')
+      return send(res, 200, { token: customerToken(row.id), customer: mapCustomer(row) })
+    }
+    if (m === 'GET' && key === 'customer/me') return send(res, 200, { customer: await requireCustomer(req) })
+    if (m === 'GET' && key === 'customer/orders') {
+      const me = await requireCustomer(req)
+      const r = await c.execute({ sql: "SELECT * FROM orders WHERE json_extract(customer,'$.customerId')=? OR lower(json_extract(customer,'$.email'))=? ORDER BY date DESC LIMIT 100", args: [me.id, me.email] })
+      return send(res, 200, { orders: r.rows.map((x) => ({ ...publicOrder(mapOrder(x)), customer: mapOrder(x).customer })) })
+    }
+
     // ---------- admin auth
     if (m === 'POST' && key === 'admin/login') {
       const r = await c.execute({ sql: 'SELECT * FROM admins WHERE email=?', args: [String(body.email || '').trim().toLowerCase()] })
@@ -111,8 +149,8 @@ export default async function handler(req, res) {
       const need = async (p) => { if (!can(p)) fail(403, 'You do not have permission for this.') }
 
       if (m === 'GET' && key === 'admin/data') {
-        const [prods, cats, ords, revs, adms, settings] = await Promise.all([c.execute('SELECT * FROM products ORDER BY id'), c.execute('SELECT * FROM categories ORDER BY position'), c.execute('SELECT * FROM orders ORDER BY date DESC'), c.execute('SELECT * FROM reviews ORDER BY date DESC'), me.role === 'super' ? c.execute('SELECT * FROM admins ORDER BY id') : { rows: [] }, getSettings()])
-        return send(res, 200, { me, products: prods.rows.map(mapProduct), categories: cats.rows.map(mapCategory), orders: can('orders') ? ords.rows.map(mapOrder) : [], reviews: can('reviews') ? revs.rows.map(mapReview) : [], admins: adms.rows.map(mapAdmin), settings })
+        const [prods, cats, ords, revs, adms, settings, custs] = await Promise.all([c.execute('SELECT * FROM products ORDER BY id'), c.execute('SELECT * FROM categories ORDER BY position'), c.execute('SELECT * FROM orders ORDER BY date DESC'), c.execute('SELECT * FROM reviews ORDER BY date DESC'), me.role === 'super' ? c.execute('SELECT * FROM admins ORDER BY id') : { rows: [] }, getSettings(), can('orders') ? c.execute('SELECT * FROM customers ORDER BY id DESC') : { rows: [] }])
+        return send(res, 200, { me, customers: custs.rows.map(mapCustomer), products: prods.rows.map(mapProduct), categories: cats.rows.map(mapCategory), orders: can('orders') ? ords.rows.map(mapOrder) : [], reviews: can('reviews') ? revs.rows.map(mapReview) : [], admins: adms.rows.map(mapAdmin), settings })
       }
       if (m === 'PUT' && seg[1] === 'products' && seg[2]) {
         await need('products')

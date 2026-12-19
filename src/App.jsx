@@ -4,6 +4,7 @@ import Header, { MobileBar } from './components/Header.jsx'
 import WhatsApp from './components/WhatsApp.jsx'
 import Footer from './components/Footer.jsx'
 import CartDrawer from './components/CartDrawer.jsx'
+import AuthModal from './components/AuthModal.jsx'
 import { PageLoader } from './components/Skeleton.jsx'
 import { useStore } from './context/Store.jsx'
 import { settings } from './data/products.js'
@@ -95,6 +96,7 @@ export default function App() {
       </main>
       {!bare && <Footer />}
       <CartDrawer />
+      <AuthModal />
       {!bare && <MobileBar />}
       {!bare && <WhatsApp />}
       {toast && <div className="toast">{toast}</div>}

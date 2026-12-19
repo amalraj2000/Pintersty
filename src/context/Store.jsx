@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { byId } from '../data/products.js'
-import { api } from '../api.js'
+import { api, getCustomerToken, setCustomerToken } from '../api.js'
 
 const Ctx = createContext(null)
 export const useStore = () => useContext(Ctx)
@@ -20,6 +20,7 @@ export function StoreProvider({ children }) {
   const [orders, setOrders] = usePersisted('pt_orders', [])
   const [drawer, setDrawer] = useState(false)
   const [toast, setToast] = useState('')
+  const [auth, setAuth] = useState(null) // { mode, pending } while the login/sign-up popup is open
 
   // keep the customer's order statuses in sync with what the admin sets
   useEffect(() => {
@@ -30,6 +31,19 @@ export function StoreProvider({ children }) {
     }).catch(() => {})
   }, [])
 
+  // verify the saved customer session and pull their orders from the database
+  useEffect(() => {
+    if (!getCustomerToken()) { if (user) setUser(null); return }
+    api('/api/customer/me', { customer: true }).then((r) => setUser((u) => ({ ...u, ...r.customer }))).catch((e) => { if (e.status === 401 || e.status === 403) { setCustomerToken(null); setUser(null) } })
+  }, [])
+  useEffect(() => {
+    if (!user) return
+    api('/api/customer/orders', { customer: true }).then((r) => setOrders((cur) => {
+      const m = new Map(cur.map((o) => [o.id, o])); r.orders.forEach((o) => m.set(o.id, { ...m.get(o.id), ...o }))
+      return [...m.values()].sort((a, b) => new Date(b.date) - new Date(a.date))
+    })).catch(() => {})
+  }, [user?.email])
+
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 2200); return () => clearTimeout(t) }, [toast])
 
   const value = useMemo(() => {
@@ -39,23 +53,34 @@ export function StoreProvider({ children }) {
     return {
       cart, lines, subtotal, count, wishlist, user, orders, drawer, toast,
       openDrawer: () => setDrawer(true), closeDrawer: () => setDrawer(false),
+      auth, openAuth: (mode = 'login') => setAuth({ mode }), closeAuth: () => setAuth(null),
       addToCart: (id, qty = 1, open = true) => {
+        if (!user) { setAuth({ mode: 'signup', pending: { id, qty, open } }); return }
         setCart((c) => c.some((l) => l.id === id) ? c.map((l) => l.id === id ? { ...l, qty: l.qty + qty } : l) : [...c, { id, qty }])
         setToast('Added to cart 🎀'); if (open) setDrawer(true)
       },
       setQty: (id, qty) => setCart((c) => qty <= 0 ? c.filter((l) => l.id !== id) : c.map((l) => l.id === id ? { ...l, qty } : l)),
       removeFromCart: (id) => setCart((c) => c.filter((l) => l.id !== id)),
       clearCart: () => setCart([]),
-      toggleWish: (id) => setWishlist((w) => { const has = w.includes(id); setToast(has ? 'Removed from wishlist' : 'Saved to wishlist 💗'); return has ? w.filter((x) => x !== id) : [...w, id] }),
-      login: (u) => { setUser(u); setToast(`Welcome, ${u.name} 💗`) },
-      logout: () => setUser(null),
+      toggleWish: (id) => { if (!user) { setAuth({ mode: 'login' }); return } setWishlist((w) => { const has = w.includes(id); setToast(has ? 'Removed from wishlist' : 'Saved to wishlist 💗'); return has ? w.filter((x) => x !== id) : [...w, id] }) },
+      // called after a successful login / sign-up; finishes any "Add to Pouch" that triggered the popup
+      login: ({ token, customer }) => {
+        setCustomerToken(token); setUser(customer)
+        const pending = auth?.pending
+        setAuth(null)
+        if (pending) {
+          setCart((c) => c.some((l) => l.id === pending.id) ? c.map((l) => l.id === pending.id ? { ...l, qty: l.qty + pending.qty } : l) : [...c, { id: pending.id, qty: pending.qty }])
+          setToast('Added to cart 🎀'); if (pending.open) setDrawer(true)
+        } else setToast(`Welcome, ${customer.name} 💗`)
+      },
+      logout: () => { setCustomerToken(null); setUser(null); setOrders([]) },
       placeOrder: async (details) => {
-        const order = await api('/api/orders', { method: 'POST', body: { items: lines.map((l) => ({ id: l.id, qty: l.qty })), customer: details.customer, payment: details.payment, code: details.code } })
+        const order = await api('/api/orders', { method: 'POST', customer: true, body: { items: lines.map((l) => ({ id: l.id, qty: l.qty })), customer: details.customer, payment: details.payment, code: details.code } })
         const saved = { ...order, customer: details.customer }
         setOrders((o) => [saved, ...o]); setCart([]); return saved
       },
     }
-  }, [cart, wishlist, user, orders, drawer, toast])
+  }, [cart, wishlist, user, orders, drawer, toast, auth])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

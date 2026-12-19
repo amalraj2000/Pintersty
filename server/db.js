@@ -33,6 +33,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS products (id INTEGER PRIMARY KEY, handle TEXT UNIQUE NOT NULL, name TEXT NOT NULL, category TEXT, price REAL NOT NULL, mrp REAL, stock INTEGER DEFAULT 0, emoji TEXT, image TEXT, description TEXT, is_new INTEGER DEFAULT 0, popular INTEGER DEFAULT 0, gift INTEGER DEFAULT 0, status TEXT DEFAULT 'active', bg TEXT, rating TEXT DEFAULT '4.5', reviews INTEGER DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, date TEXT NOT NULL, status TEXT DEFAULT 'Processing', payment TEXT, total REAL, discount REAL DEFAULT 0, customer TEXT DEFAULT '{}', items TEXT DEFAULT '[]', tracking TEXT DEFAULT '{}')`,
   `CREATE TABLE IF NOT EXISTS reviews (id INTEGER PRIMARY KEY, product_id INTEGER, name TEXT, rating INTEGER, text TEXT, date TEXT, status TEXT DEFAULT 'pending')`,
+  `CREATE TABLE IF NOT EXISTS customers (id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL, phone TEXT DEFAULT '', password_hash TEXT NOT NULL, status TEXT DEFAULT 'active', created TEXT)`,
   `CREATE TABLE IF NOT EXISTS admins (id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL, phone TEXT DEFAULT '', password_hash TEXT NOT NULL, role TEXT DEFAULT 'sub', perms TEXT DEFAULT '[]', status TEXT DEFAULT 'active', created TEXT)`,
 ]
 export const PERMS = ['orders', 'products', 'categories', 'reviews', 'settings']
@@ -78,3 +79,5 @@ export const mapCategory = (r) => ({ slug: r.slug, name: r.name, emoji: r.emoji,
 export const mapOrder = (r) => ({ id: r.id, date: r.date, status: r.status, payment: r.payment, total: Number(r.total), discount: Number(r.discount || 0), customer: JSON.parse(r.customer || '{}'), items: JSON.parse(r.items || '[]'), tracking: JSON.parse(r.tracking || '{}') })
 export const mapReview = (r) => ({ id: Number(r.id), productId: Number(r.product_id), name: r.name, rating: Number(r.rating), text: r.text, date: r.date, status: r.status })
 export const mapAdmin = (r) => ({ id: Number(r.id), name: r.name, email: r.email, phone: r.phone, role: r.role, perms: JSON.parse(r.perms || '[]'), status: r.status, created: r.created })
+
+export const mapCustomer = (r) => ({ id: Number(r.id), name: r.name, email: r.email, phone: r.phone || '', status: r.status, created: r.created })

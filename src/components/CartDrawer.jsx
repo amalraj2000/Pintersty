@@ -187,8 +187,10 @@ export default function CartDrawer() {
         {lines.length > 0 && (
           <div className="drawer-f">
             <div className="row"><span>Total <small>(Taxes included)</small></span><b className="tabular-nums">{money(subtotal)}</b></div>
-            <Link to="/cart" className="btn ghost block" onClick={closeDrawer}>View full pouch</Link>
-            <Link to="/checkout" className="btn block" onClick={closeDrawer}>Check out →</Link>
+            <div className="drawer-btns">
+              <Link to="/cart" className="btn ghost" onClick={closeDrawer} aria-label="View full pouch"><Icon n="bag" size={18} /> View pouch</Link>
+              <Link to="/checkout" className="btn" onClick={closeDrawer}>Check out →</Link>
+            </div>
           </div>
         )}
       </aside>
