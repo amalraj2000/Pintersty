@@ -99,6 +99,7 @@ export default async function handler(req, res) {
       return sendCached(res, { categories: cats.rows.map(mapCategory).map(slimCategory), products: prods.rows.map(mapProduct).map(slimProduct), reviews: revs.rows.map(mapReview), settings }, 'public, max-age=0, s-maxage=30, stale-while-revalidate=300', (b) => { globalThis.__ptMem.cat = { t: Date.now(), body: b } })
     }
     if (m === 'GET' && seg[0] === 'media' && seg.length >= 3) {
+      if (_mem.media.has(seg.slice(1).join('/'))) return sendDataUri(res, '', seg.slice(1).join('/'))
       if (seg[1] === 'c') { const r = await c.execute({ sql: 'SELECT image FROM categories WHERE slug=?', args: [seg[2]] }); return sendDataUri(res, r.rows[0]?.image, 'c/' + seg[2]) }
       if (seg[1] === 'p' && seg.length === 4) {
         const r = await c.execute({ sql: 'SELECT image, images FROM products WHERE id=?', args: [Number(seg[2])] })
