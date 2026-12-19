@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Icon } from './Icons.jsx'
 import { api } from '../api.js'
 import { useStore } from '../context/Store.jsx'
@@ -20,11 +21,22 @@ export default function AuthForm({ initialMode = 'login', heading = true }) {
     if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) { setMode(m); setError(''); return }
     busyFlip.current = true
     el.style.willChange = 'transform, opacity'
+    el.style.animation = 'none' // the popup's opening animation must not replay when the flip classes change
     el.classList.add('flip-out')
+    const h0 = el.offsetHeight
     setTimeout(() => {
-      setMode(m); setError('')
+      flushSync(() => { setMode(m); setError('') })
+      // glide to the new height instead of snapping (sign up has one more field)
+      el.style.height = 'auto'
+      const h1 = el.offsetHeight
+      if (h1 !== h0) {
+        el.style.height = h0 + 'px'; el.style.overflow = 'hidden'
+        void el.offsetHeight
+        el.style.transition = 'height .3s cubic-bezier(.2,.9,.3,1)'
+        el.style.height = h1 + 'px'
+      }
       el.classList.remove('flip-out'); el.classList.add('flip-in')
-      setTimeout(() => { el.classList.remove('flip-in'); el.style.willChange = ''; busyFlip.current = false }, 300)
+      setTimeout(() => { el.classList.remove('flip-in'); el.style.willChange = ''; el.style.height = ''; el.style.overflow = ''; el.style.transition = ''; busyFlip.current = false }, 320)
     }, 110)
   }
 

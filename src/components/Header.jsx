@@ -7,6 +7,13 @@ import { categories, products, money, FREE_SHIP, settings } from '../data/produc
 import { categoryImg, productImg } from '../data/images.js'
 
 const hay = (p) => `${p.name} ${p.category || p.cat || ''} ${p.sub || ''} ${(p.tags || []).join(' ')}`.toLowerCase()
+function suggest(q) {
+  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const hits = words.length ? products.filter((p) => words.every((w) => hay(p).includes(w))).slice(0, 6) : []
+  const catHits = words.length ? categories.filter((c) => words.every((w) => `${c.name} ${(c.subs || []).join(' ')}`.toLowerCase().includes(w))).slice(0, 3) : []
+  const trending = [...products].filter((p) => !p.soldOut).sort((a, b) => (b.popular ? 1 : 0) - (a.popular ? 1 : 0) || (b.reviews || 0) - (a.reviews || 0)).slice(0, 5)
+  return { words, hits, catHits, trending }
+}
 export function SearchBox({ onDone, autoFocus }) {
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(false)
@@ -74,7 +81,7 @@ function SearchOverlay({ onClose }) {
     return () => { document.body.style.overflow = prev; document.removeEventListener('keydown', esc) }
   }, [onClose])
   const term = q.trim()
-  const hits = term.length > 1 ? products.filter((p) => p.name.toLowerCase().includes(term.toLowerCase())).slice(0, 6) : []
+  const { words, hits, catHits, trending } = suggest(q)
   const go = (e) => { e.preventDefault(); if (term) { nav(`/search?q=${encodeURIComponent(term)}`); onClose() } }
   return (
     <div className="msearch" onClick={onClose}>
@@ -87,19 +94,29 @@ function SearchOverlay({ onClose }) {
           <button className="msx-go" aria-label="Search"><Icon n="chevR" size={18} sw={2.4} /></button>
         </form>
         <div className="msx-body">
-          {term.length > 1 ? (
-            hits.length ? (
-              <>
-                <div className="msx-h">Products</div>
-                {hits.map((p) => <Link key={p.id} className="msx-hit" to={`/products/${p.handle}`} onClick={onClose}><img loading="lazy" decoding="async" src={p.image || productImg(p)} alt="" /><span>{p.name}</span><b>{money(p.price)}</b></Link>)}
-                <Link className="msx-all" to={`/search?q=${encodeURIComponent(term)}`} onClick={onClose}>See all results for “{term}” <Icon n="chevR" size={14} sw={2.4} /></Link>
-              </>
-            ) : <p className="msx-none">No matches for “{term}”. Try another word.</p>
+          {words.length ? (
+            <>
+              {catHits.length > 0 && <div className="msx-chips">{catHits.map((c) => <Link key={c.slug} to={`/collections/${c.slug}`} onClick={onClose}><img loading="lazy" decoding="async" src={c.image || categoryImg(c.slug)} alt="" />{c.name}</Link>)}</div>}
+              {hits.length > 0 ? (
+                <>
+                  <div className="msx-h">Products</div>
+                  {hits.map((p) => <Link key={p.id} className="msx-hit" to={`/products/${p.handle}`} onClick={onClose}><img loading="lazy" decoding="async" src={p.image || productImg(p)} alt="" /><span>{p.name}</span><b>{money(p.price)}</b></Link>)}
+                  <Link className="msx-all" to={`/search?q=${encodeURIComponent(term)}`} onClick={onClose}>See all results for “{term}” <Icon n="chevR" size={14} sw={2.4} /></Link>
+                </>
+              ) : !catHits.length && (
+                <>
+                  <p className="msx-none">No matches for “{term}”. Try another word, or see what's trending:</p>
+                  {trending.slice(0, 3).map((p) => <Link key={p.id} className="msx-hit" to={`/products/${p.handle}`} onClick={onClose}><img loading="lazy" decoding="async" src={p.image || productImg(p)} alt="" /><span>{p.name}</span><b>{money(p.price)}</b></Link>)}
+                </>
+              )}
+            </>
           ) : (
             <>
+              <div className="msx-h">Trending now</div>
+              {trending.map((p) => <Link key={p.id} className="msx-hit" to={`/products/${p.handle}`} onClick={onClose}><img loading="lazy" decoding="async" src={p.image || productImg(p)} alt="" /><span>{p.name}</span><b>{money(p.price)}</b></Link>)}
               <div className="msx-h">Popular categories</div>
               <div className="msx-chips">
-                {categories.map((c) => <Link key={c.slug} to={`/collections/${c.slug}`} onClick={onClose}><img loading="lazy" decoding="async" src={categoryImg(c.slug)} alt="" />{c.name}</Link>)}
+                {categories.map((c) => <Link key={c.slug} to={`/collections/${c.slug}`} onClick={onClose}><img loading="lazy" decoding="async" src={c.image || categoryImg(c.slug)} alt="" />{c.name}</Link>)}
               </div>
             </>
           )}

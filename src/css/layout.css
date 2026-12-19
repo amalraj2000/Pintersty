@@ -211,3 +211,10 @@
 .sg-chips{display:flex;gap:8px;flex-wrap:wrap;padding:8px 6px 4px;border-top:1px dashed var(--line);margin-top:6px}
 .suggest .sg-chips a{padding:6px 14px;border-radius:99px;background:var(--rose);color:var(--pink);font-size:.82rem;font-weight:600}
 .sg-none{padding:14px 10px;color:var(--muted);font-size:.9rem}.sg-none a{margin-top:4px}
+
+/* mobile search popup details */
+.msx-chips a{display:inline-flex;align-items:center;gap:8px;padding:5px 14px 5px 5px}
+.msx-chips a img{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none}
+.msx-hit span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msx-hit b{color:var(--pink);font-family:var(--font-head);font-weight:600;flex:none}
+.msx-body{display:grid;gap:2px}
