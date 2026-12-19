@@ -37,7 +37,7 @@ function Root() {
       const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null')
       if (c?.products?.length) { apply(c); hadCache = true }
     } catch { /* ignore bad cache */ }
-    api('/api/catalog', { timeout: 8000 })
+    (window.__cat || Promise.resolve(null)).then((d) => d || api('/api/catalog', { timeout: 8000 }))
       .then((d) => {
         if (!active) return
         try { localStorage.setItem(CACHE_KEY, JSON.stringify(d)) } catch { /* quota */ }

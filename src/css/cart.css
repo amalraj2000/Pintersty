@@ -5,6 +5,8 @@
 .overlay.show{opacity:1;visibility:visible;pointer-events:auto}
 
 /* ---------- cart page ---------- */
+.container.section{padding-left:var(--pad);padding-right:var(--pad)}
+@media(max-width:640px){.container.section{padding-left:14px;padding-right:14px}}
 .container.section>.page-h{margin-bottom:22px}
 .center .page-h{margin-bottom:18px}
 .two:has(>.summary){grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:24px;align-items:start}
@@ -107,8 +109,6 @@ fieldset .stack{gap:16px}
 @media(max-width:900px){
   .two:has(>.summary){grid-template-columns:1fr;gap:18px}
   .summary{position:static}
-  /* checkout: summary first */
-  form.two>.summary{order:-1}
 }
 @media(max-width:640px){
   .two>div:first-child:has(>.line){padding:4px 14px}

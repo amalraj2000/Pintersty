@@ -25,6 +25,7 @@
         <div class="boot-ring"></div>
       </div>
     </div>
+    <script>if(!location.pathname.startsWith("/admin"))window.__cat=fetch("/api/catalog").then(function(r){return r.ok?r.json():Promise.reject()}).catch(function(){return null})</script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

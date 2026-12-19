@@ -26,6 +26,13 @@ const About = Static('About'), Contact = Static('Contact'), FAQ = Static('FAQ'),
 
 const skeletonFor = (path) => (path === '/' ? 'home' : path.startsWith('/collections') || path.startsWith('/search') ? 'collection' : path.startsWith('/products') ? 'product' : 'generic')
 
+// warm the other page chunks once the browser is idle so navigation feels instant
+const prefetchPages = () => {
+  const go = () => [() => import('./pages/Collection.jsx'), () => import('./pages/Product.jsx'), () => import('./pages/Cart.jsx'), () => import('./pages/Account.jsx'), () => import('./pages/Static.jsx'), () => import('./pages/Checkout.jsx')].forEach((f) => f().catch(() => {}))
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 2500)
+}
+if (typeof window !== 'undefined' && !location.pathname.startsWith('/admin')) window.addEventListener('load', prefetchPages, { once: true })
+
 const AdminApp = lazy(() => import('./admin/AdminApp.jsx'))
 
 function RouteProgress({ pathname }) {
