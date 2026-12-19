@@ -5,19 +5,26 @@ import WhatsApp from './components/WhatsApp.jsx'
 import Footer from './components/Footer.jsx'
 import CartDrawer from './components/CartDrawer.jsx'
 import AuthModal from './components/AuthModal.jsx'
-import { PageLoader } from './components/Skeleton.jsx'
+import { PageLoader, PageSkeleton } from './components/Skeleton.jsx'
 import { useStore } from './context/Store.jsx'
 import { settings } from './data/products.js'
 import { Icon } from './components/Icons.jsx'
 
 import Home from './pages/Home.jsx'
-import Collection from './pages/Collection.jsx'
-import Product from './pages/Product.jsx'
-import Search from './pages/Search.jsx'
-import Cart from './pages/Cart.jsx'
-import Checkout from './pages/Checkout.jsx'
-import { Login, Account, Wishlist, TrackOrder } from './pages/Account.jsx'
-import { About, Contact, FAQ, Policy, Blog, BlogPost, NotFound } from './pages/Static.jsx'
+// everything except the home page is split into its own chunk and loaded on demand
+const Collection = lazy(() => import('./pages/Collection.jsx'))
+const Product = lazy(() => import('./pages/Product.jsx'))
+const Search = lazy(() => import('./pages/Search.jsx'))
+const Cart = lazy(() => import('./pages/Cart.jsx'))
+const Checkout = lazy(() => import('./pages/Checkout.jsx'))
+const Account = lazy(() => import('./pages/Account.jsx').then((m) => ({ default: m.Account })))
+const Login = lazy(() => import('./pages/Account.jsx').then((m) => ({ default: m.Login })))
+const Wishlist = lazy(() => import('./pages/Account.jsx').then((m) => ({ default: m.Wishlist })))
+const TrackOrder = lazy(() => import('./pages/Account.jsx').then((m) => ({ default: m.TrackOrder })))
+const Static = (name) => lazy(() => import('./pages/Static.jsx').then((m) => ({ default: m[name] })))
+const About = Static('About'), Contact = Static('Contact'), FAQ = Static('FAQ'), Policy = Static('Policy'), Blog = Static('Blog'), BlogPost = Static('BlogPost'), NotFound = Static('NotFound')
+
+const skeletonFor = (path) => (path === '/' ? 'home' : path.startsWith('/collections') || path.startsWith('/search') ? 'collection' : path.startsWith('/products') ? 'product' : 'generic')
 
 const AdminApp = lazy(() => import('./admin/AdminApp.jsx'))
 
@@ -39,7 +46,7 @@ function RouteProgress({ pathname }) {
   return <div className="route-bar" aria-hidden="true" />
 }
 
-export default function App() {
+export default function App({ ready = true }) {
   const { pathname } = useLocation()
   const { toast } = useStore()
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
@@ -73,7 +80,9 @@ export default function App() {
     <>
       <RouteProgress pathname={pathname} />
       {!bare && <Header />}
-      <main>
+      <main key={pathname} className="page-in">
+        <Suspense fallback={<PageSkeleton variant={skeletonFor(pathname)} />}>
+        {!ready ? <PageSkeleton variant={skeletonFor(pathname)} /> : (
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/collections/:slug" element={<Collection />} />
@@ -93,6 +102,8 @@ export default function App() {
           <Route path="/policies/:kind" element={<Policy />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        )}
+        </Suspense>
       </main>
       {!bare && <Footer />}
       <CartDrawer />

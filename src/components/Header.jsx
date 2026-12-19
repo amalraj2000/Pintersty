@@ -119,7 +119,20 @@ export default function Header() {
   useEffect(() => { const f = () => setScrolled(window.scrollY > 30); f(); window.addEventListener('scroll', f, { passive: true }); return () => window.removeEventListener('scroll', f) }, [])
   useEffect(() => { document.body.style.overflow = menu ? 'hidden' : '' }, [menu])
   const go = (e) => { e.preventDefault(); if (q.trim()) { nav(`/search?q=${encodeURIComponent(q)}`); setQ('') } }
-  const acct = user ? '/account' : '/login'
+  const navRef = useRef(null)
+  // iOS-style segmented control: one glass pill slides to the hovered / active item
+  const placeInd = (el) => {
+    const nav = navRef.current
+    if (!nav) return
+    const target = el || nav.querySelector('a.active')
+    if (!target) { nav.style.setProperty('--io', '0'); return }
+    nav.style.setProperty('--ix', target.offsetLeft + 'px')
+    nav.style.setProperty('--iw', target.offsetWidth + 'px')
+    nav.style.setProperty('--io', '1')
+  }
+  const onNavOver = (e) => { const a = e.target.closest?.('.menu2 > a, .menu2 .has-mega > a'); if (a) placeInd(a) }
+  useEffect(() => { const t = setTimeout(() => placeInd(), 30); return () => clearTimeout(t) }, [pathname, user])
+  useEffect(() => { const f = () => placeInd(); window.addEventListener('resize', f); document.fonts?.ready?.then(f); return () => window.removeEventListener('resize', f) }, [])
   const MegaCats = ({ cls }) => (
     <div className={cls}>
       <div className="mega2-grid">
@@ -164,14 +177,15 @@ export default function Header() {
                 <button className={`ic-l ${count ? 'bump' : ''}`} key={count} onClick={openDrawer} aria-label="Cart"><Icon n="bag" size={24} /><em>Cart</em>{count > 0 && <i>{count}</i>}</button>
               </>
             ) : (
-              <button className="login-pill" onClick={() => openAuth('login')}><Icon n="user" size={18} sw={2} /><span className="lp-t">Log in <span className="hide-xs">/ Sign up</span></span></button>
+              <button className="login-pill" onClick={() => openAuth('login')}><span className="lp-ic"><Icon n="user" size={16} sw={2.2} /></span><span className="lp-t">Log in <span className="hide-xs">/ Sign up</span></span></button>
             )}
             <button className="burger m-only" onClick={() => setMenu(true)} aria-label="Open menu"><Icon n="sort" size={24} sw={2} /></button>
           </div>
         </div>
         <div className="nav2 d-only">
           <div className="nav2-in">
-            <nav className="menu2">
+            <nav className="menu2" ref={navRef} onMouseOver={onNavOver} onMouseLeave={() => placeInd()} onFocus={onNavOver} onBlur={() => placeInd()}>
+              <span className="menu-ind" aria-hidden="true" />
               <NavLink to="/" end><Icon n="home" size={17} />Home</NavLink>
               <NavLink to="/collections/all"><Icon n="grid" size={17} />Shop</NavLink>
               <div className="has-mega"><NavLink to="/collections/all"><Icon n="tag" size={17} />Categories <Icon n="chevD" size={13} sw={2.4} /></NavLink><MegaCats cls="mega mega2" /></div>

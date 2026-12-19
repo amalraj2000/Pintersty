@@ -12,6 +12,7 @@ document.documentElement.dataset.theme = 'berry'
 
 function Root() {
   const [catalogVersion, setCatalogVersion] = useState(0)
+  const [ready, setReady] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -22,9 +23,11 @@ function Root() {
         setSettings(d.settings)
         setApproved(d.reviews)
         setCatalogVersion((v) => v + 1)
+        setReady(true)
       })
       .catch((e) => {
         console.warn('Using built-in sample catalog:', e.message)
+        if (active) setReady(true)
       })
     return () => {
       active = false
@@ -34,7 +37,7 @@ function Root() {
   return (
     <BrowserRouter>
       <StoreProvider>
-        <App catalogVersion={catalogVersion} />
+        <App catalogVersion={catalogVersion} ready={ready} />
       </StoreProvider>
     </BrowserRouter>
   )

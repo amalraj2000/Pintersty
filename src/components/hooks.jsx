@@ -16,7 +16,7 @@ export function useInView(opts = { threshold: 0.01, rootMargin: '160px 0px' }) {
 
 export function Reveal({ children, as: Tag = 'div', dir = 'up', delay = 0, className = '', ...rest }) {
   const [ref, seen] = useInView()
-  return <Tag ref={ref} className={`reveal from-${dir} ${seen ? 'in' : ''} ${className}`} style={{ transitionDelay: delay + 'ms' }} {...rest}>{children}</Tag>
+  return <Tag ref={ref} className={`reveal from-${dir} ${seen ? 'in' : ''} ${className}`} style={delay ? { transitionDelay: delay + 'ms' } : undefined} {...rest}>{children}</Tag>
 }
 
 export function Counter({ to, suffix = '+' }) {

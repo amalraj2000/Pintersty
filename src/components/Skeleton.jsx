@@ -42,6 +42,7 @@ export function LazyImage({
         alt={alt}
         className={`${className} lazy-img ${loaded ? 'loaded' : ''}`.trim()}
         loading={eager ? 'eager' : 'lazy'}
+        fetchpriority={eager ? 'high' : 'auto'}
         decoding="async"
         referrerPolicy="no-referrer"
         onLoad={() => setLoaded(true)}

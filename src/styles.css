@@ -1071,7 +1071,7 @@ h1,h2,h3,.logo,.head h2,.pc-name,.page-h,.fc-name{font-family:Fredoka,system-ui,
 
 .skel{
   position:relative;overflow:hidden;border-radius:16px;
-  background:linear-gradient(105deg,rgba(255,226,237,.62) 25%,rgba(255,255,255,.94) 50%,rgba(255,226,237,.62) 75%);
+  background:linear-gradient(105deg,rgba(255,208,225,.8) 25%,rgba(255,246,250,.95) 50%,rgba(255,208,225,.8) 75%);
   background-size:220% 100%;
   animation:skelShimmer 1.35s ease-in-out infinite;
 }
@@ -2000,3 +2000,102 @@ main>.container.section,main>article.container.section{padding-top:36px;padding-
   .dash-me,.dash-out{display:none}
   .dash-nav{margin:0;padding:0}
 }
+
+/* ═════════ Motion & loading polish (transform/opacity only, honours reduced-motion) ═════════ */
+/* page transition */
+.page-in{animation:pageIn .38s var(--ease) both}
+@keyframes pageIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+/* staggered reveal for product grids (delay cycles per row, so it never gets long) */
+.pgrid>.reveal,.grid>.reveal,.fgrid2>.reveal,.dash-grid>.reveal{transition-duration:.45s}
+.pgrid>.reveal:nth-child(6n+2),.grid>.reveal:nth-child(6n+2),.fgrid2>.reveal:nth-child(6n+2),.dash-grid>.reveal:nth-child(6n+2){transition-delay:60ms}
+.pgrid>.reveal:nth-child(6n+3),.grid>.reveal:nth-child(6n+3),.fgrid2>.reveal:nth-child(6n+3),.dash-grid>.reveal:nth-child(6n+3){transition-delay:120ms}
+.pgrid>.reveal:nth-child(6n+4),.grid>.reveal:nth-child(6n+4),.fgrid2>.reveal:nth-child(6n+4),.dash-grid>.reveal:nth-child(6n+4){transition-delay:180ms}
+.pgrid>.reveal:nth-child(6n+5),.grid>.reveal:nth-child(6n+5),.fgrid2>.reveal:nth-child(6n+5),.dash-grid>.reveal:nth-child(6n+5){transition-delay:240ms}
+.pgrid>.reveal:nth-child(6n),.grid>.reveal:nth-child(6n),.fgrid2>.reveal:nth-child(6n),.dash-grid>.reveal:nth-child(6n){transition-delay:300ms}
+
+/* hero copy slides in whenever a slide becomes active */
+.hero-banner-slide.on .hero-glass-panel{animation:heroPanel .6s var(--ease) both}
+.hero-banner-slide.on .hero-glass-panel>*{animation:heroLine .55s var(--ease) both}
+.hero-banner-slide.on .hero-glass-panel>*:nth-child(1){animation-delay:.12s}
+.hero-banner-slide.on .hero-glass-panel>*:nth-child(2){animation-delay:.2s}
+.hero-banner-slide.on .hero-glass-panel>*:nth-child(3){animation-delay:.28s}
+.hero-banner-slide.on .hero-glass-panel>*:nth-child(4){animation-delay:.36s}
+@keyframes heroPanel{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+@keyframes heroLine{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* button shine on hover */
+.btn,.shopnow,.fc-add,.pc-add{position:relative;overflow:hidden;isolation:isolate}
+.btn::after,.shopnow::after,.fc-add::after,.pc-add::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.38) 50%,transparent 70%);transform:translateX(-120%);pointer-events:none}
+.btn:not(.ghost):hover::after,.shopnow:hover::after,.fc-add:hover::after,.pc-add:hover::after{transform:translateX(120%);transition:transform .7s var(--ease)}
+
+/* tactile feedback */
+.fc-add:active,.pc-add:active,.shopnow:active,.pdp-wish:active,.login-pill:active{transform:scale(.96)}
+.pc-heart.on svg,.pdp-wish.on svg{animation:heartPop .5s var(--ease)}
+@keyframes heartPop{0%{transform:scale(.6)}45%{transform:scale(1.35)}100%{transform:scale(1)}}
+.fc-add.added svg,.pc-add.added svg{animation:tickPop .4s var(--ease)}
+@keyframes tickPop{from{transform:scale(0) rotate(-40deg)}to{transform:none}}
+.toast{animation:toast .35s var(--ease)}
+
+/* cards & images */
+.fcard .art-photo img,.pcard .art-photo img{will-change:transform}
+.lazy-img{transform:scale(1.04);transition:opacity .45s var(--ease),transform .7s var(--ease)}
+.lazy-img.loaded{transform:none}
+.hero-banner-bg.lazy-img.loaded,.real-bn-img.lazy-img.loaded{transform:none}
+.hero-banner-slide.on .hero-banner-bg.lazy-img.loaded{transform:scale(1.03)}
+
+/* floating + attention animations */
+.wa{animation:waFloat 3.6s ease-in-out infinite}
+@keyframes waFloat{50%{transform:translateY(-5px)}}
+
+/* cheaper rendering for content far below the fold */
+footer{content-visibility:auto;contain-intrinsic-size:auto 520px}
+.skel-page .skel-card{animation:fadeUp .45s var(--ease) both}
+.skel-page .skel-card:nth-child(2){animation-delay:.05s}.skel-page .skel-card:nth-child(3){animation-delay:.1s}.skel-page .skel-card:nth-child(4){animation-delay:.15s}.skel-page .skel-card:nth-child(5){animation-delay:.2s}
+
+@media(prefers-reduced-motion:reduce){.page-in,.hero-banner-slide.on .hero-glass-panel,.hero-banner-slide.on .hero-glass-panel>*{animation:none}.lazy-img{transform:none}}
+
+/* ═════════ iOS-style glass segmented nav + Log in button ═════════ */
+.nav2{background:transparent;border-top:0}
+.nav2-in{padding:10px var(--pad) 12px}
+.menu2{
+  position:relative;flex-wrap:nowrap;gap:2px;padding:5px;border-radius:999px;
+  background:rgba(255,255,255,.5);
+  -webkit-backdrop-filter:blur(22px) saturate(190%);backdrop-filter:blur(22px) saturate(190%);
+  border:1px solid rgba(255,255,255,.85);
+  box-shadow:0 8px 26px rgba(238,39,97,.10),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(238,39,97,.06);
+  --ix:0px;--iw:0px;--io:0;
+}
+.menu-ind{
+  position:absolute;top:5px;bottom:5px;left:0;width:var(--iw);transform:translateX(var(--ix));opacity:var(--io);
+  border-radius:999px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(255,244,249,.9));
+  border:1px solid rgba(255,255,255,.95);
+  box-shadow:0 6px 16px rgba(238,39,97,.18),0 1px 3px rgba(77,0,34,.08),inset 0 1px 0 #fff;
+  transition:transform .42s cubic-bezier(.34,1.45,.5,1),width .42s cubic-bezier(.34,1.45,.5,1),opacity .2s;
+}
+.menu2>a,.menu2 .has-mega>a{position:relative;z-index:1;background:none!important;box-shadow:none!important;transition:color .25s var(--ease)}
+.menu2>a::after,.menu2 .has-mega>a::after{display:none}
+.menu2>a:hover,.menu2 .has-mega>a:hover,.menu2>a.active{color:var(--pink);background:none}
+.menu2>a:active,.menu2 .has-mega>a:active{transform:scale(.96)}
+@media(max-width:1199px){.menu2>a,.menu2 .has-mega>a{padding:0 14px}}
+@media(prefers-reduced-motion:reduce){.menu-ind{transition:none}}
+
+/* Log in / Sign up */
+.hdr .icons .login-pill,.login-pill{
+  position:relative;overflow:hidden;isolation:isolate;display:inline-flex;align-items:center;gap:10px;
+  height:46px;padding:0 20px 0 6px;border:0;border-radius:999px;color:#fff;font-weight:600;font-size:15px;white-space:nowrap;width:auto;
+  background:linear-gradient(135deg,#ff5c97 0%,#ee2761 55%,#d11a50 100%);
+  box-shadow:0 10px 24px rgba(238,39,97,.36),inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(120,0,40,.18);
+  transition:transform .25s var(--ease),box-shadow .25s var(--ease);
+}
+.hdr .icons .login-pill:hover,.login-pill:hover{color:#fff;background:linear-gradient(135deg,#ff5c97 0%,#ee2761 55%,#d11a50 100%);transform:translateY(-2px);box-shadow:0 16px 32px rgba(238,39,97,.45),inset 0 1px 0 rgba(255,255,255,.5),inset 0 -2px 0 rgba(120,0,40,.18)}
+.login-pill::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.45) 50%,transparent 65%);transform:translateX(-130%);animation:pillShine 4.5s ease-in-out 1.5s infinite}
+@keyframes pillShine{0%,60%{transform:translateX(-130%)}100%{transform:translateX(130%)}}
+.lp-ic{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:50%;background:#fff;color:var(--pink);box-shadow:0 2px 8px rgba(77,0,34,.2);transition:transform .35s var(--ease)}
+.login-pill:hover .lp-ic{transform:rotate(-8deg) scale(1.08)}
+.login-pill .lp-t{display:inline-flex;gap:.35em;letter-spacing:.1px}
+.login-pill .lp-t .hide-xs{font-weight:500;opacity:.88}
+.login-pill:active{transform:scale(.96)}
+@media(max-width:991px){.hdr .icons .login-pill{height:42px;padding:0 14px 0 5px;font-size:14px;gap:8px}.lp-ic{width:32px;height:32px}}
+@media(max-width:420px){.hdr .icons .login-pill{padding:0 12px 0 4px}.hdr .icons .login-pill .hide-xs{display:none}}
