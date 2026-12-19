@@ -108,10 +108,10 @@
 
 /* footer */
 .ft{margin-top:70px;background:var(--pink);color:#fff;padding:70px 0 26px;position:relative}
-.ft::before{content:"";position:absolute;left:0;right:0;top:-1px;height:30px;background:radial-gradient(circle at 25px 0,var(--blush) 24px,transparent 25px) 0 0/50px 30px repeat-x;transform:translateY(0)}
+.ft::before{content:"";position:absolute;left:0;right:0;top:-1px;height:26px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='26' viewBox='0 0 44 26'%3E%3Cpath d='M0 0H44L22 26Z' fill='%23fff2f7'/%3E%3C/svg%3E") 0 0/44px 26px repeat-x}
 .ft a{color:#fff;opacity:.92}.ft a:hover{opacity:1;text-decoration:underline}
 .ft-news{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;background:rgba(255,255,255,.14);border-radius:var(--r-lg);padding:26px 30px;margin-bottom:44px}
-.ft-news h3{font:600 1.45rem var(--font-head);margin-bottom:4px}.ft-news p{opacity:.92;font-size:.94rem}
+.ft-news h3{font:600 1.45rem var(--font-head);color:#fff;margin-bottom:4px}.ft-news p{opacity:.92;font-size:.94rem}
 .ft-news form{display:flex;gap:8px;background:#fff;border-radius:var(--pill);padding:5px;position:relative;flex:0 1 440px}
 .ft-news input{border:0!important;background:none!important;box-shadow:none!important;color:var(--ink);padding:10px 16px!important;min-width:0;flex:1;font-size:.95rem}
 .ft-news button{background:var(--pink);color:#fff;border:0;border-radius:var(--pill);padding:10px 26px;font:600 .95rem var(--font);cursor:pointer}
@@ -122,7 +122,7 @@
 .ft-brand .logo-img{height:44px;margin-bottom:14px}.ft-brand p{opacity:.92;font-size:.93rem;max-width:340px;line-height:1.6}
 .ft-social{display:flex;gap:10px;margin-top:18px}.ft-social a{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;transition:transform .2s,background .2s}
 .ft-social a:hover{background:#fff;color:var(--pink);transform:translateY(-3px);text-decoration:none}
-.ft-col h4{font:600 1.05rem var(--font-head);margin-bottom:14px}.ft-col a{display:block;padding:5px 0;font-size:.94rem}
+.ft-col h4{font:600 1.05rem var(--font-head);color:#fff;margin-bottom:14px}.ft-col a{display:block;padding:5px 0;font-size:.94rem}
 .ft-bottom{margin-top:44px;padding-top:20px;border-top:1px solid rgba(255,255,255,.25);text-align:center;font-size:.88rem;opacity:.92}
 
 @media(max-width:1100px){.hn-links a{padding:10px 12px}.hdr-main{gap:16px}}
