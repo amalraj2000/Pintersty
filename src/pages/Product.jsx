@@ -99,7 +99,7 @@ export default function Product() {
           <p className="muted">{product.soldOut ? 'Currently sold out' : `${product.stock} in stock`}</p>
           <div className="pdp-buy">
             <div className="qpill"><button aria-label="Decrease quantity" onClick={() => setQty((n) => Math.max(1, n - 1))}>−</button><span>{qty}</span><button aria-label="Increase quantity" onClick={() => setQty((n) => Math.min(product.stock || 1, n + 1))}>+</button></div>
-            <button className="btn pdp-add" disabled={product.soldOut} onClick={() => addToCart(product.id, qty)}>{product.soldOut ? 'Sold out' : 'Add to Pouch'}</button>
+            <button className="btn pdp-add" disabled={product.soldOut} onClick={() => addToCart(product.id, qty)}>{product.soldOut ? 'Sold out' : 'Add to Cart'}</button>
             <button type="button" className={`pdp-wish ${wishlist.includes(product.id) ? 'on' : ''}`} aria-pressed={wishlist.includes(product.id)} aria-label={wishlist.includes(product.id) ? 'Remove from wishlist' : 'Add to wishlist'} title={wishlist.includes(product.id) ? 'Saved to wishlist' : 'Add to wishlist'} onClick={() => toggleWish(product.id)}><Icon n="heart" size={22} fill={wishlist.includes(product.id) ? 'currentColor' : 'none'} /></button>
           </div>
         </div>

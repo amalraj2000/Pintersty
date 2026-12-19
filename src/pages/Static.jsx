@@ -1,111 +1,225 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { posts, settings } from '../data/products.js'
+import { showcasePhotos } from '../data/images.js'
 import { Icon, Social } from '../components/Icons.jsx'
 
-function StaticPage({ title, children }) {
+const store = () => settings.storeName || 'Pintersty'
+const mailOf = () => settings.email || 'hello@pintersty.com'
+
+function Hero({ kicker, title, lead }) {
   return (
-    <section className="container section">
+    <header className="st-hero">
+      {kicker && <span className="st-kicker">{kicker}</span>}
+      <h1 className="page-h">{title}</h1>
+      {lead && <p className="st-lead">{lead}</p>}
+    </header>
+  )
+}
+
+function StaticPage({ kicker, title, lead, children }) {
+  return (
+    <section className="container section st">
       <div className="narrow">
-        <h1 className="page-h">{title}</h1>
-        <div className="prose">{children}</div>
+        <Hero kicker={kicker} title={title} lead={lead} />
+        <div className="prose card">{children}</div>
       </div>
     </section>
   )
 }
 
 export function About() {
-  return <StaticPage title="A little more about us"><p>Pintersty is a happy place for thoughtful gifts, cute stationery and little things that make everyday life brighter.</p><p>We pick every item with care, so you can find something lovely for yourself or someone you love.</p></StaticPage>
-}
-
-export function Contact() {
-  const [f, setF] = useState({ name: '', email: '', topic: 'Order help', order: '', msg: '' })
-  const [sent, setSent] = useState(false)
-  const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }))
-  const mail = settings.email || 'hello@pintersty.com'
-  const waRaw = String(settings.whatsapp || '').replace(/\D/g, '')
-  const wa = waRaw.length === 10 ? '91' + waRaw : waRaw // assume India when the country code is missing
-  const body = () => `Hi ${settings.storeName || 'Pintersty'} team,\n\n${f.msg}\n\n— ${f.name}${f.email ? ` (${f.email})` : ''}${f.order ? `\nOrder: ${f.order}` : ''}`
-  const submit = (e) => {
-    e.preventDefault()
-    window.location.href = `mailto:${mail}?subject=${encodeURIComponent(`[${f.topic}] ${f.name}`)}&body=${encodeURIComponent(body())}`
-    setSent(true)
-  }
-  const cards = [
-    { ic: <Icon n="mail" size={26} sw={1.8} />, t: 'Email us', d: mail, href: `mailto:${mail}` },
-    wa && { ic: <Icon n="chat" size={26} sw={1.8} />, t: 'WhatsApp', d: `+${wa}`, href: `https://wa.me/${wa}` },
-    settings.instagram && { ic: Social.Instagram, t: 'Instagram', d: '@pinterstey_official', href: settings.instagram },
-    settings.phone && String(settings.phone).replace(/\D/g, '').slice(-10) !== waRaw.slice(-10) && { ic: <Icon n="headphones" size={26} sw={1.8} />, t: 'Call us', d: settings.phone, href: `tel:${settings.phone}` },
-  ].filter(Boolean)
-  const topics = ['Order help', 'Product question', 'Returns', 'Gifting', 'Other']
+  const values = [
+    { ic: 'heart', t: 'Picked with love', d: 'Every item is chosen by hand, so you only see things we would happily gift ourselves.' },
+    { ic: 'gift', t: 'Made for gifting', d: 'Cute stationery, plushies and little treats that are ready to wrap and share.' },
+    { ic: 'shield', t: 'Easy and safe', d: 'Secure checkout, friendly support and simple returns if something is not right.' },
+  ]
+  const tiles = ['pens', 'stickers', 'plushie', 'tumbler']
   return (
-    <section className="ct">
-      <div className="container">
-        <header className="ct-hero">
-          <span className="ct-script">say hello</span>
-          <h1 className="page-h">Drop us a note</h1>
-        </header>
-
-        <form className="ct-card2" onSubmit={submit}>
-          <img className="ct-stamp" src="/icon-512.png" alt="" width="84" height="84" />
-          <div className="ct-postmark" aria-hidden="true"><span>Pintersty</span><span>with love</span></div>
-          <div className="ct-to"><small>To</small><b>{settings.storeName || 'Pintersty'}</b><span>{mail}</span></div>
-
-          <div className="ct-topics" role="radiogroup" aria-label="Topic">
-            {topics.map((t) => (
-              <button type="button" key={t} role="radio" aria-checked={f.topic === t} className={f.topic === t ? 'on' : ''} onClick={() => setF((x) => ({ ...x, topic: t }))}>{t}</button>
-            ))}
+    <section className="container section st">
+      <Hero kicker="About us" title="A little more about us" lead={`${store()} is a happy place for thoughtful gifts, cute stationery and little things that make everyday life brighter.`} />
+      <div className="st-values">
+        {values.map((v) => (
+          <div className="st-value card" key={v.t}>
+            <span className="st-ic"><Icon n={v.ic} size={26} sw={1.8} /></span>
+            <h3>{v.t}</h3>
+            <p>{v.d}</p>
           </div>
-
-          <div className="ct-from">
-            <label><span>From</span><input required value={f.name} onChange={set('name')} placeholder="your name" autoComplete="name" /></label>
-            <label><span>Email</span><input required type="email" value={f.email} onChange={set('email')} placeholder="you@example.com" autoComplete="email" /></label>
-            <label><span>Order</span><input value={f.order} onChange={set('order')} placeholder="PT-1234 (if any)" /></label>
-          </div>
-
-          <textarea className="ct-paper" required rows={6} value={f.msg} onChange={set('msg')} placeholder="Dear Pintersty…" aria-label="Message" />
-
-          <div className="ct-foot">
-            <button className="btn ct-send" type="submit">Send note <Icon n="arrow" size={18} sw={2.2} /></button>
-            {sent && <p className="ct-ok"><Icon n="check" size={16} sw={2.6} /> Your email app should open with the note ready. Just press send.</p>}
-          </div>
-        </form>
-
-        <p className="ct-or">or reach us straight away</p>
-        <div className="ct-stickers">
-          {cards.map((c, i) => (
-            <a key={c.t} className="ct-sticker" style={{ '--r': ['-2.5deg', '2deg', '-1.5deg', '2.5deg'][i % 4] }} href={c.href} target={c.href.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer">
-              <span className="ct-ic">{c.ic}</span>
-              <span className="ct-t"><b>{c.t}</b><span className="ct-d">{c.d}</span></span>
-            </a>
-          ))}
-        </div>
+        ))}
+      </div>
+      <div className="st-tiles">
+        {tiles.map((k) => <img key={k} src={showcasePhotos[k]} alt="" loading="lazy" />)}
+      </div>
+      <div className="st-cta card">
+        <h2>Ready to find something lovely?</h2>
+        <Link className="btn" to="/collections/all">Start shopping <Icon n="arrow" size={18} sw={2.2} /></Link>
       </div>
     </section>
   )
 }
 
+export function Contact() {
+  const [f, setF] = useState({ name: '', email: '', msg: '' })
+  const [sent, setSent] = useState(false)
+  const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }))
+  const mail = mailOf()
+  const waRaw = String(settings.whatsapp || '').replace(/\D/g, '')
+  const wa = waRaw.length === 10 ? '91' + waRaw : waRaw // assume India when the country code is missing
+  const body = () => `Hi ${store()} team,\n\n${f.msg}\n\n— ${f.name}${f.email ? ` (${f.email})` : ''}`
+  const submit = (e) => {
+    e.preventDefault()
+    window.location.href = `mailto:${mail}?subject=${encodeURIComponent(`Message from ${f.name}`)}&body=${encodeURIComponent(body())}`
+    setSent(true)
+  }
+  const showPhone = settings.phone && String(settings.phone).replace(/\D/g, '').slice(-10) !== waRaw.slice(-10)
+  const cards = [
+    showPhone && { ic: <Icon n="headphones" size={24} sw={1.8} />, t: 'Phone', d: settings.phone, href: `tel:${settings.phone}` },
+    { ic: <Icon n="mail" size={24} sw={1.8} />, t: 'Email', d: mail, href: `mailto:${mail}` },
+    wa && { ic: <Icon n="chat" size={24} sw={1.8} />, t: 'WhatsApp', d: `+${wa}`, href: `https://wa.me/${wa}` },
+    settings.instagram && { ic: Social.Instagram, t: 'Instagram', d: 'Follow us', href: settings.instagram },
+  ].filter(Boolean)
+  return (
+    <section className="container section st">
+      <Hero kicker="Contact" title="Let’s Talk" lead="Questions about an order or a gift? Send us a message and we will get back to you soon." />
+      <div className="st-cards">
+        {cards.map((c) => (
+          <a key={c.t} className="st-contact card" href={c.href} target={c.href.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer">
+            <span className="st-ic">{c.ic}</span>
+            <span className="st-ct"><b>{c.t}</b><span>{c.d}</span></span>
+          </a>
+        ))}
+      </div>
+      <form className="st-form card" onSubmit={submit}>
+        <h2>Send us a message</h2>
+        <div className="st-row">
+          <label>Name<input required value={f.name} onChange={set('name')} placeholder="Your name" autoComplete="name" /></label>
+          <label>Email<input required type="email" value={f.email} onChange={set('email')} placeholder="you@example.com" autoComplete="email" /></label>
+        </div>
+        <label>Message<textarea required rows={5} value={f.msg} onChange={set('msg')} placeholder="How can we help?" /></label>
+        <button className="btn big" type="submit">Send message <Icon n="arrow" size={18} sw={2.2} /></button>
+        {sent && <p className="st-ok"><Icon n="check" size={16} sw={2.6} /> Your email app should open with the message ready. Just press send.</p>}
+      </form>
+    </section>
+  )
+}
+
+const FAQS = [
+  { g: 'Shopping', items: [
+    ['How do I place an order?', 'Add your favourites to the bag, then head to checkout and enter your delivery details.'],
+    ['Are the products in stock?', 'Anything shown on the site is available. Sold out items are clearly marked.'],
+    ['Do you do gift orders?', 'Yes. Add a gift note at checkout and we will pack your order with extra care.'],
+  ] },
+  { g: 'Payment', items: [
+    ['Which payment methods do you accept?', 'We accept UPI, cards, net banking and cash on delivery where available.'],
+    ['Is my payment secure?', 'Yes. Payments are processed over an encrypted, secure connection.'],
+  ] },
+  { g: 'Orders & Returns', items: [
+    ['How can I track my order?', 'Use the Track Order page with the order number from your confirmation.'],
+    ['What if my item arrives damaged?', 'Message us with a photo within 48 hours of delivery and we will make it right.'],
+    ['How can I contact support?', null],
+  ] },
+]
+
 export function FAQ() {
-  return <StaticPage title="Frequently asked questions"><details className="faq"><summary>How can I track my order?</summary><p>Use the Track Order page with the order number from your confirmation.</p></details><details className="faq"><summary>How can I contact support?</summary><p>Email us at <a href="mailto:hello@pintersty.com">hello@pintersty.com</a> and include your order number if you have one.</p></details></StaticPage>
+  const mail = mailOf()
+  return (
+    <section className="container section st">
+      <div className="narrow">
+        <Hero kicker="Help" title="Frequently asked questions" lead="Quick answers to the things we get asked most." />
+        {FAQS.map((grp) => (
+          <div className="st-group" key={grp.g}>
+            <h2>{grp.g}</h2>
+            {grp.items.map(([q, a]) => (
+              <details className="faq" key={q}>
+                <summary>{q}</summary>
+                {a ? <p>{a}</p> : <p>Email us at <a href={`mailto:${mail}`}>{mail}</a> and include your order number if you have one.</p>}
+              </details>
+            ))}
+          </div>
+        ))}
+      </div>
+    </section>
+  )
 }
 
 export function Policy() {
   const { kind } = useParams()
+  const mail = mailOf()
   const titles = { shipping: 'Shipping policy', returns: 'Returns and refunds', privacy: 'Privacy policy', terms: 'Terms of service' }
-  return <StaticPage title={titles[kind] || 'Store policy'}><p>For questions about this policy or an order, contact us at <a href="mailto:hello@pintersty.com">hello@pintersty.com</a>.</p></StaticPage>
+  const free = Number(settings.freeShip)
+  const copy = {
+    shipping: [
+      ['Delivery', 'We pack and dispatch orders within a few working days. You will get a tracking update once your parcel is on its way.'],
+      ['Shipping charges', free ? `Orders above ₹${free.toLocaleString('en-IN')} ship free. A small fee applies to smaller orders and is shown at checkout.` : 'Shipping charges, if any, are shown at checkout before you pay.'],
+    ],
+    returns: [
+      ['Returns', 'If something is damaged, wrong or not as described, tell us within 48 hours of delivery with a photo.'],
+      ['Refunds', 'Once approved, we will send a replacement or refund to your original payment method.'],
+    ],
+    privacy: [
+      ['What we collect', 'Only the details needed to process and deliver your order, such as your name, address, email and phone number.'],
+      ['How we use it', 'We never sell your data. It is used only to fulfil orders and to reply to you.'],
+    ],
+    terms: [
+      ['Using the store', 'By placing an order you agree to provide accurate details and to pay for the items you buy.'],
+      ['Changes', 'Prices and availability may change. We may update these terms from time to time.'],
+    ],
+  }
+  const secs = copy[kind] || []
+  return (
+    <StaticPage kicker="Policies" title={titles[kind] || 'Store policy'}>
+      {secs.map(([h, p]) => <div key={h}><h2>{h}</h2><p>{p}</p></div>)}
+      <p>For questions about this policy or an order, contact us at <a href={`mailto:${mail}`}>{mail}</a>.</p>
+    </StaticPage>
+  )
 }
 
 export function Blog() {
-  return <section className="container section"><h1 className="page-h">The Pintersty Journal</h1><div className="posts">{posts.map((post) => <Link className="post card" key={post.slug} to={`/blog/${post.slug}`}><div className="post-art">{post.emoji}</div><h2>{post.title}</h2><small className="muted">{post.date}</small></Link>)}</div></section>
+  return (
+    <section className="container section st">
+      <Hero kicker="Blog" title="The Pintersty Journal" lead="Gift ideas, cute desk setups and journaling tips." />
+      <div className="posts">
+        {posts.map((post) => (
+          <Link className="post card" key={post.slug} to={`/blog/${post.slug}`}>
+            <div className="post-art">{post.emoji}</div>
+            <div className="post-b">
+              <small>{post.date}</small>
+              <h2>{post.title}</h2>
+              <span className="link">Read more <Icon n="arrow" size={15} sw={2.2} /></span>
+            </div>
+          </Link>
+        ))}
+      </div>
+    </section>
+  )
 }
 
 export function BlogPost() {
   const { slug } = useParams()
   const post = posts.find((item) => item.slug === slug)
   if (!post) return <NotFound />
-  return <article className="container section"><div className="narrow"><Link className="muted" to="/blog">← The Journal</Link><h1 className="page-h" style={{ marginTop: 18 }}>{post.title}</h1><p className="muted">{post.date}</p><div className="post-art wide">{post.emoji}</div><div className="prose">{post.body.map((paragraph, i) => <p key={i}>{paragraph}</p>)}</div></div></article>
+  return (
+    <article className="container section st">
+      <div className="narrow">
+        <Link className="st-back" to="/blog"><Icon n="chevL" size={16} sw={2.2} /> The Journal</Link>
+        <h1 className="page-h">{post.title}</h1>
+        <p className="muted st-date">{post.date}</p>
+        <div className="post-art wide">{post.emoji}</div>
+        <div className="prose card">{post.body.map((paragraph, i) => <p key={i}>{paragraph}</p>)}</div>
+      </div>
+    </article>
+  )
 }
 
 export function NotFound() {
-  return <section className="container section center"><h1 className="page-h">Oops, we couldn’t find that page</h1><p className="muted">The page may have moved, or the link may be out of date.</p><Link className="btn" to="/">Back to the shop</Link></section>
+  return (
+    <section className="container section center st">
+      <div className="st-404 card">
+        <span className="st-404n">404</span>
+        <h1 className="page-h">Oops, we couldn’t find that page</h1>
+        <p className="muted">The page may have moved, or the link may be out of date.</p>
+        <Link className="btn big" to="/">Back to the shop</Link>
+      </div>
+    </section>
+  )
 }

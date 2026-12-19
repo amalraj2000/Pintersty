@@ -55,9 +55,9 @@ export function Hero() {
                     onError={() => setFailed((f) => ({ ...f, [b.id || i]: true }))}
                   />
                 )}
+                {b.badge && <span className="hero-burst" aria-hidden={!active}><b>{b.badge}</b></span>}
                 <div className="hero-banner-scrim" aria-hidden="true" />
                 <div className="hero-glass-panel">
-                  {b.badge && <span className="hero-kicker">{b.badge}</span>}
                   <h1>{b.title}</h1>
                   {b.subtitle && <p>{b.subtitle}</p>}
                   <Link to={b.ctaLink || '/collections/new-arrivals'} className="shopnow">

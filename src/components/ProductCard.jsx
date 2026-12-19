@@ -47,7 +47,7 @@ function QuickView({ p, onClose }) {
           <h3>{p.name}</h3>
           <div className="pprice"><b>{money(p.price)}</b>{p.mrp > p.price && <s>{money(p.mrp)}</s>}</div>
           <p>{p.description || 'A lovely little find, picked to make your everyday a bit brighter.'}</p>
-          <button type="button" className="btn block" disabled={p.soldOut} onClick={() => { addToCart(p.id); onClose() }}>{p.soldOut ? 'Sold out' : 'Add to Pouch'}</button>
+          <button type="button" className="btn block" disabled={p.soldOut} onClick={() => { addToCart(p.id); onClose() }}>{p.soldOut ? 'Sold out' : 'Add to Cart'}</button>
           <Link to={`/products/${p.handle}`} onClick={onClose} className="link">View full details</Link>
         </div>
       </div>
@@ -74,7 +74,7 @@ export default function ProductCard({ p, delay = 0 }) {
         <Link to={`/products/${p.handle}`} aria-label={p.name}><Art p={p} /></Link>
         <button className={`pc-heart ${liked ? 'on' : ''}`} onClick={() => toggleWish(p.id)} aria-label="Wishlist"><Icon n="heart" size={19} fill={liked ? 'currentColor' : 'none'} /></button>
         <button className="pc-eye" onClick={() => setQv(true)} aria-label="Quick view"><Icon n="eye" size={18} /></button>
-        {p.soldOut && <span className="soldout">Sold out</span>}
+        {p.soldOut ? <span className="soldout">Sold out</span> : p.mrp > p.price && <span className="sale-badge">Sale</span>}
       </div>
       <div className="pc-info">
         <Link to={`/products/${p.handle}`} className="pc-name">{p.name}</Link>
@@ -83,7 +83,7 @@ export default function ProductCard({ p, delay = 0 }) {
       <div className="pc-foot">
         <div className="pprice"><b>{money(p.price)}</b>{p.mrp > p.price && <s>{money(p.mrp)}</s>}</div>
         <button className={`pc-add ${added ? 'added' : ''}`} disabled={p.soldOut} onClick={onAdd}>
-          {p.soldOut ? 'Sold out' : added ? <><Icon n="check" size={16} sw={2.6} /> Added</> : <>Add to Pouch <Icon n="bag" size={17} /></>}
+          {p.soldOut ? 'Sold out' : added ? <><Icon n="check" size={16} sw={2.6} /> Added</> : <>Add to Cart</>}
         </button>
       </div>
       {qv && <QuickView p={p} onClose={() => setQv(false)} />}
@@ -105,20 +105,16 @@ export function FCard({ p, delay = 0 }) {
     <Reveal className="fcard" delay={delay}>
       <div className="fc-img">
         <Link to={`/products/${p.handle}`} aria-label={p.name}><Art p={p} /></Link>
+        {p.soldOut ? <span className="soldout">Sold out</span> : p.mrp > p.price && <span className="sale-badge">Sale</span>}
         <button className={`pc-heart ${liked ? 'on' : ''}`} onClick={() => toggleWish(p.id)} aria-label="Wishlist"><Icon n="heart" size={18} fill={liked ? 'currentColor' : 'none'} /></button>
       </div>
       <div className="fc-info">
         <Link to={`/products/${p.handle}`} className="fc-name">{p.name}</Link>
-        <div className="fc-price"><b>{rs(p.price)}</b>{p.mrp > p.price && <small>MRP <s>{rs(p.mrp)}</s></small>}</div>
-        <div className="fc-foot">
-          <span className="fc-meta">
-            {p.popular && <em className="best"><Icon n="flame" size={13} /> Best Seller</em>}
-            <span className="fc-rate"><Icon n="star" size={13} sw={1.6} style={{ fill: '#ffb400', stroke: '#ffb400' }} /> {p.rating} <small>({p.reviews})</small></span>
-          </span>
-          <button className={`fc-add ${added ? 'added' : ''}`} disabled={p.soldOut} onClick={onAdd}>
-            {p.soldOut ? 'Sold out' : added ? <><Icon n="check" size={15} sw={2.6} /> Added</> : <><Icon n="plus" size={15} sw={2.6} /> Add to Pouch</>}
-          </button>
-        </div>
+        <span className="fc-rate"><Icon n="star" size={14} sw={1.6} style={{ fill: '#ffb400', stroke: '#ffb400' }} /> {p.rating} <small>({p.reviews})</small></span>
+        <div className="fc-price"><b>{rs(p.price)}</b>{p.mrp > p.price && <s>{rs(p.mrp)}</s>}</div>
+        <button className={`fc-add ${added ? 'added' : ''}`} disabled={p.soldOut} onClick={onAdd}>
+          {p.soldOut ? 'Sold out' : added ? <><Icon n="check" size={15} sw={2.6} /> Added</> : 'Add to Cart'}
+        </button>
       </div>
     </Reveal>
   )

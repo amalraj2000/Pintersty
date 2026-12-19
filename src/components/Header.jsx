@@ -121,8 +121,6 @@ function MobileMenu({ open, onClose }) {
   )
 }
 
-const LBL = { home: 'Home', shop: 'Shop', search: 'Search', cats: 'Categories', heart: 'Wishlist', bag: 'Cart', user: 'Log in' }
-
 function AccountMenu() {
   const { user, logout, orders } = useStore()
   const [open, setOpen] = useState(false)
@@ -138,8 +136,8 @@ function AccountMenu() {
   }, [open])
   const items = [['/account', 'Overview', 'home'], ['/account?tab=orders', 'My orders', 'package'], ['/account?tab=wishlist', 'Wishlist', 'heart'], ['/account?tab=profile', 'Profile', 'user']]
   return (
-    <div className="acct-menu d-only" ref={ref}>
-      <button className={`ic-l ${open ? 'open' : ''}`} onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label="Account menu"><Icon n="user" size={24} /><em>Account</em></button>
+    <div className="hd-acct" ref={ref}>
+      <button className={`hd-ic ${open ? 'open' : ''}`} onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label="Account menu"><Icon n="user" size={26} /><span>Account</span></button>
       {open && (
         <div className="acct-pop" role="menu">
           <div className="ap-me"><span className="avatar">{user.name.trim()[0]?.toUpperCase()}</span><div><b>{user.name}</b><small>{user.email}</small></div></div>
@@ -151,96 +149,80 @@ function AccountMenu() {
   )
 }
 
+// category dropdown panel, opened by CSS hover / keyboard focus on its wrapper
+function CatPanel() {
+  return (
+    <div className="cat-panel">
+      <div className="cp-grid">
+        {categories.map((c) => (
+          <Link key={c.slug} to={`/collections/${c.slug}`} className="cp-item">
+            <span className="cp-ic"><img loading="lazy" decoding="async" src={c.image || categoryImg(c.slug)} alt="" /></span>
+            <span className="cp-t"><b>{c.name}</b><small>{c.subs.slice(0, 3).join(' · ')}</small></span>
+          </Link>
+        ))}
+      </div>
+      <div className="cp-foot">
+        <Link to="/collections/new-arrivals">Fresh Drops ✨</Link>
+        <Link to="/collections/popular">Crowd Favourites 💗</Link>
+        <Link to="/collections/all" className="cp-all">View All Products →</Link>
+      </div>
+    </div>
+  )
+}
+
 export default function Header() {
   const { count, wishlist, user, openDrawer, openAuth } = useStore()
   const [menu, setMenu] = useState(false)
   const [search, setSearch] = useState(false)
-  const [scrolled, setScrolled] = useState(false)
   const { pathname } = useLocation()
-  const nav = useNavigate()
-  const [q, setQ] = useState('')
   useEffect(() => { setMenu(false); setSearch(false) }, [pathname])
-  useEffect(() => { const f = () => setScrolled(window.scrollY > 30); f(); window.addEventListener('scroll', f, { passive: true }); return () => window.removeEventListener('scroll', f) }, [])
   useEffect(() => { document.body.style.overflow = menu ? 'hidden' : '' }, [menu])
-  const go = (e) => { e.preventDefault(); if (q.trim()) { nav(`/search?q=${encodeURIComponent(q)}`); setQ('') } }
-  const navRef = useRef(null)
-  // iOS-style segmented control: one glass pill slides to the hovered / active item
-  const placeInd = (el) => {
-    const nav = navRef.current
-    if (!nav) return
-    const target = el || nav.querySelector('a.active')
-    if (!target) { nav.style.setProperty('--io', '0'); return }
-    const ind = nav.querySelector('.menu-ind')
-    if (ind && nav.style.getPropertyValue('--ix') !== target.offsetLeft + 'px') { ind.classList.remove('flow'); void ind.offsetWidth; ind.classList.add('flow') }
-    nav.style.setProperty('--ix', target.offsetLeft + 'px')
-    nav.style.setProperty('--iw', target.offsetWidth + 'px')
-    nav.style.setProperty('--io', '1')
-  }
-  const onNavOver = (e) => { const a = e.target.closest?.('.menu2 > a, .menu2 .has-mega > a'); if (a) placeInd(a) }
-  useEffect(() => { const t = setTimeout(() => placeInd(), 30); return () => clearTimeout(t) }, [pathname, user])
-  useEffect(() => { const f = () => placeInd(); window.addEventListener('resize', f); document.fonts?.ready?.then(f); return () => window.removeEventListener('resize', f) }, [])
-  const MegaCats = ({ cls }) => (
-    <div className={cls}>
-      <div className="mega2-grid">
-        {categories.map((c) => (
-          <Link key={c.slug} to={`/collections/${c.slug}`} className="mega2-item">
-            <span className="mega2-ic" style={{ background: c.color }}><img loading="lazy" decoding="async" src={categoryImg(c.slug)} alt="" /></span>
-            <div className="mega2-t">
-              <b>{c.name}</b>
-              <small>{c.subs.slice(0, 3).join(' · ')}</small>
-            </div>
-            <Icon n="chevR" size={14} sw={2} className="mega2-arr" />
-          </Link>
-        ))}
-      </div>
-      <div className="mega2-foot">
-        <Link to="/collections/new-arrivals">Fresh Drops ✨</Link>
-        <Link to="/collections/popular">Crowd Favourites 💗</Link>
-        <Link to="/collections/all" className="mega2-all">View All Products →</Link>
-      </div>
-    </div>
-  )
+  const wish = user
+    ? <Link className="hd-ic" to="/wishlist" aria-label="Wishlist"><Icon n="heart" size={26} /><span>Wishlist</span>{wishlist.length > 0 && <i>{wishlist.length}</i>}</Link>
+    : <button type="button" className="hd-ic" onClick={() => openAuth('login')} aria-label="Wishlist"><Icon n="heart" size={26} /><span>Wishlist</span></button>
   return (
     <>
-      <div className="topbar2">
-        <div className="tb-in">
-          <span className="tb-promo"><b>{settings.announcementOn ? settings.promoText : `Welcome to ${settings.storeName}`}</b></span>
-          <span className="tb-links">{user && <><Link to="/track-order">Track Order</Link><i>|</i></>}{user ? <Link to="/account">My Account</Link> : <button type="button" className="tb-btn" onClick={() => openAuth('login')}>Log in</button>}<i>|</i><Link to="/faq">Help</Link></span>
+      {true && (
+        <div className="topbar">
+          <div className="container tb-in">
+            <span className="tb-promo"><Icon n="gift" size={18} /><b>{(settings.announcementOn && settings.promoText) || `Free Shipping on orders above ₹${FREE_SHIP}!`}</b></span>
+            <span className="tb-links">
+              <Icon n="headphones" size={17} />
+              {user && <><Link to="/track-order">Track Order</Link><i>|</i></>}
+              {user ? <Link to="/account">My Account</Link> : <button type="button" onClick={() => openAuth('login')}>My Account</button>}
+              <i>|</i><Link to="/faq">Help</Link>
+            </span>
+          </div>
         </div>
-      </div>
-      <header className={`hdr ${scrolled ? 'scrolled' : ''}`}>
-        <div className="hdr-in">
+      )}
+      <header className="hdr">
+        <div className="container hdr-main">
+          <button className="hd-burger m-only" onClick={() => setMenu(true)} aria-label="Open menu"><Icon n="sort" size={26} sw={2} /></button>
           <div className="hdr-logo"><Logo size="md" /></div>
-          <form className="hsearch" onSubmit={go}>
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search cute finds…" aria-label="Search" />
-            <button aria-label="Search"><Icon n="search" size={20} sw={2} /></button>
-          </form>
-          <div className="icons">
-            {user ? (
-              <>
-                <AccountMenu />
-                <Link className="ic-l" to="/wishlist" aria-label="Wishlist"><Icon n="heart" size={24} /><em>Wishlist</em>{wishlist.length > 0 && <i>{wishlist.length}</i>}</Link>
-                <button className={`ic-l ${count ? 'bump' : ''}`} key={count} onClick={openDrawer} aria-label="Cart"><Icon n="bag" size={24} /><em>Cart</em>{count > 0 && <i>{count}</i>}</button>
-              </>
-            ) : (
-              <button type="button" className="ic-l d-only" onClick={() => openAuth('login')} aria-label="Log in or sign up"><Icon n="user" size={24} /><em>Log in</em></button>
-            )}
-            <button className="burger m-only" onClick={() => setMenu(true)} aria-label="Open menu"><Icon n="sort" size={24} sw={2} /></button>
+          <div className="hdr-search d-only"><SearchBox /></div>
+          <div className="hdr-icons">
+            <button className="hd-ic m-only" onClick={() => setSearch(true)} aria-label="Search"><Icon n="search" size={26} /></button>
+            <span className="d-only">{user ? <AccountMenu /> : <button type="button" className="hd-ic" onClick={() => openAuth('login')} aria-label="Log in or sign up"><Icon n="user" size={26} /><span>Account</span></button>}</span>
+            <span className="d-only">{wish}</span>
+            <button className={`hd-ic ${count ? 'bump' : ''}`} key={count} onClick={openDrawer} aria-label="Cart"><Icon n="bag" size={26} /><span>Cart</span>{count > 0 && <i>{count}</i>}</button>
           </div>
         </div>
-        <div className="nav2 d-only">
-          <div className="nav2-in">
-            <nav className="menu2" ref={navRef} onMouseOver={onNavOver} onMouseLeave={() => placeInd()} onFocus={onNavOver} onBlur={() => placeInd()}>
-              <span className="menu-ind" aria-hidden="true" />
-              <NavLink to="/" end><Icon n="home" size={17} />Home</NavLink>
-              <NavLink to="/collections/all"><Icon n="grid" size={17} />Shop</NavLink>
-              <div className="has-mega"><NavLink to="/collections/all"><Icon n="tag" size={17} />Categories <Icon n="chevD" size={13} sw={2.4} /></NavLink><MegaCats cls="mega mega2" /></div>
-              <NavLink to="/collections/gift-picks"><Icon n="heart" size={17} />Gift Picks</NavLink>
-              {user && <NavLink to="/track-order"><Icon n="truck" size={17} />Track Order</NavLink>}
-              <NavLink to="/contact"><Icon n="mail" size={17} />Contact</NavLink>
-            </nav>
+        <nav className="hdr-nav d-only" aria-label="Main">
+          <div className="container hn-in">
+            <div className="hn-drop hn-all">
+              <button type="button" className="hn-allbtn"><Icon n="sort" size={19} sw={2} />All Categories<Icon n="chevD" size={14} sw={2.4} /></button>
+              <CatPanel />
+            </div>
+            <div className="hn-links">
+              <NavLink to="/" end><Icon n="home" size={18} />Home</NavLink>
+              <NavLink to="/collections/all" end><Icon n="grid" size={18} />Shop</NavLink>
+              <div className="hn-drop"><NavLink to="/collections/all" className="hn-cat"><Icon n="tag" size={18} />Categories<Icon n="chevD" size={13} sw={2.4} /></NavLink><CatPanel /></div>
+              <NavLink to="/collections/gift-picks"><Icon n="heart" size={18} />Offers</NavLink>
+              <NavLink to="/contact"><Icon n="mail" size={18} />Contact</NavLink>
+            </div>
+            <Link className="hn-deals" to="/collections/popular"><Icon n="sparkles" size={18} />Special Deals</Link>
           </div>
-        </div>
+        </nav>
       </header>
       {search && <SearchOverlay onClose={() => setSearch(false)} />}
       <MobileMenu open={menu} onClose={() => setMenu(false)} />
@@ -248,40 +230,20 @@ export default function Header() {
   )
 }
 
-const Ic = {
-  home: <path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h4.5v-5h4v5h4.5V10" />,
-  shop: <><path d="M5 8h14l-1 11.2a1.5 1.5 0 0 1-1.5 1.3h-9A1.5 1.5 0 0 1 6 19.2L5 8Z" /><path d="M9 8V7a3 3 0 0 1 6 0v1M9.5 12.5c.6 1 1.4 1.5 2.5 1.5s1.9-.5 2.5-1.5" /></>,
-  cats: <><rect x="4" y="4" width="6.5" height="6.5" rx="1.6" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6" /></>,
-  search: <><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></>,
-  heart: <path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z" />,
-  bag: <><path d="M4.5 9h15l-1.3 10.2a1.5 1.5 0 0 1-1.5 1.3H7.3a1.5 1.5 0 0 1-1.5-1.3L4.5 9Z" /><path d="M8.5 9V7.5a3.5 3.5 0 0 1 7 0V9" /></>,
-  user: <><circle cx="12" cy="8.5" r="3.8" /><path d="M4.5 20c.6-3.6 3.6-5.5 7.5-5.5s6.9 1.9 7.5 5.5" /></>,
-}
-const MIcon = ({ n }) => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{Ic[n]}</svg>
-
 export function MobileBar() {
   const { wishlist, count, openDrawer, user, openAuth } = useStore()
-  const { pathname, search } = useLocation()
-  const [searching, setSearching] = useState(false)
-  useEffect(() => { setSearching(false) }, [pathname, search])
-  const Tab = ({ to, icon, badge, on, onClick }) => {
-    const inner = <><span className="ico"><MIcon n={icon} />{badge > 0 && <i>{badge}</i>}</span><em>{LBL[icon]}</em></>
-    return to ? <Link to={to} className={on ? 'on' : ''}>{inner}</Link> : <button onClick={onClick} className={on ? 'on' : ''}>{inner}</button>
+  const { pathname } = useLocation()
+  const T = ({ to, icon, label, badge, on, onClick }) => {
+    const inner = <><span className="ico"><Icon n={icon} size={24} />{badge > 0 && <i>{badge}</i>}</span><em>{label}</em></>
+    return to ? <Link to={to} className={on ? 'on' : ''}>{inner}</Link> : <button type="button" onClick={onClick} className={on ? 'on' : ''}>{inner}</button>
   }
   return (
-    <>
-    <nav className="mbar" aria-label="Quick navigation" style={{ gridTemplateColumns: 'repeat(' + (user ? 5 : 4) + ', 1fr)' }}>
-      <Tab to="/" icon="home" on={pathname === '/'} />
-      <Tab icon="search" on={searching || pathname === '/search'} onClick={() => setSearching(true)} />
-      <Tab to="/collections/cute-stationery" icon="cats" on={pathname.startsWith('/collections/') && pathname !== '/collections/all'} />
-      {user ? (
-        <>
-          <Tab to="/wishlist" icon="heart" badge={wishlist.length} on={pathname === '/wishlist'} />
-          <Tab icon="bag" badge={count} onClick={openDrawer} />
-        </>
-      ) : <Tab icon="user" onClick={() => openAuth('login')} />}
+    <nav className="mbar" aria-label="Quick navigation">
+      <T to="/" icon="home" label="Home" on={pathname === '/'} />
+      <T to="/collections/all" icon="grid" label="Shop" on={pathname.startsWith('/collections')} />
+      {user ? <T to="/wishlist" icon="heart" label="Wishlist" badge={wishlist.length} on={pathname === '/wishlist'} /> : <T icon="heart" label="Wishlist" onClick={() => openAuth('login')} />}
+      <T icon="bag" label="Cart" badge={count} onClick={openDrawer} />
+      {user ? <T to="/account" icon="user" label="Account" on={pathname.startsWith('/account')} /> : <T icon="user" label="Account" onClick={() => openAuth('login')} />}
     </nav>
-    {searching && <SearchOverlay onClose={() => setSearching(false)} />}
-    </>
   )
 }

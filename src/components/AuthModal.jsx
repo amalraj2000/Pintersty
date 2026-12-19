@@ -3,7 +3,7 @@ import { useStore } from '../context/Store.jsx'
 import { Icon } from './Icons.jsx'
 import AuthForm from './AuthForm.jsx'
 
-// Shown when a visitor taps "Add to Pouch" without being logged in.
+// Shown when a visitor taps "Add to Cart" without being logged in.
 export default function AuthModal() {
   const { auth, closeAuth } = useStore()
   useEffect(() => {
