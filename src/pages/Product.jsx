@@ -25,9 +25,11 @@ export default function Product() {
           <div className="pprice"><b>{money(product.price)}</b>{product.mrp > product.price && <s>{money(product.mrp)}</s>}</div>
           <p>{product.description || 'A lovely little find, picked to make your everyday a bit brighter.'}</p>
           <p className="muted">{product.soldOut ? 'Currently sold out' : `${product.stock} in stock`}</p>
-          <div className="qty"><div className="qpill"><button aria-label="Decrease quantity" onClick={() => setQty((n) => Math.max(1, n - 1))}>−</button><span>{qty}</span><button aria-label="Increase quantity" onClick={() => setQty((n) => Math.min(product.stock || 1, n + 1))}>+</button></div></div>
-          <button className="btn block" disabled={product.soldOut} onClick={() => addToCart(product.id, qty)}>{product.soldOut ? 'Sold out' : 'Add to Pouch'}</button>
-          <button className="btn ghost block" onClick={() => toggleWish(product.id)}><Icon n="heart" size={18} /> {wishlist.includes(product.id) ? 'Saved to wishlist' : 'Add to wishlist'}</button>
+          <div className="pdp-buy">
+            <div className="qpill"><button aria-label="Decrease quantity" onClick={() => setQty((n) => Math.max(1, n - 1))}>−</button><span>{qty}</span><button aria-label="Increase quantity" onClick={() => setQty((n) => Math.min(product.stock || 1, n + 1))}>+</button></div>
+            <button className="btn pdp-add" disabled={product.soldOut} onClick={() => addToCart(product.id, qty)}>{product.soldOut ? 'Sold out' : 'Add to Pouch'}</button>
+            <button type="button" className={`pdp-wish ${wishlist.includes(product.id) ? 'on' : ''}`} aria-pressed={wishlist.includes(product.id)} aria-label={wishlist.includes(product.id) ? 'Remove from wishlist' : 'Add to wishlist'} title={wishlist.includes(product.id) ? 'Saved to wishlist' : 'Add to wishlist'} onClick={() => toggleWish(product.id)}><Icon n="heart" size={22} fill={wishlist.includes(product.id) ? 'currentColor' : 'none'} /></button>
+          </div>
         </div>
       </section>
       <section className="container section"><h2 className="page-h">Reviews</h2>{reviews.length ? reviews.map((r) => <article className="card" key={r.id}><b>{r.name}</b><p>{r.text}</p></article>) : <p className="muted">No reviews yet. Be the first to share what you think.</p>}</section>

@@ -1869,3 +1869,13 @@ h1,h2,h3,.logo,.head h2,.pc-name,.page-h,.fc-name{font-family:Fredoka,system-ui,
 /* content pages: breathing room under the sticky header and above the footer */
 main>.container.section,main>article.container.section{padding-top:36px;padding-bottom:56px}
 @media(max-width:640px){main>.container.section{padding-top:20px;padding-bottom:40px}}
+
+/* product page: quantity, add to pouch and wishlist on one line */
+.pdp-buy{display:flex;align-items:center;gap:10px;margin-top:6px}
+.pdp-buy .qpill{flex:none}
+.pdp-buy .pdp-add{flex:1 1 auto;min-width:0;height:52px;padding:0 18px;white-space:nowrap;font-size:16px}
+.pdp-wish{flex:none;width:52px;height:52px;display:grid;place-items:center;border-radius:50%;border:2px solid var(--pink);background:#fff;color:var(--pink);padding:0;transition:.25s var(--ease)}
+.pdp-wish:hover{background:var(--blush);transform:translateY(-2px);box-shadow:0 8px 18px rgba(238,39,97,.22)}
+.pdp-wish.on{background:var(--pink);color:#fff}
+.pdp-wish:active{transform:scale(.92)}
+@media(max-width:380px){.pdp-buy{gap:8px}.pdp-wish{width:46px;height:46px}.pdp-buy .pdp-add{height:46px;padding:0 12px;font-size:15px}}
