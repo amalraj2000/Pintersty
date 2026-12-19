@@ -269,8 +269,7 @@ export default function Header() {
             <div className="hn-links">
               <NavLink to="/" end><Icon n="home" size={18} />Home</NavLink>
               <NavLink to="/collections/all" end><Icon n="grid" size={18} />Shop</NavLink>
-              <NavLink to="/collections/gift-picks"><Icon n="heart" size={18} />Offers</NavLink>
-              <NavLink to="/contact"><Icon n="mail" size={18} />Contact</NavLink>
+              <NavLink to="/collections/gift-picks"><Icon n="heart" size={18} />Gift Picks</NavLink>
             </div>
             <Link className="hn-deals" to="/collections/popular"><Icon n="sparkles" size={18} />Special Deals</Link>
           </div>

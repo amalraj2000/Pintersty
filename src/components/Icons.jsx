@@ -18,6 +18,7 @@ const P = {
   truck: <><path d="M2.5 6.5h11.5v9H2.5z" /><path d="M14 9.5h4.2l2.8 3v3H14v-6Z" /><circle cx="6.5" cy="17" r="1.8" /><circle cx="17.5" cy="17" r="1.8" /></>,
   filter: <><circle cx="12" cy="12" r="9" /><path d="M7.5 9.5h9M9.5 12.5h5M11 15.5h2" /></>,
   sort: <path d="M4 7h16M4 12h11M4 17h6" />,
+  trash: <><path d="M4 7h16M9 7V4.5h6V7M6.5 7l.8 12.5h9.4L17.5 7" /><path d="M10 11v5.5M14 11v5.5" /></>,
   close: <path d="M6 6l12 12M18 6 6 18" />,
   plus: <path d="M12 6v12M6 12h12" />,
   minus: <path d="M6 12h12" />,

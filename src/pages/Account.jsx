@@ -166,8 +166,8 @@ export function Wishlist() {
     <div className="container section">
       <div className="pg-head"><h1 className="page-h">My Wishlist</h1>{list.length > 0 && <span className="count-pill">{list.length} item{list.length > 1 ? 's' : ''}</span>}</div>
       {list.length
-        ? <div className="grid">{list.map((p) => <ProductCard key={p.id} p={p} />)}</div>
-        : <div className="empty"><Icon n="heart" size={44} /><h3>Your wishlist is empty</h3><p>Tap the heart on anything you love and it will wait for you here.</p><Link to="/collections/all" className="btn">Browse products</Link></div>}
+        ? <div className="pgrid">{list.map((p) => <ProductCard key={p.id} p={p} />)}</div>
+        : <div className="empty wl-empty"><Icon n="heart" size={30} /><h3>Nothing saved yet</h3><p>Tap the heart on anything you love.</p><Link to="/collections/all" className="btn sm">Browse products</Link></div>}
     </div>
   )
 }

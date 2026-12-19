@@ -232,19 +232,26 @@ label.fld>input:focus{border-color:var(--pink)!important;box-shadow:0 0 0 4px rg
 label.fld:has(.eye)>input{padding-right:50px}
 /* stop the browser's blue autofill colour */
 label.fld>input:-webkit-autofill,label.fld>input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 40px #fff inset!important;-webkit-text-fill-color:var(--ink)!important;caret-color:var(--ink)}
-.auth-form .btn.block{min-height:50px;font-size:16px;border-radius:16px;background:var(--pink);box-shadow:0 8px 20px rgba(230,40,124,.28)}
+.auth-form .btn.block{min-height:40px;width:auto;min-width:180px;max-width:100%;display:flex;margin:6px auto 0;padding:0 34px;font-size:14.5px;border-radius:14px;background:var(--pink);box-shadow:0 5px 14px rgba(230,40,124,.24)}
 .auth-form .btn.block:hover{background:var(--pink-d);transform:translateY(-2px)}
 .auth-err{background:#fff0f4;border-radius:12px;padding:10px 14px;font-size:13.5px;color:#c4166a;margin:0}
 @media(max-width:700px){.auth-modal{padding:28px 20px 24px;border-radius:26px 26px 0 0}}
-.am-logo{height:62px;width:auto;margin:2px auto 6px;display:block;animation:logoIn .7s var(--ease) both}
+.am-logo{height:38px;width:auto;margin:0 auto 2px;display:block;animation:logoIn .7s var(--ease) both}
 @keyframes logoIn{from{opacity:0;transform:scale(.7) rotate(-6deg)}}
 .am-intro h2{font-size:23px}
 
 /* flip between log in / sign up */
 .modal:has(.auth-modal){perspective:1400px}
 .auth-modal{animation:modalIn .4s var(--ease) backwards;backface-visibility:hidden}
-.auth-modal.flip-out,.auth-form.flip-out{transform:rotateY(90deg) scale(.96);opacity:.15;transition:transform .11s cubic-bezier(.4,0,1,1),opacity .11s linear}
-.auth-modal.flip-in,.auth-form.flip-in{animation:flipIn .3s cubic-bezier(.2,.9,.3,1) both!important}
+.auth-modal.flip-out,.auth-form.flip-out{transform:rotateY(90deg) scale(.96);opacity:.15;transition:transform .07s cubic-bezier(.4,0,1,1),opacity .07s linear}
+.auth-modal.flip-in,.auth-form.flip-in{animation:flipIn .19s cubic-bezier(.2,.9,.3,1) both!important}
 @keyframes flipIn{from{transform:rotateY(-90deg) scale(.96);opacity:.15}to{transform:rotateY(0) scale(1);opacity:1}}
 .auth-modal,.auth-modal *{backface-visibility:hidden}
 .auth>.auth-form{perspective:1000px}
+
+/* simple wishlist */
+.container>.empty.wl-empty{background:none;border:0;border-radius:0;padding:36px 16px 56px;gap:4px;justify-items:center}
+.wl-empty svg{color:var(--pink-l)}
+.wl-empty h3{font-size:19px;margin:6px 0 0}
+.wl-empty p{margin:0 0 12px;font-size:14.5px;max-width:280px}
+.wl-empty .btn{min-height:38px;padding:0 22px;font-size:14px;box-shadow:none}

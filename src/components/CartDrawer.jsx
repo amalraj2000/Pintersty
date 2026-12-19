@@ -177,7 +177,7 @@ export default function CartDrawer() {
                     <span>{qty}</span>
                     <button onClick={() => setQty(p.id, qty + 1)} aria-label="Increase quantity">+</button>
                   </div>
-                  <button className="link" onClick={() => removeFromCart(p.id)}>Remove</button>
+                  <button className="rm-ic" onClick={() => removeFromCart(p.id)} aria-label="Remove item" title="Remove"><Icon n="trash" size={19} /></button>
                 </div>
               </div>
             </div>
@@ -188,8 +188,8 @@ export default function CartDrawer() {
           <div className="drawer-f">
             <div className="row"><span>Total <small>(Taxes included)</small></span><b className="tabular-nums">{money(subtotal)}</b></div>
             <div className="drawer-btns">
-              <Link to="/cart" className="btn ghost" onClick={closeDrawer} aria-label="View full pouch"><Icon n="bag" size={18} /> View pouch</Link>
-              <Link to="/checkout" className="btn" onClick={closeDrawer}>Check out →</Link>
+              <Link to="/cart" className="dbtn dbtn-soft" onClick={closeDrawer} aria-label="View full pouch"><Icon n="bag" size={18} /> View pouch</Link>
+              <Link to="/checkout" className="dbtn dbtn-main" onClick={closeDrawer}>Check out <Icon n="chevR" size={18} sw={2.6} /></Link>
             </div>
           </div>
         )}

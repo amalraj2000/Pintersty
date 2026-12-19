@@ -21,8 +21,7 @@ export default function AuthModal() {
         <button className="modal-x" onClick={closeAuth} aria-label="Close"><Icon n="close" size={16} sw={2.4} /></button>
         <div className="am-intro">
           <img className="am-logo" src="/logo-pink.png" alt="Pintersty" draggable="false" />
-          <h2>Welcome!</h2>
-          <p>{auth.pending ? 'Log in or sign up and we’ll add this to your cart.' : 'Log in or create a free account.'}</p>
+          {auth.pending && <p>Log in or sign up and we’ll add this to your cart.</p>}
         </div>
         <AuthForm key={auth.mode} initialMode={auth.mode} heading={false} />
       </div>

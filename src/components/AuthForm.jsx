@@ -32,12 +32,12 @@ export default function AuthForm({ initialMode = 'login', heading = true }) {
       if (h1 !== h0) {
         el.style.height = h0 + 'px'; el.style.overflow = 'hidden'
         void el.offsetHeight
-        el.style.transition = 'height .3s cubic-bezier(.2,.9,.3,1)'
+        el.style.transition = 'height .19s cubic-bezier(.2,.9,.3,1)'
         el.style.height = h1 + 'px'
       }
       el.classList.remove('flip-out'); el.classList.add('flip-in')
-      setTimeout(() => { el.classList.remove('flip-in'); el.style.willChange = ''; el.style.height = ''; el.style.overflow = ''; el.style.transition = ''; busyFlip.current = false }, 320)
-    }, 110)
+      setTimeout(() => { el.classList.remove('flip-in'); el.style.willChange = ''; el.style.height = ''; el.style.overflow = ''; el.style.transition = ''; busyFlip.current = false }, 200)
+    }, 70)
   }
 
   const submit = async (e) => {
