@@ -104,3 +104,15 @@
 @keyframes heroZoom{from{transform:scale(1.08)}}
 .hs-trust>div{transition:transform .3s var(--ease),box-shadow .3s}.hs-trust>div:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
 .rv{transition:opacity .8s var(--ease),transform .8s var(--ease),box-shadow .3s}.rv.in:hover{transform:translateY(-6px);box-shadow:var(--shadow)}
+
+/* Featured Products: pink panel with white cards (as in the reference) */
+.hs-prod.is-panel{margin-top:34px;padding:26px;border-radius:32px;background:linear-gradient(180deg,#fac5e9,#fbdaf0 45%,#fae1f5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}
+.hs-prod.is-panel .sh h2{color:#c4166a}.hs-prod.is-panel .sh-ic{color:#ffb400;fill:#ffb400}
+.hs-prod.is-panel .sh-all{background:rgba(255,255,255,.55);border-color:transparent;color:#c4166a}
+.hs-prod.is-panel .sh-all:hover{background:#fa2c88;color:#fff}
+.hs-prod.is-panel .fcard{border-color:#fff;box-shadow:0 8px 22px rgba(214,60,150,.16)}
+.hs-prod.is-panel .fc-add{background:#fa2c88}.hs-prod.is-panel .fc-add:hover{background:#e01f78}
+.hs-prod.is-panel .fc-price b{color:#e0185f}
+.hs-trust>div{background:#fbd5ee;border-color:#fff;box-shadow:none}
+.hs-trust i{background:#fff;color:#fa2c88}
+@media(max-width:700px){.hs-prod.is-panel{padding:16px;border-radius:24px}}

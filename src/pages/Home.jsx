@@ -10,7 +10,7 @@ export default function Home() {
     <>
       <Hero />
       <CatCircles />
-      <ProductSection title="Featured Products" to="/collections/popular" list={featured} />
+      <ProductSection title="Featured Products" to="/collections/popular" list={featured} panel />
       <TrustStrip />
       <BannerToo to="/collections/gift-picks" />
       <ProductSection title="Fresh Drops" to="/collections/new-arrivals" icon="sparkles" list={products.filter((p) => p.isNew)} count={5} />

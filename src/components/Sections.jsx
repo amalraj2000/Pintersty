@@ -33,11 +33,11 @@ export function CatCircles() {
   )
 }
 
-export function ProductSection({ title, to, list, icon = 'star', count = 10 }) {
+export function ProductSection({ title, to, list, icon = 'star', count = 10, panel = false }) {
   const items = list.slice(0, count)
   if (!items.length) return null
   return (
-    <section className="container hs-prod">
+    <section className={`container hs-prod ${panel ? 'is-panel' : ''}`}>
       <SectionHead icon={icon} title={title} to={to} />
       <div className="fgrid">{items.map((p, i) => <FCard key={p.id} p={p} delay={(i % 5) * 60} eager={i < 5} />)}</div>
     </section>
