@@ -52,11 +52,21 @@ function Shell() {
       </aside>
       {open && <div className="side-back" onClick={() => setOpen(false)} />}
       <div className="main">
+        <div className="top-wrap">
+        {settings?.maintenance && (
+          <div className="mt-banner" role="status">
+            <span className="mt-dot" aria-hidden="true" />
+            <b>Maintenance mode is ON</b>
+            <span className="mt-txt">· customers see a "be right back" page.</span>
+            {can('settings') && <Link to="/admin/settings?tab=shipping&focus=maintenance">Turn off</Link>}
+          </div>
+        )}
         <header className="top">
           <button className="burger2" onClick={() => setOpen(true)} aria-label="Menu"><Ico n="menu" size={20} /></button>
           <div className="crumb">{currentPage?.[2] || 'Admin'}</div>
           <UserMenu me={me} logout={logout} />
         </header>
+        </div>
         <div className="content"><Suspense fallback={<PageLoader />}>
           <Routes>
             <Route path="/admin" element={<Dashboard />} />

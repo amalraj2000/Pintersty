@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import { useAdmin } from '../adminStore.jsx'
-import { ConfirmModal, Field, IconBtn, Svg, Switch } from '../ui.jsx'
+import { ConfirmModal, Field, IconBtn, Modal, Svg, Switch } from '../ui.jsx'
 import { defaultSettings } from '../../data/seed.js'
 import { BANNER_PRESETS, bannerImg } from '../../data/images.js'
 
@@ -359,10 +360,27 @@ export default function Settings() {
   const [s, setS] = useState(() => makeState(settings))
   const [savedJson, setSavedJson] = useState(() => JSON.stringify(makeState(settings)))
   const [saving, setSaving] = useState(false)
-  const [tab, setTab] = useState('store')
+  const [qs] = useSearchParams()
+  const loc = useLocation()
+  const [tab, setTab] = useState(() => (['store', 'banners', 'shipping', 'social'].includes(qs.get('tab')) ? qs.get('tab') : 'store'))
   const [removeIdx, setRemoveIdx] = useState(null)
   const [resetAll, setResetAll] = useState(false)
   const [errors, setErrors] = useState({})
+  // "Turn off" in the red bar: every click switches to the right tab, scrolls to the option and focuses it
+  useEffect(() => {
+    if (qs.get('focus') !== 'maintenance') return
+    setTab('shipping')
+    const t = setTimeout(() => {
+      const el = document.getElementById('mt-row')
+      if (!el) return
+      el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash')
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      el.querySelector('button[role=switch]')?.focus({ preventScroll: true })
+    }, 450)
+    return () => clearTimeout(t)
+  }, [loc.key])
+  const [mtAsk, setMtAsk] = useState(false)
+  const [mtBusy, setMtBusy] = useState(false)
 
   useEffect(() => {
     const next = makeState(settings)
@@ -472,6 +490,14 @@ export default function Settings() {
       return false
     }
     return true
+  }
+
+  const setMaintenance = async (on) => {
+    setMtBusy(true)
+    const err = await saveSettings({ ...settings, maintenance: on })
+    setMtBusy(false)
+    setMtAsk(false)
+    if (!err) notify(on ? 'Maintenance mode is ON. The storefront is closed.' : 'Maintenance mode is OFF. The store is open again.')
   }
 
   const discard = () => {
@@ -777,14 +803,14 @@ export default function Settings() {
                 label="Toggle newsletter signup"
               />
             </div>
-            <div className="toggle-row" style={{ marginTop: 16 }}>
+            <div className="toggle-row" id="mt-row" style={{ marginTop: 16 }}>
               <div className="toggle-row-txt">
                 <strong>Maintenance mode</strong>
                 <small>Temporarily replaces the storefront with a "be right back" page.</small>
               </div>
               <Switch
-                on={!!s.maintenance}
-                onChange={(v) => setS((cur) => ({ ...cur, maintenance: v }))}
+                on={!!settings.maintenance}
+                onChange={(v) => (v ? setMtAsk(true) : setMaintenance(false))}
                 label="Toggle maintenance mode"
               />
             </div>
@@ -882,6 +908,25 @@ export default function Settings() {
           onCancel={() => setResetAll(false)}
           onConfirm={restoreDefaultBanners}
         />
+      )}
+      {mtAsk && (
+        <Modal title="Turn on maintenance mode?" onClose={() => !mtBusy && setMtAsk(false)}>
+          <div className="confirm-body">
+            <p><b>What will happen:</b></p>
+            <ul className="mt-list">
+              <li>Customers will see a "We'll be right back" page instead of your store.</li>
+              <li>Nobody can browse, add to cart or place new orders.</li>
+              <li>This admin panel keeps working, and a red bar reminds you it is on.</li>
+            </ul>
+            <p>You can turn it off here any time.</p>
+            <div className="aform-act">
+              <button type="button" className="abtn ghost" disabled={mtBusy} onClick={() => setMtAsk(false)}>Cancel</button>
+              <button type="button" className="abtn danger-btn" aria-busy={mtBusy} disabled={mtBusy} onClick={() => setMaintenance(true)}>
+                {mtBusy ? <><span className="btn-spin" aria-hidden="true" /> Turning on…</> : 'Yes, turn it on'}
+              </button>
+            </div>
+          </div>
+        </Modal>
       )}
     </form>
   )

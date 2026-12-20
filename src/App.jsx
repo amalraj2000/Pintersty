@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { Routes, Route, useLocation } from 'react-router-dom'
+import Logo from './components/Logo.jsx'
 import Header, { MobileBar } from './components/Header.jsx'
 import WhatsApp from './components/WhatsApp.jsx'
 import Footer from './components/Footer.jsx'
@@ -73,12 +74,32 @@ export default function App({ ready = true }) {
   }
 
   if (settings.maintenance) {
+    const wa = String(settings.whatsapp || '').replace(/\D/g, '')
     return (
       <div className="maint">
-        <Icon n="sparkles" size={64} />
-        <h1>We'll be right back</h1>
-        <p>{settings.storeName} is getting a little makeover. Please check back soon 💗</p>
-        <a href="/admin" className="maint-a">Admin</a>
+        <i className="mt-bub b1" /><i className="mt-bub b2" /><i className="mt-bub b3" />
+        <i className="mt-sp s1">✦</i><i className="mt-sp s2">♥</i><i className="mt-sp s3">✦</i><i className="mt-sp s4">♥</i>
+        <div className="mt-card">
+          <Logo size="lg" />
+          <div className="mt-art" aria-hidden="true">
+            <svg viewBox="0 0 160 140" width="100%" height="100%">
+              <ellipse cx="80" cy="128" rx="46" ry="7" fill="#e6287c" opacity=".12" />
+              <g className="mt-gift">
+                <rect x="38" y="64" width="84" height="58" rx="10" fill="#ffd1e6" stroke="#e6287c" strokeWidth="4" />
+                <rect x="30" y="48" width="100" height="22" rx="8" fill="#fff" stroke="#e6287c" strokeWidth="4" />
+                <path d="M80 48v74" stroke="#e6287c" strokeWidth="4" />
+                <path className="mt-bow" d="M80 48c-8-20-30-18-26-6 3 9 18 8 26 6zM80 48c8-20 30-18 26-6-3 9-18 8-26 6z" fill="#ff8fbd" stroke="#e6287c" strokeWidth="4" strokeLinejoin="round" />
+              </g>
+            </svg>
+          </div>
+          <h1>We'll be right back</h1>
+          <p>{settings.storeName} is getting a little makeover. We're adding cute new things and will be open again very soon.</p>
+          <div className="mt-bar" aria-hidden="true"><b /></div>
+          <div className="mt-links">
+            {settings.email && <a href={`mailto:${settings.email}`}><Icon n="mail" size={16} /> {settings.email}</a>}
+            {wa && <a href={`https://wa.me/${wa.length === 10 ? '91' + wa : wa}`} target="_blank" rel="noreferrer"><Icon n="chat" size={16} /> WhatsApp us</a>}
+          </div>
+        </div>
       </div>
     )
   }
