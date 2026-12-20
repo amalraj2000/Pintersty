@@ -64,7 +64,7 @@ export default function Subscribers() {
       ]} />
 
       <DataTable
-        rows={list}
+        rows={[...list].sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0))}
         pageSize={15}
         rowKey="email"
         searchText={(r) => r.email}

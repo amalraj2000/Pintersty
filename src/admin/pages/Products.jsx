@@ -72,6 +72,7 @@ export default function Products() {
     [categories]
   )
 
+  const newestProducts = useMemo(() => [...products].sort((a, b) => b.id - a.id), [products])
   const stats = useMemo(() => {
     const total = products.length
     const active = products.filter((p) => p.status === 'active').length
@@ -248,7 +249,7 @@ export default function Products() {
       ]} />
 
       <DataTable
-        rows={products}
+        rows={newestProducts}
         pageSize={10}
         searchText={(p) => `${p.name} ${catName(p.category)}`}
         filters={[

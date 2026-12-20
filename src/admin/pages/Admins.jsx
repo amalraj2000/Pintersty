@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PERMS, useAdmin } from '../adminStore.jsx'
-import { AdmSelect, ConfirmModal, Field, IconBtn, Modal, Svg, Switch, fdate, Stats } from '../ui.jsx'
+import { AdmSelect, ConfirmModal, Field, IconBtn, Modal, Pager, Svg, Switch, fdate, Stats } from '../ui.jsx'
 
 const PERM_DESC = {
   orders: 'View, update statuses, tracking numbers, and manage customer orders.',
@@ -48,13 +48,19 @@ export default function Admins() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return admins.filter((a) => {
+    return [...admins].sort((a, b) => b.id - a.id).filter((a) => {
       if (roleFilter !== 'all' && a.role !== roleFilter) return false
       if (statusFilter !== 'all' && a.status !== statusFilter) return false
       if (!q) return true
       return `${a.name} ${a.email} ${a.phone || ''}`.toLowerCase().includes(q)
     })
   }, [admins, query, roleFilter, statusFilter])
+
+  const PAGE = 10
+  const [pg, setPg] = useState(0)
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE))
+  const cur = Math.min(pg, pages - 1)
+  const shown = filtered.slice(cur * PAGE, cur * PAGE + PAGE)
 
   const accessSummary = (a) => {
     if (a.role === 'super') return 'Full workspace access'
@@ -174,7 +180,7 @@ export default function Admins() {
             aria-label="Search team members"
             placeholder="Search by name, email, or phone…"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => { setQuery(e.target.value); setPg(0) }}
           />
         </div>
         <div className="tm-filters">
@@ -190,7 +196,7 @@ export default function Admins() {
                 role="tab"
                 aria-selected={roleFilter === val}
                 className={roleFilter === val ? 'active' : ''}
-                onClick={() => setRoleFilter(val)}
+                onClick={() => { setRoleFilter(val); setPg(0) }}
               >
                 {lbl}
               </button>
@@ -200,7 +206,7 @@ export default function Admins() {
             compact
             ariaLabel="Filter by status"
             value={statusFilter}
-            onChange={setStatusFilter}
+            onChange={(v) => { setStatusFilter(v); setPg(0) }}
             options={[
               { value: 'all', label: 'All statuses' },
               { value: 'active', label: 'Active' },
@@ -255,7 +261,7 @@ export default function Admins() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filtered.map((a) => {
+                  {shown.map((a) => {
                     const isSelf = a.id === me.id
                     const isSuper = a.role === 'super'
                     return (
@@ -326,7 +332,7 @@ export default function Admins() {
             </div>
 
             <div className="tm-mobile-list">
-              {filtered.map((a) => {
+              {shown.map((a) => {
                 const isSelf = a.id === me.id
                 const isSuper = a.role === 'super'
                 return (
@@ -401,6 +407,7 @@ export default function Admins() {
                 )
               })}
             </div>
+            {filtered.length > 0 && <Pager total={filtered.length} page={cur} pages={pages} pageSize={PAGE} onPage={setPg} />}
           </>
         )}
       </div>

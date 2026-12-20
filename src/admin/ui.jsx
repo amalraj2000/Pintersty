@@ -655,7 +655,7 @@ function pageList(cur, pages) {
   arr.forEach((n, i) => { if (i && n - arr[i - 1] > 1) out.push('…' + n); out.push(n) })
   return out
 }
-function Pager({ total, page, pages, pageSize, onPage }) {
+export function Pager({ total, page, pages, pageSize, onPage }) {
   const [jump, setJump] = useState('')
   const from = page * pageSize + 1, to = Math.min(total, (page + 1) * pageSize)
   const go = () => { const n = Math.floor(Number(jump)); if (n >= 1 && n <= pages) onPage(n - 1); setJump('') }

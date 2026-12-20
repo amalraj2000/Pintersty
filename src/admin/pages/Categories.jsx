@@ -161,7 +161,7 @@ export default function Categories() {
       ]} />
 
       <DataTable
-        rows={categories}
+        rows={[...categories].reverse()}
         pageSize={10}
         rowKey="slug"
         searchText={(c) => `${c.name} ${c.slug} ${(c.subs || []).join(' ')}`}

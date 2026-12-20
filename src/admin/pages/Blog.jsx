@@ -103,7 +103,7 @@ export default function Blog() {
       ]} />
 
       <DataTable
-        rows={posts}
+        rows={[...posts].sort((a, b) => b.id - a.id)}
         pageSize={10}
         rowKey="id"
         searchText={(p) => `${p.title} ${p.excerpt}`}
