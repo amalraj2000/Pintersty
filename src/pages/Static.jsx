@@ -43,8 +43,7 @@ export function About() {
         {values.map((v, i) => (
           <Reveal className="st-value card" key={v.t} dir={i === 0 ? 'left' : i === 2 ? 'right' : 'up'} delay={i * 110}>
             <span className="st-ic"><Icon n={v.ic} size={26} sw={1.8} /></span>
-            <h3>{v.t}</h3>
-            <p>{v.d}</p>
+            <div className="st-vt"><h3>{v.t}</h3><p>{v.d}</p></div>
           </Reveal>
         ))}
       </div>

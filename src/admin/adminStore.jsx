@@ -9,7 +9,6 @@ export const PERMS = [['orders', 'Orders'], ['products', 'Products'], ['categori
 
 const clean = (x) => { const { soldOut, visible, ...r } = x; return r }
 const same = (a, b) => JSON.stringify(clean(a)) === JSON.stringify(clean(b))
-const waitMin = (ms = 220) => new Promise((r) => setTimeout(r, ms))
 
 export function AdminProvider({ children }) {
   const [data, setData] = useState(null)
@@ -45,16 +44,11 @@ export function AdminProvider({ children }) {
     if (p.reviews) setApproved(next.reviews.filter((r) => r.status === 'approved'))
   }
   const run = async (fn, okMsg) => {
-    const started = Date.now()
     try {
       await fn()
-      const left = 220 - (Date.now() - started)
-      if (left > 0) await waitMin(left)
       if (okMsg) setFlash(okMsg)
       return null
     } catch (e) {
-      const left = 220 - (Date.now() - started)
-      if (left > 0) await waitMin(left)
       setFlash(e.message, 'error')
       load()
       return e.message
@@ -62,8 +56,10 @@ export function AdminProvider({ children }) {
   }
   async function syncList(kind, oldL, newL, key) {
     const keep = new Set(newL.map((x) => x[key]))
-    for (const x of newL) { const o = oldL.find((y) => y[key] === x[key]); if (!o || !same(o, x)) await api(`/api/admin/${kind}/${x[key]}`, { method: 'PUT', admin: true, body: clean(x) }) }
-    for (const o of oldL) if (!keep.has(o[key])) await api(`/api/admin/${kind}/${o[key]}`, { method: 'DELETE', admin: true })
+    await Promise.all([
+      ...newL.filter((x) => { const o = oldL.find((y) => y[key] === x[key]); return !o || !same(o, x) }).map((x) => api(`/api/admin/${kind}/${x[key]}`, { method: 'PUT', admin: true, body: clean(x) })),
+      ...oldL.filter((o) => !keep.has(o[key])).map((o) => api(`/api/admin/${kind}/${o[key]}`, { method: 'DELETE', admin: true })),
+    ])
   }
 
   const me = data?.me || null

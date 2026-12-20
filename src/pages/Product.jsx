@@ -6,7 +6,7 @@ import { Icon, Social } from '../components/Icons.jsx'
 import { LazyImage } from '../components/Skeleton.jsx'
 import { productImg } from '../data/images.js'
 import { useStore } from '../context/Store.jsx'
-import { approvedFor } from '../data/reviews.js'
+import { approvedFor, reviewStats } from '../data/reviews.js'
 import { byHandle, money, products, FREE_SHIP, catalogFresh, colorNames } from '../data/products.js'
 import { NotFound } from './Static.jsx'
 import { PageSkeleton } from '../components/Skeleton.jsx'
@@ -106,6 +106,7 @@ export default function Product() {
   const currentSrc = gallery[activeImg] || productImg(product)
 
   const reviews = approvedFor(product.id)
+  const stats = reviewStats(product.id)
   const related = products.filter((p) => p.category === product.category && p.id !== product.id).slice(0, 4)
 
   return (
@@ -141,6 +142,7 @@ export default function Product() {
               <ShareMenu product={product} img={currentSrc} />
             </div>
           </div>
+          {stats.n > 0 && <a href="#reviews" className="pdp-rate"><span className="stars">★</span> <b>{stats.avg}</b> <small>· {stats.n} review{stats.n === 1 ? '' : 's'}</small></a>}
           <div className="pprice"><b className="pr">{money(product.price)}</b>{product.mrp > product.price && <s>{money(product.mrp)}</s>}</div>
           <p className="muted pdp-tax">Inclusive of all taxes</p>
 
@@ -194,17 +196,24 @@ export default function Product() {
           </div>
         </div>
       </section>
-      {reviews.length > 0 && <section className="container section">
-        <h2 className="page-h">Reviews</h2>
-        {reviews.map((r) => (
-          <article className="card" key={r.id}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-              <b>{r.name}</b>
-              <span style={{ color: '#e0a100', fontSize: 14 }}>{'★'.repeat(Number(r.rating) || 5)}{'☆'.repeat(Math.max(0, 5 - (Number(r.rating) || 5)))}</span>
-            </div>
-            <p>{r.text}</p>
-          </article>
-        ))}
+      {reviews.length > 0 && <section className="container section" id="reviews">
+        <h2 className="page-h">Reviews for {product.name}</h2>
+        <div className="rvp-sum"><b>{stats.avg}</b><span><span className="stars">{'★'.repeat(Math.round(stats.avg))}{'☆'.repeat(5 - Math.round(stats.avg))}</span><small>Based on {stats.n} review{stats.n === 1 ? '' : 's'}</small></span></div>
+        <div className="rvp-list">
+          {reviews.map((r) => {
+            const k = Math.min(5, Math.max(1, Number(r.rating) || 5))
+            return (
+              <article className="rvp card" key={r.id}>
+                <div className="rvp-top">
+                  <span className="rv-av">{(r.name || '?')[0].toUpperCase()}</span>
+                  <div><b>{r.name}</b>{r.date && <small>{new Date(r.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</small>}</div>
+                  <span className="stars">{'★'.repeat(k)}{'☆'.repeat(5 - k)}</span>
+                </div>
+                <p>{r.text}</p>
+              </article>
+            )
+          })}
+        </div>
       </section>}
       {related.length > 0 && <section className="container section"><h2 className="page-h">You may also love</h2><div className="grid">{related.map((p) => <ProductCard key={p.id} p={p} />)}</div></section>}
     </>

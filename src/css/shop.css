@@ -259,3 +259,15 @@
 .pdp-colors.err .pdp-swatch-row{animation:shake .4s}
 .pdp-colors.err .pdp-swatch{border-color:#e5484d}
 @keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+/* product reviews (only this product's approved reviews) */
+.pdp-rate{display:inline-flex;align-items:center;gap:5px;font-size:.92rem;color:var(--ink);margin-top:4px}.pdp-rate small{color:var(--muted);font-size:.85rem}
+.stars{color:#e0a100;letter-spacing:1px}
+.rvp-sum{display:flex;align-items:center;gap:14px;margin:0 0 16px}.rvp-sum>b{font:600 2.4rem var(--font-head);color:var(--ink);line-height:1}
+.rvp-sum span{display:grid;gap:2px}.rvp-sum small{color:var(--muted)}
+.rvp-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.rvp{padding:18px;border-radius:var(--r-lg)}
+.rvp-top{display:flex;align-items:center;gap:12px;margin-bottom:8px}.rvp-top>div{flex:1;min-width:0;display:grid}.rvp-top small{color:var(--muted);font-size:.78rem}
+.rvp-top .stars{flex:none;font-size:.95rem}
+.rvp p{margin:0;color:var(--text);line-height:1.6}
+@media(max-width:700px){.rvp-list{grid-template-columns:1fr}.rvp-sum>b{font-size:2rem}}

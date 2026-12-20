@@ -71,7 +71,16 @@
 .bud b{font:600 1.05rem var(--font-head);color:var(--pink)}
 
 /* reviews */
-.rev-row{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.rev-wrap{position:relative}
+.rev-row{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:8px 2px 16px;-webkit-overflow-scrolling:touch}.rev-row::-webkit-scrollbar{display:none}
+.rev-row .rv{flex:0 0 calc((100% - 36px)/3);scroll-snap-align:start;display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+.rev-row .rv p{flex:1}
+.rev-arrow{position:absolute;top:44%;z-index:3;width:42px;height:42px;border-radius:50%;border:0;background:#fff;color:var(--pink);box-shadow:var(--shadow);display:grid;place-items:center;cursor:pointer;transition:transform .2s,background .2s}
+.rev-arrow:hover{background:var(--pink);color:#fff;transform:scale(1.08)}
+.rev-arrow.l{left:-14px}.rev-arrow.r{right:-14px}
+.rev-dots{display:flex;justify-content:center;gap:8px;margin:6px 0 34px}
+.rev-dots button{width:9px;height:9px;padding:0;border:0;border-radius:99px;background:var(--rose2);cursor:pointer;transition:width .3s var(--ease),background .3s}
+.rev-dots button.on{width:26px;background:var(--pink)}
 .rv{position:relative;background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);padding:26px;box-shadow:var(--shadow-s)}
 .rv-q{position:absolute;top:16px;right:20px;color:var(--rose2)}
 .rv p{color:var(--text);line-height:1.65;margin-bottom:18px}
@@ -80,7 +89,7 @@
 .rv-stars{color:var(--gold);letter-spacing:2px;font-size:.85rem}
 
 @media(max-width:1400px){.hs-trust{grid-template-columns:repeat(3,1fr)}}
-@media(max-width:900px){.rev-row{grid-template-columns:1fr 1fr}}
+@media(max-width:900px){.rev-row .rv{flex-basis:calc((100% - 18px)/2)}.rev-arrow.l{left:-6px}.rev-arrow.r{right:-6px}}
 @media(max-width:700px){
   .hero2{padding-top:14px}.hero-carousel{border-radius:24px;min-height:300px}
   .hero-banner-bg{left:30%;width:70%}
@@ -91,7 +100,7 @@
   .hs-trust{grid-template-columns:1fr 1fr;gap:8px}.hs-trust>div{padding:8px 12px 8px 8px}.hs-trust small{display:none}
   .hs-trust i{width:34px;height:34px}.hs-trust b{font-size:.8rem}
   .sh h2{font-size:1.25rem}.sh-all{padding:5px 14px;font-size:.85rem}
-  .rev-row{grid-template-columns:1fr}.bud{width:140px}.sl-arrow{display:none}
+  .rev-row .rv{flex-basis:100%}.rev-arrow{display:none}.rev-row{gap:14px}.bud{width:140px}.sl-arrow{display:none}
   .real-bn{border-radius:22px}.real-bn-glass{max-width:80%}
 }
 

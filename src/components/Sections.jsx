@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Slider from './Slider.jsx'
 import { Art, FCard } from './ProductCard.jsx'
@@ -71,18 +72,60 @@ export function Budget() {
 }
 
 export function Reviews() {
+  const track = useRef(null)
+  const [idx, setIdx] = useState(0)
+  const [pv, setPv] = useState(3) // cards visible at once: 3 desktop, 2 tablet, 1 phone
+  const hold = useRef(false)
+  const n = testimonials.length
+  const stops = Math.max(1, n - pv + 1)
+  const measure = () => {
+    const t = track.current
+    if (!t || !t.children[0]) return null
+    const w = t.children[0].getBoundingClientRect().width
+    const gap = parseFloat(getComputedStyle(t).columnGap) || 0
+    return { step: w + gap, pv: Math.max(1, Math.round((t.clientWidth + gap) / (w + gap))) }
+  }
+  const go = (i) => {
+    const m = measure(); if (!m) return
+    const k = (i + stops) % stops
+    track.current.scrollTo({ left: k * m.step, behavior: 'smooth' })
+  }
+  useEffect(() => {
+    const t = track.current
+    const onScroll = () => { const m = measure(); if (m) setIdx(Math.round(t.scrollLeft / m.step)) }
+    const onSize = () => { const m = measure(); if (m) setPv(m.pv) }
+    onSize()
+    t.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onSize)
+    return () => { t.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onSize) }
+  }, [])
+  useEffect(() => {
+    if (stops < 2) return
+    const id = setInterval(() => { if (!hold.current && !document.hidden) go(idx + 1) }, 5000)
+    return () => clearInterval(id)
+  }, [idx, stops])
+  const cur = Math.min(idx, stops - 1)
   return (
     <section className="container hs-rev">
       <SectionHead icon="heart" title="Kind Words From Our Pouch Pals" center />
-      <div className="rev-row">
-        {testimonials.map(([n, c, t], i) => (
-          <Reveal key={n} className="rv" dir={i === 0 ? 'left' : i === 2 ? 'right' : 'up'} delay={i * 90}>
-            <span className="rv-q"><Quote /></span>
-            <p>{t}</p>
-            <div className="rv-by"><span className="rv-av">{n[0]}</span><div><b>{n}</b><span className="rv-stars">★★★★★</span></div></div>
-          </Reveal>
-        ))}
+      <div className="rev-wrap" onMouseEnter={() => { hold.current = true }} onMouseLeave={() => { hold.current = false }} onTouchStart={() => { hold.current = true }} onTouchEnd={() => { setTimeout(() => { hold.current = false }, 4000) }}>
+        {stops > 1 && <button type="button" className="rev-arrow l" onClick={() => go(cur - 1)} aria-label="Previous review"><Icon n="chevR" size={20} style={{ transform: 'scaleX(-1)' }} /></button>}
+        <div className="rev-row" ref={track}>
+          {testimonials.map(([nm, c, t]) => (
+            <article key={nm + t} className="rv">
+              <span className="rv-q"><Quote /></span>
+              <p>{t}</p>
+              <div className="rv-by"><span className="rv-av">{nm[0]}</span><div><b>{nm}</b><span className="rv-stars">★★★★★</span></div></div>
+            </article>
+          ))}
+        </div>
+        {stops > 1 && <button type="button" className="rev-arrow r" onClick={() => go(cur + 1)} aria-label="Next review"><Icon n="chevR" size={20} /></button>}
       </div>
+      {stops > 1 && (
+        <div className="rev-dots" role="tablist" aria-label="Reviews">
+          {Array.from({ length: stops }, (_, i) => <button key={i} type="button" role="tab" aria-selected={i === cur} aria-label={`Review ${i + 1}`} className={i === cur ? 'on' : ''} onClick={() => go(i)} />)}
+        </div>
+      )}
     </section>
   )
 }

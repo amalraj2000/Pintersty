@@ -132,7 +132,7 @@ function MobileMenu({ open, onClose }) {
     <>
       <div className={`mnav-overlay ${open ? 'show' : ''}`} onClick={onClose} />
       <aside className={`mnav ${open ? 'open' : ''}`} aria-hidden={!open}>
-        <div className="mnav-h"><Logo size="sm" /><button className="mx" onClick={onClose} aria-label="Close menu"><Icon n="close" size={18} sw={2.2} /></button></div>
+        <div className="mnav-h"><Logo size="sm" onClick={onClose} /><button className="mx" onClick={onClose} aria-label="Close menu"><Icon n="close" size={18} sw={2.2} /></button></div>
         <div className="mnav-body">
           <div className="mview">
             <Link className="mrow" to="/" onClick={onClose}>Home</Link>

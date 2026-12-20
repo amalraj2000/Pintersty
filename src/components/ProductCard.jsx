@@ -1,3 +1,4 @@
+import { reviewStats } from '../data/reviews.js'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
@@ -54,7 +55,7 @@ export default function ProductCard({ p, delay = 0, eager = false }) {
       <div className="pc-foot">
         <div className="pprice"><b className="pr">{money(p.price)}</b>{p.mrp > p.price && <s>{money(p.mrp)}</s>}</div>
         <button className={`pc-add ${added ? 'added' : ''}`} disabled={p.soldOut} onClick={onAdd}>
-          {p.soldOut ? 'Sold out' : added ? <><Icon n="check" size={16} sw={2.6} /> Added</> : needsColor ? 'Select colour' : <>Add to Cart</>}
+          {p.soldOut ? 'Sold out' : added ? <><Icon n="check" size={16} sw={2.6} /> Added</> : <><Icon n="bag" size={17} sw={2.2} /> Add to Cart</>}
         </button>
       </div>
     </Reveal>
@@ -83,10 +84,10 @@ export function FCard({ p, delay = 0, eager = false }) {
       </div>
       <div className="fc-info">
         <Link to={`/products/${p.handle}`} className="fc-name">{p.name}</Link>
-        <span className="fc-rate"><Icon n="star" size={14} sw={1.6} style={{ fill: '#ffb400', stroke: '#ffb400' }} /> {p.rating} <small>({p.reviews})</small></span>
+        {(() => { const rs2 = reviewStats(p.id); return rs2.n > 0 ? <span className="fc-rate"><Icon n="star" size={14} sw={1.6} style={{ fill: '#ffb400', stroke: '#ffb400' }} /> {rs2.avg} <small>({rs2.n})</small></span> : <span className="fc-rate"><small>No reviews yet</small></span> })()}
         <div className="fc-price"><b className="pr">{rs(p.price)}</b>{p.mrp > p.price && <s>{rs(p.mrp)}</s>}</div>
         <button className={`fc-add ${added ? 'added' : ''}`} disabled={p.soldOut} onClick={onAdd}>
-          {p.soldOut ? 'Sold out' : added ? <><Icon n="check" size={15} sw={2.6} /> Added</> : needsColor ? 'Select colour' : 'Add to Cart'}
+          {p.soldOut ? 'Sold out' : added ? <><Icon n="check" size={15} sw={2.6} /> Added</> : <><Icon n="bag" size={16} sw={2.2} /> Add to Cart</>}
         </button>
       </div>
     </Reveal>

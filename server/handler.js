@@ -25,6 +25,25 @@ const slimProduct = (p) => {
   if (Array.isArray(out.images)) out.images = out.images.map((v, n) => (isData(v) ? `/api/media/p/${p.id}/${n}?v=${vhash(v)}` : v))
   return out
 }
+// admin lists carry /api/media/… URLs instead of the base64 photos; when the admin saves them back, swap the URLs for the stored photos
+const isMediaUrl = (v) => typeof v === 'string' && v.startsWith('/api/media/')
+async function restoreProductMedia(c, id, body) {
+  const list = [body.image, ...(Array.isArray(body.images) ? body.images : [])]
+  if (!list.some(isMediaUrl)) return body
+  const r = await c.execute({ sql: 'SELECT image, images FROM products WHERE id=?', args: [id] })
+  const row = r.rows[0] ? mapProduct(r.rows[0]) : { image: '', images: [] }
+  const fix = (v) => {
+    const m = isMediaUrl(v) && /^\/api\/media\/p\/\d+\/(i|\d+)/.exec(v)
+    if (!m) return isMediaUrl(v) ? '' : v
+    return (m[1] === 'i' ? row.image : row.images?.[Number(m[1])]) || ''
+  }
+  return { ...body, image: fix(body.image), images: Array.isArray(body.images) ? body.images.map(fix).filter(Boolean) : body.images }
+}
+async function restoreCategoryImage(c, slug, body) {
+  if (!isMediaUrl(body.image)) return body
+  const r = await c.execute({ sql: 'SELECT image FROM categories WHERE slug=?', args: [slug] })
+  return { ...body, image: r.rows[0]?.image || '' }
+}
 const slimCategory = (c) => (isData(c.image) ? { ...c, image: `/api/media/c/${c.slug}?v=${vhash(c.image)}` } : c)
 const _mem = (globalThis.__ptMem ??= { cat: null, media: new Map(), bytes: 0 })
 const memClear = () => { _mem.cat = null; _mem.media.clear(); _mem.bytes = 0 }
@@ -112,7 +131,7 @@ export default async function handler(req, res) {
     const seg = url.pathname.replace(/^\/api\/?/, '').split('/').filter(Boolean)
     const m = req.method
     if (m !== 'GET') memClear()
-    const body = m === 'GET' || m === 'DELETE' ? {} : await readBody(req)
+    let body = m === 'GET' || m === 'DELETE' ? {} : await readBody(req)
     const c = db()
     const key = seg.join('/')
 
@@ -312,7 +331,7 @@ export default async function handler(req, res) {
 
       if (m === 'GET' && key === 'admin/data') {
         const [prods, cats, ords, revs, adms, settings, custs] = await Promise.all([c.execute('SELECT * FROM products ORDER BY id'), c.execute('SELECT * FROM categories ORDER BY position'), c.execute('SELECT * FROM orders ORDER BY date DESC'), c.execute('SELECT * FROM reviews ORDER BY date DESC'), me.role === 'super' ? c.execute('SELECT * FROM admins ORDER BY id') : { rows: [] }, getSettings(), can('orders') ? c.execute('SELECT * FROM customers ORDER BY id DESC') : { rows: [] }])
-        return send(res, 200, { me, customers: custs.rows.map(mapCustomer), products: prods.rows.map(mapProduct), categories: cats.rows.map(mapCategory), orders: can('orders') ? ords.rows.map(mapOrder) : [], reviews: can('reviews') ? revs.rows.map(mapReview) : [], admins: adms.rows.map(mapAdmin), settings })
+        return send(res, 200, { me, customers: custs.rows.map(mapCustomer), products: prods.rows.map(mapProduct).map(slimProduct), categories: cats.rows.map(mapCategory).map(slimCategory), orders: can('orders') ? ords.rows.map(mapOrder) : [], reviews: can('reviews') ? revs.rows.map(mapReview) : [], admins: adms.rows.map(mapAdmin), settings })
       }
       if (m === 'PUT' && seg[1] === 'products' && seg[2]) {
         await need('products')
@@ -323,6 +342,7 @@ export default async function handler(req, res) {
         if (!name || !Number.isFinite(price) || price <= 0) fail(400, 'Name and a valid price above 0 are required.')
         if (!Number.isFinite(stock) || stock < 0) fail(400, 'Stock must be 0 or greater.')
         if (!Number.isFinite(mrp) || mrp < 0) fail(400, 'MRP must be 0 or greater.')
+        body = await restoreProductMedia(c, Number(seg[2]), body)
         const p = { ...body, id: Number(seg[2]), name, category: String(body.category || '').trim(), price, mrp: mrp < price ? price : mrp, stock: Math.floor(stock) }
         await c.execute(insProduct(p)); return send(res, 200, { ok: true })
       }
@@ -333,6 +353,7 @@ export default async function handler(req, res) {
         if (!name) fail(400, 'Category name is required.')
         const old = await c.execute({ sql: 'SELECT position FROM categories WHERE slug=?', args: [seg[2]] })
         const cnt = await c.execute('SELECT COUNT(*) n FROM categories')
+        body = await restoreCategoryImage(c, seg[2], body)
         await c.execute(insCategory({ ...body, name, slug: seg[2], position: old.rows[0] ? Number(old.rows[0].position) : Number(cnt.rows[0].n) })); return send(res, 200, { ok: true })
       }
       if (m === 'DELETE' && seg[1] === 'categories' && seg[2]) {

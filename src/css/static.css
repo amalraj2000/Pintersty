@@ -74,9 +74,12 @@
 
 @media(max-width:768px){
   .st-values{grid-template-columns:1fr}
-  .st-value{display:grid;grid-template-columns:auto 1fr;column-gap:14px;text-align:left;padding:18px}
-  .st-value .st-ic{grid-row:span 2;margin:0}
-  .st-value h3{font-size:18px}
+  .st-values{gap:12px}
+  .st-value{display:flex;align-items:flex-start;gap:14px;text-align:left;padding:18px}
+  .st-value .st-ic{margin:0;width:48px;height:48px}
+  .st-vt{min-width:0;flex:1}
+  .st-value h3{font-size:18px;margin:2px 0 4px}
+  .st-value p{font-size:14px;line-height:1.5}
   .st-tiles{grid-template-columns:repeat(2,1fr);gap:10px}
 }
 @media(max-width:560px){

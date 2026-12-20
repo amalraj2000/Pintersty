@@ -67,3 +67,16 @@
 .ft-brand p{transition:opacity .3s}
 .ft-news{transition:transform .35s var(--ease),background .3s}.ft-news:hover{transform:translateY(-3px);background:rgba(255,255,255,.2)}
 .ft-news button{transition:transform .2s,background .2s}.ft-news button:hover{transform:scale(1.07)}
+
+/* Add to Cart always pinned to the bottom of every card, same line in a row of cards */
+.fc-info,.pc-info{flex:0 0 auto}
+.fcard>.fc-info{flex:1 1 auto}
+.fc-info .fc-add{margin:auto 0 14px;width:100%}
+.fc-info .fc-price{margin-bottom:8px}
+.pcard>.pc-info{flex:1 1 auto}
+.pc-foot{flex-direction:column;align-items:stretch;justify-content:flex-end;gap:10px;padding:8px 16px 16px;flex-wrap:nowrap}
+.pc-foot .pc-add{width:100%}
+@media(max-width:700px){
+  .fc-info .fc-add{margin-bottom:10px}
+  .pc-foot{padding:6px 12px 12px;gap:8px}
+}

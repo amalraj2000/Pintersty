@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../components/Icons.jsx'
+import Logo from '../components/Logo.jsx'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
 import { useStore } from '../context/Store.jsx'
@@ -88,6 +89,7 @@ export default function Checkout() {
   return (
     <section className="container section">
       {done}
+      <div className="co-logo"><Logo size="md" /></div>
       <div className="co-head"><h1 className="page-h">Checkout</h1><Link className="co-back" to="/cart"><Icon n="chevL" size={16} sw={2.6} /> Return to cart</Link></div>
       <form className="two" onSubmit={submit} noValidate ref={formRef}>
         <div>

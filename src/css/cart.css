@@ -209,3 +209,5 @@ label input.bad,label textarea.bad,.summary input.bad{border-color:#e5484d!impor
 @keyframes oksPop{from{opacity:0;transform:translateY(30px) scale(.85)}}
 @keyframes oksFade{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){.oks-c,.oks-t{animation-duration:.01s;animation-delay:0s}.oks-ring i{display:none}}
+
+.co-logo{display:flex;justify-content:center;margin:0 0 14px}.co-logo .logo-img{height:40px;width:auto}

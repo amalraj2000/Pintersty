@@ -160,7 +160,7 @@ input,select,textarea{transition:box-shadow .25s,border-color .25s}
 
 /* slide-in reveals start off-screen: never let them create sideways scroll */
 html,body{overflow-x:clip}
-@media(max-width:700px){.reveal.from-left,.reveal.from-right{transform:translateY(40px)}}
+@media(max-width:700px){.reveal.from-left,.reveal.from-right{transform:translateY(40px)}.reveal.from-left.in,.reveal.from-right.in{transform:none}}
 
 /* prices are never bold on the shop side (medium weight at most) */
 .pr,.pprice b,.fc-price b,.msx-hit b,.drawer-f .row b,.summary .row b.pr,.co-total b{font-weight:500!important}
