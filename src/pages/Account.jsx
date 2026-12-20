@@ -158,7 +158,7 @@ export function Account() {
       <section className="dash-main">
         {tab === 'overview' && (
           <>
-            <div className="dash-hello"><div><h1>Hi, {first} 👋</h1><p>Here’s what’s happening with your account.</p></div><Link to="/collections/all" className="btn">Continue shopping</Link></div>
+            <div className="dash-hello"><div><span className="dash-eyebrow">My account</span><h1>Welcome back, <em>{first}</em></h1><p>Track your orders, saved favourites and details, all in one place.</p></div><Link to="/collections/all" className="btn">Continue shopping</Link></div>
             <div className="dash-card">
               <div className="dc-h"><h2>Recent orders</h2>{orders.length > 3 && <button className="link" onClick={() => go('orders')}>View all</button>}</div>
               {orders.length === 0

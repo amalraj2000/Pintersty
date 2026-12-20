@@ -34,11 +34,10 @@ const TABS = [
 
 const MAX_FILE_BYTES = 8 * 1024 * 1024
 
+// Banner 1 = the hero slider (any number of slides). Banners 2 and 3 are the two fixed promo banners on the home page.
 const cloneBanners = (list) =>
-  (Array.isArray(list) && list.length ? list : defaultSettings.banners).map((b) => ({
-    active: true,
-    ...b,
-  }))
+  (Array.isArray(list) && list.length ? list : defaultSettings.banners).map((b) => ({ active: true, ...b }))
+const clonePromos = (list) => defaultSettings.promos.map((d, i) => ({ ...d, ...(Array.isArray(list) ? list[i] : {}) }))
 
 const makeState = (settings = {}) => ({
   ...defaultSettings,
@@ -50,6 +49,7 @@ const makeState = (settings = {}) => ({
   freeShip: settings.freeShip ?? defaultSettings.freeShip,
   shipFee: settings.shipFee ?? defaultSettings.shipFee,
   banners: cloneBanners(settings.banners),
+  promos: clonePromos(settings.promos),
 })
 
 const dataUrlBytes = (u = '') => {
@@ -72,7 +72,7 @@ const sourceLabel = (img = '') => {
 }
 
 const defaultImageFor = (banner, idx) => {
-  const byId = defaultSettings.banners.find((b) => b.id === banner.id)
+  const byId = [...defaultSettings.banners, ...defaultSettings.promos].find((b) => b.id === banner.id)
   if (byId) return byId.image
   return defaultSettings.banners[idx % defaultSettings.banners.length]?.image || 'hero-desk'
 }
@@ -124,6 +124,7 @@ function BannerSlideCard({
   onDuplicate,
   onRemove,
   onNotify,
+  label,
 }) {
   const [drag, setDrag] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -158,7 +159,7 @@ function BannerSlideCard({
     <article className={`bn-card${banner.active === false ? ' inactive' : ''}`}>
       <div className="bn-card-head">
         <div className="bn-card-title">
-          <strong>Slide {idx + 1}</strong>
+          <strong>{label || `Slide ${idx + 1}`}</strong>
           <span className="bn-meta">
             {sourceLabel(banner.image)} · {banner.active === false ? 'Hidden' : 'Visible'}
           </span>
@@ -172,18 +173,26 @@ function BannerSlideCard({
               label={`Toggle slide ${idx + 1} visibility`}
             />
           </div>
-          <IconBtn title="Move slide up" disabled={idx === 0} onClick={() => onMove(-1)}>
-            <Svg n="up" size={15} />
-          </IconBtn>
-          <IconBtn title="Move slide down" disabled={idx === total - 1} onClick={() => onMove(1)}>
-            <Svg n="down" size={15} />
-          </IconBtn>
-          <IconBtn title="Duplicate slide" onClick={onDuplicate}>
-            <Svg n="copy" size={15} />
-          </IconBtn>
-          <IconBtn danger title="Remove slide" onClick={onRemove}>
-            <Svg n="trash" size={15} />
-          </IconBtn>
+          {onMove && (
+            <>
+              <IconBtn title="Move slide up" disabled={idx === 0} onClick={() => onMove(-1)}>
+                <Svg n="up" size={15} />
+              </IconBtn>
+              <IconBtn title="Move slide down" disabled={idx === total - 1} onClick={() => onMove(1)}>
+                <Svg n="down" size={15} />
+              </IconBtn>
+            </>
+          )}
+          {onDuplicate && (
+            <IconBtn title="Duplicate slide" onClick={onDuplicate}>
+              <Svg n="copy" size={15} />
+            </IconBtn>
+          )}
+          {onRemove && (
+            <IconBtn danger title="Remove slide" onClick={onRemove}>
+              <Svg n="trash" size={15} />
+            </IconBtn>
+          )}
         </div>
       </div>
 
@@ -378,6 +387,10 @@ export default function Settings() {
     }))
   }
 
+  const setPromo = (idx, patch) => {
+    setS((cur) => ({ ...cur, promos: cur.promos.map((b, i) => (i === idx ? { ...b, ...patch } : b)) }))
+  }
+
   const addBanner = () => {
     setS((cur) => ({
       ...cur,
@@ -428,7 +441,7 @@ export default function Settings() {
   }
 
   const restoreDefaultBanners = () => {
-    setS((cur) => ({ ...cur, banners: cloneBanners(defaultSettings.banners) }))
+    setS((cur) => ({ ...cur, banners: cloneBanners(defaultSettings.banners), promos: clonePromos(defaultSettings.promos) }))
     setResetAll(false)
     notify('Default banners restored. Save settings to publish.')
   }
@@ -614,10 +627,10 @@ export default function Settings() {
           <div className="bn-head">
             <div>
               <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: 'var(--adm-text)' }}>
-                Hero banner slides
+                Banner 1 · Hero slider
               </h2>
               <p style={{ margin: '4px 0 0', fontSize: 13.5, color: 'var(--adm-muted)' }}>
-                {activeBannerCount} of {s.banners.length} visible on the home page. Default banners are built in — upload your own image anytime or reset back to default.
+                Banner 1 is the slider at the top of the home page: add as many slides as you like. Banners 2 and 3 are the two fixed promo banners further down: you can edit them but not add more.
               </p>
             </div>
             <div className="mod-head-act">
@@ -625,7 +638,7 @@ export default function Settings() {
                 <Svg n="reset" size={14} /> Restore defaults
               </button>
               <button type="button" className="abtn" onClick={addBanner}>
-                <Svg n="plus" size={15} /> Add banner slide
+                <Svg n="plus" size={15} /> Add slide
               </button>
             </div>
           </div>
@@ -651,6 +664,27 @@ export default function Settings() {
               />
             ))}
           </div>
+
+          {s.promos.map((p, i) => (
+            <div key={p.id} className="set-stack">
+              <h2 style={{ margin: '14px 0 0', fontSize: 18, fontWeight: 700, color: 'var(--adm-text)' }}>
+                Banner {i + 2} · {i === 0 ? 'Gifts promo' : 'Cosy corner promo'}
+              </h2>
+              <p style={{ margin: '0 0 6px', fontSize: 13.5, color: 'var(--adm-muted)' }}>
+                One fixed banner on the home page. Edit its text, link and image, or hide it.
+              </p>
+              <div className="bn-list">
+                <BannerSlideCard
+                  banner={p}
+                  idx={i}
+                  total={2}
+                  label={`Banner ${i + 2}`}
+                  onChange={(patch) => setPromo(i, patch)}
+                  onNotify={notify}
+                />
+              </div>
+            </div>
+          ))}
         </div>
       )}
 

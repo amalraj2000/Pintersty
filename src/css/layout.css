@@ -144,8 +144,9 @@
 
 /* ===== footer hover motion ===== */
 .ft-col a{padding:6px 0 6px 0;transition:transform .3s var(--ease),padding .3s var(--ease),color .2s}
-.ft-col a::before{content:"→";position:absolute;left:-20px;top:50%;transform:translateY(-50%) translateX(-6px);opacity:0;transition:.3s var(--ease);font-weight:700}
-.ft-col a:hover{transform:translateX(22px);color:#fff;opacity:1}
+.ft-col a::before{content:"→";position:absolute;left:-24px;top:50%;transform:translateY(-50%) translateX(-6px);opacity:0;transition:.3s var(--ease);font-weight:700}
+.ft-col a:hover{transform:translateX(24px);color:#fff;opacity:1}
+.ft-col a::after{left:0;bottom:1px}
 .ft-col a:hover::before{opacity:1;transform:translateY(-50%) translateX(0)}
 .ft-col h4{position:relative;width:fit-content;transition:transform .3s var(--ease)}
 .ft-col h4::after{content:"";position:absolute;left:0;bottom:-5px;height:3px;width:28px;border-radius:3px;background:#fff;opacity:.7;transition:width .4s var(--ease)}
@@ -179,7 +180,7 @@
 @keyframes ftSocial{from{opacity:0;transform:translateY(30px) scale(0) rotate(-120deg)}}
 .ft-in .ft-col h4{animation:ftUp .7s var(--ease) both}
 .ft-in .ft-col:nth-of-type(2) h4{animation-delay:.5s}.ft-in .ft-col:nth-of-type(3) h4{animation-delay:.65s}.ft-in .ft-col:nth-of-type(4) h4{animation-delay:.8s}
-.ft-in .ft-col a{animation:ftLink .7s var(--ease) both;animation-delay:calc(.7s + var(--c,0) * .1s + var(--l,0) * .07s)}
+.ft-in .ft-col a{animation:ftLink .7s var(--ease) backwards;animation-delay:calc(.7s + var(--c,0) * .1s + var(--l,0) * .07s)}
 .ft-in .ft-col:nth-of-type(2){--c:0}.ft-in .ft-col:nth-of-type(3){--c:1}.ft-in .ft-col:nth-of-type(4){--c:2}
 .ft-in .ft-col a:nth-of-type(1){--l:1}.ft-in .ft-col a:nth-of-type(2){--l:2}.ft-in .ft-col a:nth-of-type(3){--l:3}.ft-in .ft-col a:nth-of-type(4){--l:4}.ft-in .ft-col a:nth-of-type(5){--l:5}
 @keyframes ftLink{from{opacity:0;transform:translateX(-26px)}}

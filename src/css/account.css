@@ -320,3 +320,12 @@ label.fld>input:-webkit-autofill,label.fld>input:-webkit-autofill:focus{-webkit-
 /* wishlist cards: same size as the shop grid */
 @media(min-width:1024px){.dash-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}}
 @media(min-width:1200px){.dash-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+
+/* premium greeting */
+.dash-hello{padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.dash-eyebrow{display:inline-block;font:700 .72rem var(--font);letter-spacing:.16em;text-transform:uppercase;color:var(--pink);margin-bottom:8px;padding-left:26px;position:relative}
+.dash-eyebrow::before{content:"";position:absolute;left:0;top:50%;width:18px;height:2px;border-radius:2px;background:var(--pink)}
+.dash-hello h1{letter-spacing:-.015em;line-height:1.1;margin:0}
+.dash-hello h1 em{font-style:normal;background:linear-gradient(90deg,var(--pink),#ff7ab0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.dash-hello p{margin:8px 0 0;font-size:.95rem;max-width:60ch}
+@media(max-width:767px){.dash-hello{padding-bottom:14px}.dash-hello p{font-size:.88rem}}

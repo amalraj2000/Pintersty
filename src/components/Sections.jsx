@@ -10,7 +10,7 @@ import { categories, products, priceBands, testimonials, FREE_SHIP, settings } f
 export function SectionHead({ icon, title, to, center }) {
   return (
     <Reveal className={`sh ${center ? 'center' : ''}`}>
-      <h2>{icon && <Icon n={icon} size={26} sw={1.8} className="sh-ic" />}{title}</h2>
+      <h2>{title}</h2>
       {to && <Link to={to} className="sh-all">View All <Icon n="arrow" size={16} sw={2.2} /></Link>}
     </Reveal>
   )

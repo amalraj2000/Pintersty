@@ -99,11 +99,14 @@ export function Hero() {
 }
 
 function PhotoBanner({ to, imgKey, title, subtitle, cta = 'Shop Now', badge, cls = '' }) {
+  const external = /^https?:\/\//.test(to || '')
+  const Wrap = external ? 'a' : Link
+  const wrapProps = external ? { href: to, target: '_blank', rel: 'noopener noreferrer' } : { to: to || '/' }
   const [err, setErr] = useState(false)
   const src = !err ? bannerImg(imgKey) : ''
   return (
     <Reveal className="container bn-wrap">
-      <Link to={to} className={`real-bn ${cls}`}>
+      <Wrap {...wrapProps} className={`real-bn ${cls}`}>
         {src && (
           <LazyImage
             src={src}
@@ -121,23 +124,21 @@ function PhotoBanner({ to, imgKey, title, subtitle, cta = 'Shop Now', badge, cls
             {cta} <Icon n="arrow" size={16} sw={2.2} style={{ transform: 'rotate(45deg)' }} />
           </span>
         </div>
-      </Link>
+      </Wrap>
     </Reveal>
   )
 }
 
-export function BannerToo({ to = '/collections/gift-picks' }) {
-  return (
-    <PhotoBanner
-      to={to}
-      imgKey="promo-gifts"
-      badge="Curated Bundles"
-      title="Gifts that say it for you."
-      subtitle="Pastel blind boxes, bow charms & stationery treasures wrapped with love."
-      cta="Shop Gift Picks"
-      cls="bn-gifts"
-    />
-  )
+// the two home-page promo banners are edited in admin (Site settings > Banners); the defaults live in seed.js
+const promo = (n) => {
+  const p = Array.isArray(settings?.promos) && settings.promos[n] ? settings.promos[n] : defaultSettings.promos[n]
+  return { ...defaultSettings.promos[n], ...p }
+}
+
+export function BannerToo() {
+  const p = promo(0)
+  if (p.active === false) return null
+  return <PhotoBanner to={p.ctaLink} imgKey={p.image} badge={p.badge} title={p.title} subtitle={p.subtitle} cta={p.ctaText} cls="bn-gifts" />
 }
 
 export function BannerBite({ to = '/collections/popular' }) {
@@ -154,18 +155,10 @@ export function BannerBite({ to = '/collections/popular' }) {
   )
 }
 
-export function BannerCool({ to = '/collections/home-room-decor' }) {
-  return (
-    <PhotoBanner
-      to={to}
-      imgKey="promo-cozy"
-      badge="Room Aesthetic"
-      title="Cosy corners. Happy hearts."
-      subtitle="Warm night lamps, soy candles & pastel home accents for your desk."
-      cta="Explore Decor"
-      cls="bn-cozy"
-    />
-  )
+export function BannerCool() {
+  const p = promo(1)
+  if (p.active === false) return null
+  return <PhotoBanner to={p.ctaLink} imgKey={p.image} badge={p.badge} title={p.title} subtitle={p.subtitle} cta={p.ctaText} cls="bn-cozy" />
 }
 
 export function BannerSmall({ to = '/collections/home-room-decor' }) {

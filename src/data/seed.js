@@ -7,6 +7,11 @@ export const defaultSettings = {
   facebook: 'https://www.facebook.com/profile.php?id=61597746206298&mibextid=wwXIfr&mibextid=wwXIfr',
   freeShip: 1000, shipFee: 60, codEnabled: true, announcementOn: true, newsletterOn: true,
   promoText: '✨ FREE SHIPPING ON ORDERS OVER ₹1,000 • COD AVAILABLE • SAME-DAY DISPATCH 🌸', defaultTheme: 'berry', maintenance: false,
+  // the two fixed promo banners on the home page (the hero slider above them is `banners`)
+  promos: [
+    { id: 'p1', badge: 'Curated Bundles', title: 'Gifts that say it for you.', subtitle: 'Pastel blind boxes, bow charms & stationery treasures wrapped with love.', ctaText: 'Shop Gift Picks', ctaLink: '/collections/gift-picks', image: 'promo-gifts', active: true },
+    { id: 'p2', badge: 'Room Aesthetic', title: 'Cosy corners. Happy hearts.', subtitle: 'Warm night lamps, soy candles & pastel home accents for your desk.', ctaText: 'Explore Decor', ctaLink: '/collections/home-room-decor', image: 'promo-cozy', active: true },
+  ],
   banners: [
     {
       id: 'b1',
