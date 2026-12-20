@@ -224,10 +224,12 @@ function CatPanel() {
 }
 
 export default function Header() {
-  const { count, wishlist, user, openDrawer, openAuth } = useStore()
+  const { count, wishlist, user, orders, openDrawer, openAuth, logout } = useStore()
   const [menu, setMenu] = useState(false)
   const [search, setSearch] = useState(false)
-  const { pathname } = useLocation()
+  const { pathname, search: qs } = useLocation()
+  const onAccount = /^\/account/.test(pathname) && !!user
+  const acctTab = new URLSearchParams(qs).get('tab') || 'overview'
   useEffect(() => { setMenu(false); setSearch(false) }, [pathname])
   useEffect(() => { document.body.style.overflow = menu ? 'hidden' : '' }, [menu])
   const wish = user
@@ -252,14 +254,29 @@ export default function Header() {
         <div className="container hdr-main">
           <button className="hd-burger m-only" onClick={() => setMenu(true)} aria-label="Open menu"><Icon n="sort" size={26} sw={2} /></button>
           <div className="hdr-logo"><Logo size="md" /></div>
-          <div className="hdr-search d-only"><SearchBox /></div>
+          {onAccount ? (
+            <nav className="hdr-search d-only hdr-acct" aria-label="Account">
+              {[['overview', 'Overview', 'home'], ['orders', 'My orders', 'package'], ['wishlist', 'Wishlist', 'heart'], ['profile', 'Profile', 'user']].map(([k, label, ic]) => (
+                <Link key={k} to={k === 'overview' ? '/account' : `/account?tab=${k}`} className={acctTab === k ? 'active' : ''} aria-current={acctTab === k ? 'page' : undefined}>
+                  <Icon n={ic} size={18} />{label}
+                  {k === 'orders' && orders.length > 0 && <em className="hn-count">{orders.length}</em>}
+                  {k === 'wishlist' && wishlist.length > 0 && <em className="hn-count">{wishlist.length}</em>}
+                </Link>
+              ))}
+              <button type="button" className="acct-out" onClick={logout} aria-label="Log out" title="Log out"><Icon n="logout" size={20} /></button>
+            </nav>
+          ) : <div className="hdr-search d-only"><SearchBox /></div>}
           <div className="hdr-icons">
-            <button className="hd-ic m-only" onClick={() => setSearch(true)} aria-label="Search"><Icon n="search" size={26} /></button>
+            <button className={`hd-ic m-only${onAccount ? ' no-m' : ''}`} onClick={() => setSearch(true)} aria-label="Search"><Icon n="search" size={26} /></button>
+            {/* on the account page these two are already in the tab row, so they are not repeated */}
+            {!onAccount && (<>
             <span className="d-only">{user ? <AccountMenu /> : <button type="button" className="hd-ic" onClick={() => openAuth('login')} aria-label="Log in or sign up"><Icon n="user" size={26} /><span>Account</span></button>}</span>
             <span className="d-only">{wish}</span>
-            <button className={`hd-ic ${count ? 'bump' : ''}`} key={count} onClick={openDrawer} aria-label="Cart"><Icon n="bag" size={26} /><span>Cart</span>{count > 0 && <i>{count}</i>}</button>
+            </>)}
+            <button className={`hd-ic ${count ? 'bump' : ''}${onAccount ? ' no-d no-m' : ''}`} key={count} onClick={openDrawer} aria-label="Cart"><Icon n="bag" size={26} /><span>Cart</span>{count > 0 && <i>{count}</i>}</button>
           </div>
         </div>
+        {!onAccount && (
         <nav className="hdr-nav d-only" aria-label="Main">
           <div className="container hn-in">
             <div className="hn-drop hn-all">
@@ -274,6 +291,7 @@ export default function Header() {
             <Link className="hn-deals" to="/collections/popular"><Icon n="sparkles" size={18} />Special Deals</Link>
           </div>
         </nav>
+        )}
       </header>
       {search && <SearchOverlay onClose={() => setSearch(false)} />}
       <MobileMenu open={menu} onClose={() => setMenu(false)} />
@@ -282,19 +300,33 @@ export default function Header() {
 }
 
 export function MobileBar() {
-  const { wishlist, count, openDrawer, user, openAuth } = useStore()
-  const { pathname } = useLocation()
+  const { wishlist, count, openDrawer, user, openAuth, orders, logout } = useStore()
+  const { pathname, search: qs } = useLocation()
+  const onAccount = /^\/account/.test(pathname) && !!user
+  const acctTab = new URLSearchParams(qs).get('tab') || 'overview'
   const T = ({ to, icon, label, badge, on, onClick }) => {
     const inner = <><span className="ico"><Icon n={icon} size={24} />{badge > 0 && <i>{badge}</i>}</span><em>{label}</em></>
     return to ? <Link to={to} className={on ? 'on' : ''}>{inner}</Link> : <button type="button" onClick={onClick} className={on ? 'on' : ''}>{inner}</button>
   }
   return (
-    <nav className="mbar" aria-label="Quick navigation">
+    <>
+    {onAccount && (
+      // phones only (CSS): on the account page the bottom bar becomes the account menu
+      <nav className="mbar mbar-acct" aria-label="Account">
+        <T to="/account" icon="home" label="Overview" on={acctTab === 'overview'} />
+        <T to="/account?tab=orders" icon="package" label="My orders" badge={orders.length} on={acctTab === 'orders'} />
+        <T to="/account?tab=wishlist" icon="heart" label="Wishlist" badge={wishlist.length} on={acctTab === 'wishlist'} />
+        <T to="/account?tab=profile" icon="user" label="Profile" on={acctTab === 'profile'} />
+        <T icon="logout" label="Log out" onClick={logout} />
+      </nav>
+    )}
+    <nav className={`mbar${onAccount ? ' on-acct' : ''}`} aria-label="Quick navigation">
       <T to="/" icon="home" label="Home" on={pathname === '/'} />
       <T to="/collections/all" icon="grid" label="Shop" on={pathname.startsWith('/collections')} />
       {user ? <T to="/wishlist" icon="heart" label="Wishlist" badge={wishlist.length} on={pathname === '/wishlist'} /> : <T icon="heart" label="Wishlist" onClick={() => openAuth('login')} />}
       <T icon="bag" label="Cart" badge={count} onClick={openDrawer} />
       {user ? <T to="/account" icon="user" label="Account" on={pathname.startsWith('/account')} /> : <T icon="user" label="Account" onClick={() => openAuth('login')} />}
     </nav>
+    </>
   )
 }

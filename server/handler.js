@@ -1,7 +1,7 @@
 import crypto from 'node:crypto'
 import { db, ensure, checkPassword, hashPassword, insProduct, insCategory, insReview, mapProduct, mapCategory, mapOrder, mapReview, mapAdmin, mapCustomer, PERMS } from './db.js'
 import { defaultSettings } from '../src/data/seed.js'
-import { validateCheckout, validateAddress } from '../src/data/validate.js'
+import { validateCheckout, validateAddress, rules, cleanPhone } from '../src/data/validate.js'
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
 const secret = () => process.env.SESSION_SECRET || process.env.TURSO_AUTH_TOKEN || 'dev-secret'
@@ -245,6 +245,18 @@ export default async function handler(req, res) {
         return send(res, 200, { ok: true })
       }
       fail(405, 'Method not allowed.')
+    }
+    if (m === 'PATCH' && key === 'customer/me') {
+      const me = await requireCustomer(req)
+      const b = body && typeof body === 'object' && !Array.isArray(body) ? body : {}
+      const fields = {}
+      const nameErr = rules.name(b.name); if (nameErr) fields.name = nameErr
+      const phoneErr = rules.phone(b.phone); if (phoneErr) fields.phone = phoneErr
+      if (Object.keys(fields).length) fail(422, 'Please fix the highlighted fields.', fields)
+      const name = String(b.name).replace(/\s+/g, ' ').trim(), phone = cleanPhone(b.phone)
+      await c.execute({ sql: 'UPDATE customers SET name=?, phone=? WHERE id=?', args: [name, phone, me.id] })
+      const r = await c.execute({ sql: 'SELECT * FROM customers WHERE id=?', args: [me.id] })
+      return send(res, 200, { customer: mapCustomer(r.rows[0]) })
     }
     if (m === 'GET' && key === 'customer/me') return send(res, 200, { customer: await requireCustomer(req) })
     if (m === 'GET' && key === 'customer/orders') {

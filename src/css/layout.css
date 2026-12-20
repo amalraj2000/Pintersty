@@ -232,3 +232,23 @@
 .ft-col a{padding:3px 0;font-size:.9rem}
 .ft-bottom{margin-top:18px;padding-top:12px;font-size:.84rem}
 @media(max-width:1023px){.ft{margin-top:36px;padding-top:26px}.ft-grid{gap:18px 22px}.ft-col a{padding:4px 0}}
+
+/* account page: the white header holds the account tabs (desktop); the sidebar is only for phone/tablet */
+.hn-count{font-style:normal;min-width:20px;height:20px;padding:0 6px;margin-left:2px;border-radius:99px;background:var(--pink);color:#fff;font:700 11.5px/20px var(--font);text-align:center}
+.hdr-search.hdr-acct{align-items:center;justify-content:flex-end;gap:6px;max-width:none;flex:1;flex-wrap:nowrap}
+@media(min-width:1024px){.hdr-search.hdr-acct{display:flex}}
+.hdr-acct a,.hdr-acct .acct-out{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:0 16px;border-radius:var(--pill);border:0;background:none;color:var(--ink);font:600 .95rem var(--font);white-space:nowrap;cursor:pointer;transition:background .2s,color .2s}
+.hdr-acct a:hover,.hdr-acct .acct-out:hover{background:var(--blush);color:var(--pink)}
+.hdr-acct a.active{background:var(--rose);color:var(--pink)}
+.hdr-acct .acct-out{margin-left:8px;width:42px;padding:0;justify-content:center;background:var(--blush);color:var(--pink)}
+@media(min-width:1024px) and (max-width:1180px){.hdr-acct a{padding:0 10px;font-size:.88rem;gap:5px}.hdr-main{gap:12px}}
+
+/* account page (desktop): no cart button in the header */
+@media(min-width:1024px){.hd-ic.no-d{display:none}}
+
+/* account page (phones): no search or cart icon in the header */
+@media(max-width:767px){.hd-ic.no-m{display:none}}
+
+/* phones, account page: the bottom bar is the account menu (Overview / My orders / Wishlist / Profile / Log out) */
+.mbar.mbar-acct{display:none}
+@media(max-width:767px){.mbar.mbar-acct{display:grid}.mbar.on-acct{display:none}}

@@ -74,6 +74,10 @@ export function StoreProvider({ children }) {
         } else setToast(`Welcome, ${customer.name} 💗`)
       },
       logout: () => { setCustomerToken(null); setUser(null); setOrders([]); setCart([]); setWishlist([]); setDrawer(false) },
+      updateProfile: async (d) => {
+        const r = await api('/api/customer/me', { method: 'PATCH', customer: true, body: d })
+        setUser((u) => ({ ...u, ...r.customer })); return r.customer
+      },
       placeOrder: async (details) => {
         const order = await api('/api/orders', { method: 'POST', customer: true, body: { items: lines.map((l) => ({ id: l.id, qty: l.qty })), customer: details.customer, payment: details.payment, code: details.code, addressId: details.addressId } })
         if (user && details.customer?.name) setUser((u) => (u ? { ...u, name: details.customer.name } : u)) // keep the account name in step with the name used at checkout

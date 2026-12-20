@@ -1,3 +1,4 @@
+import EmptyWishlist from '../components/EmptyWishlist.jsx'
 import { useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../context/Store.jsx'
@@ -6,6 +7,7 @@ import { Art } from '../components/ProductCard.jsx'
 import { Icon } from '../components/Icons.jsx'
 import AuthForm from '../components/AuthForm.jsx'
 import { api } from '../api.js'
+import { rules, cleanPhone } from '../data/validate.js'
 import { products, byId, money } from '../data/products.js'
 
 const STEPS = ['Order placed', 'Packed', 'Shipped', 'Delivered']
@@ -73,46 +75,90 @@ function OrderRow({ o }) {
   )
 }
 
+function ProfileCard() {
+  const { user, updateProfile } = useStore()
+  const [edit, setEdit] = useState(false)
+  const [f, setF] = useState({ name: user.name || '', phone: user.phone || '' })
+  const [err, setErr] = useState({})
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const open = () => { setF({ name: user.name || '', phone: user.phone || '' }); setErr({}); setMsg(''); setEdit(true) }
+  const set = (k, v) => { setF((x) => ({ ...x, [k]: k === 'phone' ? v.replace(/[^\d+\s-]/g, '') : v })); setErr((e) => ({ ...e, [k]: '' })) }
+  const save = async (e) => {
+    e.preventDefault()
+    const er = { name: rules.name(f.name), phone: rules.phone(f.phone) }
+    if (er.name || er.phone) return setErr(er)
+    setBusy(true); setMsg('')
+    try { await updateProfile({ name: f.name, phone: cleanPhone(f.phone) }); setEdit(false); setMsg('Profile updated 💗') }
+    catch (x) { setErr(x.fields || {}); if (!x.fields) setMsg(x.message || 'Could not save. Try again.') }
+    setBusy(false)
+  }
+  return (
+    <div className="pf">
+      <div className="pf-card">
+        <div className="pf-top">
+          <h2>Your details</h2>
+          {!edit && <button type="button" className="btn sm ghost pf-edit" onClick={open}><Icon n="edit" size={15} /> Edit</button>}
+        </div>
+        {msg && !edit && <p className="pf-msg" role="status">{msg}</p>}
+        {edit ? (
+          <form className="pf-form" onSubmit={save} noValidate>
+            <label className="pf-f">Full name
+              <input value={f.name} onChange={(e) => set('name', e.target.value)} maxLength={60} autoComplete="name" aria-invalid={!!err.name} />
+              {err.name && <span className="fld-err">{err.name}</span>}
+            </label>
+            <label className="pf-f">Mobile number
+              <input value={f.phone} onChange={(e) => set('phone', e.target.value)} inputMode="numeric" maxLength={16} autoComplete="tel" aria-invalid={!!err.phone} />
+              {err.phone && <span className="fld-err">{err.phone}</span>}
+            </label>
+            <label className="pf-f">Email <small>(your login, can’t be changed)</small>
+              <input value={user.email} disabled />
+            </label>
+            {msg && <p className="error">{msg}</p>}
+            <div className="pf-acts">
+              <button type="button" className="btn ghost" onClick={() => setEdit(false)} disabled={busy}>Cancel</button>
+              <button type="submit" className="btn" disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</button>
+            </div>
+          </form>
+        ) : (
+          <dl className="pf-list">
+            <div><dt>Full name</dt><dd>{user.name}</dd></div>
+            <div><dt>Email</dt><dd>{user.email}</dd></div>
+            <div><dt>Mobile</dt><dd>{user.phone || <em>Not added</em>}</dd></div>
+          </dl>
+        )}
+      </div>
+    </div>
+  )
+}
+
 export function Account() {
   const { user, logout, orders, wishlist } = useStore()
   const [params, setParams] = useSearchParams()
   if (!user) return <Navigate to="/login" />
   const tab = TABS.some(([k]) => k === params.get('tab')) ? params.get('tab') : 'overview'
   const go = (k) => setParams(k === 'overview' ? {} : { tab: k })
-  const spent = orders.reduce((a, o) => a + (o.status === 'Cancelled' ? 0 : o.total), 0)
-  const active = orders.filter((o) => !['Delivered', 'Cancelled'].includes(o.status))
   const saved = products.filter((p) => wishlist.includes(p.id))
   const first = user.name.trim().split(' ')[0]
 
   return (
     <div className="container section dash">
-      <aside className="dash-side">
-        <div className="dash-me">
-          <span className="avatar">{user.name.trim()[0]?.toUpperCase()}</span>
-          <div><b>{user.name}</b><small>{user.email}</small></div>
-        </div>
-        <nav className="dash-nav" aria-label="Account">
-          {TABS.map(([k, label, icon]) => (
-            <button key={k} className={tab === k ? 'on' : ''} onClick={() => go(k)} aria-current={tab === k ? 'page' : undefined}>
-              <Icon n={icon} size={19} /><span>{label}</span>
-              {k === 'orders' && orders.length > 0 && <em>{orders.length}</em>}
-              {k === 'wishlist' && wishlist.length > 0 && <em>{wishlist.length}</em>}
-            </button>
-          ))}
-        </nav>
-        <button className="dash-out" onClick={logout}>Log out</button>
-      </aside>
+      {/* desktop: the account tabs live in the header; phone/tablet: this strip replaces the old side menu */}
+      <nav className="dash-tabs" aria-label="Account">
+        {TABS.map(([k, label, icon]) => (
+          <button key={k} className={tab === k ? 'on' : ''} onClick={() => go(k)} aria-current={tab === k ? 'page' : undefined}>
+            <Icon n={icon} size={17} /><span>{label}</span>
+            {k === 'orders' && orders.length > 0 && <em>{orders.length}</em>}
+            {k === 'wishlist' && wishlist.length > 0 && <em>{wishlist.length}</em>}
+          </button>
+        ))}
+        <button className="out" onClick={logout} aria-label="Log out" title="Log out"><Icon n="logout" size={19} /></button>
+      </nav>
 
       <section className="dash-main">
         {tab === 'overview' && (
           <>
             <div className="dash-hello"><div><h1>Hi, {first} 👋</h1><p>Here’s what’s happening with your account.</p></div><Link to="/collections/all" className="btn">Continue shopping</Link></div>
-            <div className="dash-stats">
-              <button onClick={() => go('orders')}><span className="ds-ic"><Icon n="package" size={22} /></span><b>{orders.length}</b><small>Total orders</small></button>
-              <button onClick={() => go('orders')}><span className="ds-ic"><Icon n="truck" size={22} /></span><b>{active.length}</b><small>On the way</small></button>
-              <button onClick={() => go('wishlist')}><span className="ds-ic"><Icon n="heart" size={22} /></span><b>{wishlist.length}</b><small>Saved items</small></button>
-              <div><span className="ds-ic"><Icon n="bag" size={22} /></span><b className="pr">{money(spent)}</b><small>Total spent</small></div>
-            </div>
             <div className="dash-card">
               <div className="dc-h"><h2>Recent orders</h2>{orders.length > 3 && <button className="link" onClick={() => go('orders')}>View all</button>}</div>
               {orders.length === 0
@@ -136,22 +182,14 @@ export function Account() {
             <div className="dash-hello"><div><h1>Wishlist</h1><p>Things you’ve saved for later.</p></div></div>
             {saved.length
               ? <div className="grid dash-grid">{saved.map((p) => <ProductCard key={p.id} p={p} />)}</div>
-              : <div className="dash-card"><div className="dash-empty"><Icon n="heart" size={40} /><h3>Your wishlist is empty</h3><p>Tap the heart on anything you love and it will wait for you here.</p><Link to="/collections/all" className="btn">Browse products</Link></div></div>}
+              : <EmptyWishlist />}
           </>
         )}
 
         {tab === 'profile' && (
           <>
             <div className="dash-hello"><div><h1>Profile</h1><p>Your account details.</p></div></div>
-            <div className="dash-card">
-              <dl className="dash-dl">
-                <div><dt>Full name</dt><dd>{user.name}</dd></div>
-                <div><dt>Email</dt><dd>{user.email}</dd></div>
-                {user.phone && <div><dt>Phone</dt><dd>{user.phone}</dd></div>}
-                {user.created && <div><dt>Member since</dt><dd>{fmtDate(user.created, true)}</dd></div>}
-              </dl>
-              <p className="muted dash-note">Need to change something? Message us on WhatsApp or email hello@pintersty.com.</p>
-            </div>
+            <ProfileCard />
           </>
         )}
       </section>
@@ -167,7 +205,7 @@ export function Wishlist() {
       <div className="pg-head"><h1 className="page-h">My Wishlist</h1>{list.length > 0 && <span className="count-pill">{list.length} item{list.length > 1 ? 's' : ''}</span>}</div>
       {list.length
         ? <div className="pgrid">{list.map((p) => <ProductCard key={p.id} p={p} />)}</div>
-        : <div className="empty wl-empty"><Icon n="heart" size={30} /><h3>Nothing saved yet</h3><p>Tap the heart on anything you love.</p><Link to="/collections/all" className="btn sm">Browse products</Link></div>}
+        : <EmptyWishlist />}
     </div>
   )
 }
