@@ -6,14 +6,14 @@ import { Icon } from './Icons.jsx'
 import { LazyImage } from './Skeleton.jsx'
 import { bannerImg } from '../data/images.js'
 import { defaultSettings, settings } from '../data/products.js'
-import { isXmasSeason, withXmas, XMAS_ID } from '../data/season.js'
+import { isXmasSeason, withSeasonal, XMAS_ID, NEWYEAR_ID } from '../data/season.js'
 
 
 export function Hero() {
   // the Christmas slide is a normal editable slide (admin → Site settings → Banners); it only shows from 1 to 31 December
   const raw = Array.isArray(settings?.banners) && settings.banners.length ? settings.banners : defaultSettings.banners
   const season = isXmasSeason()
-  const all = withXmas(raw).filter((b) => b.active !== false && (b.id !== XMAS_ID || season))
+  const all = withSeasonal(raw).filter((b) => b.active !== false && (b.id !== XMAS_ID || season))
   const slides = all.length ? all : defaultSettings.banners
   const [idx, setIdx] = useState(0)
   const [paused, setPaused] = useState(false)
@@ -49,7 +49,7 @@ export function Hero() {
             return (
               <div
                 key={b.id || i}
-                className={`hero-banner-slide ${active ? 'on' : ''}${b.id === XMAS_ID ? ' xmas' : ''}`}
+                className={`hero-banner-slide ${active ? 'on' : ''}${b.id === XMAS_ID ? ' xmas' : b.id === NEWYEAR_ID ? ' newyear' : ''}`}
                 aria-hidden={!active}
               >
                 {src && (

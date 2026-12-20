@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { withXmas, XMAS_ID } from '../../data/season.js'
+import { withSeasonal, XMAS_ID, NEWYEAR_ID } from '../../data/season.js'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { useAdmin } from '../adminStore.jsx'
 import { ConfirmModal, Field, IconBtn, Modal, Svg, Switch } from '../ui.jsx'
@@ -38,7 +38,7 @@ const MAX_FILE_BYTES = 8 * 1024 * 1024
 
 // Banner 1 = the hero slider (any number of slides). Banners 2 and 3 are the two fixed promo banners on the home page.
 const cloneBanners = (list) =>
-  withXmas(Array.isArray(list) && list.length ? list : defaultSettings.banners).map((b) => ({ active: true, ...b }))
+  withSeasonal(Array.isArray(list) && list.length ? list : defaultSettings.banners).map((b) => ({ active: true, ...b }))
 const clonePromos = (list) => defaultSettings.promos.map((d, i) => ({ ...d, ...(Array.isArray(list) ? list[i] : {}) }))
 
 const makeState = (settings = {}) => ({
@@ -162,7 +162,7 @@ function BannerSlideCard({
         <div className="bn-card-title">
           <strong>{label || `Slide ${idx + 1}`}</strong>
           <span className="bn-meta">
-            {banner.id === XMAS_ID ? 'Seasonal · shows on the storefront 1–31 December' : `${sourceLabel(banner.image)} · ${banner.active === false ? 'Hidden' : 'Visible'}`}
+            {banner.id === XMAS_ID ? 'Seasonal · shows on the storefront 1–31 December' : banner.id === NEWYEAR_ID ? `Seasonal · ${banner.active === false ? 'switched off: turn it on when you want it' : 'shown on the storefront'}` : `${sourceLabel(banner.image)} · ${banner.active === false ? 'Hidden' : 'Visible'}`}
           </span>
         </div>
         <div className="bn-card-tools">
@@ -199,7 +199,7 @@ function BannerSlideCard({
 
       <div className="bn-body">
         <div className="bn-visual">
-          <div className={`bn-preview${onMove ? ' hero' : ''}${banner.id === XMAS_ID ? ' xmas' : ''}`} aria-label={`Live preview of slide ${idx + 1}`}>
+          <div className={`bn-preview${onMove ? ' hero' : ''}${banner.id === XMAS_ID ? ' xmas' : banner.id === NEWYEAR_ID ? ' newyear' : ''}`} aria-label={`Live preview of slide ${idx + 1}`}>
             {previewSrc && (
               <img
                 src={previewSrc}
@@ -210,7 +210,7 @@ function BannerSlideCard({
             )}
             <div className="bn-preview-scrim" aria-hidden="true" />
             {onMove && banner.badge && <span className="bn-burst" aria-hidden="true"><b>{banner.badge}</b></span>}
-            {onMove && banner.id === XMAS_ID && <span className="bn-snow" aria-hidden="true" />}
+            {onMove && (banner.id === XMAS_ID || banner.id === NEWYEAR_ID) && <span className="bn-snow" aria-hidden="true" />}
             <div className="bn-preview-copy">
               {banner.badge && <span className="bn-preview-kicker">{banner.badge}</span>}
               <h4>{banner.title || 'Your banner headline'}</h4>
