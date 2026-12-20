@@ -259,7 +259,7 @@ export default function Header() {
       <header className="hdr">
         <div className="container hdr-main">
           <button className="hd-burger m-only" onClick={() => setMenu(true)} aria-label="Open menu"><Icon n="sort" size={26} sw={2} /></button>
-          <div className="hdr-logo"><Logo size="md" /></div>
+          <div className="hdr-logo"><Logo size="md" cap /></div>
           {onAccount ? (
             <nav className="hdr-search d-only hdr-acct" aria-label="Account">
               {[['overview', 'Overview', 'home'], ['orders', 'My orders', 'package'], ['wishlist', 'Wishlist', 'heart'], ['profile', 'Profile', 'user']].map(([k, label, ic]) => (
