@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useAdmin } from '../adminStore.jsx'
-import { AdmSelect, Badge, ConfirmModal, DataTable, Field, IconBtn, ImageThumb, Modal, Svg, Switch } from '../ui.jsx'
+import { AdmSelect, Badge, ConfirmModal, DataTable, Field, IconBtn, ImageThumb, Modal, Svg, Switch, Stats } from '../ui.jsx'
 
 const blank = { name: '', emoji: '', color: '#ffd6e8', image: '', subs: [], status: 'active' }
 export const slugify = (s) => s.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
@@ -177,28 +177,12 @@ export default function Categories() {
         </div>
       </div>
 
-      <div className="meta-strip" aria-label="Categories summary">
-        <div className="meta-cell">
-          <small>Total categories</small>
-          <strong>{stats.total}</strong>
-          <span>Storefront groups</span>
-        </div>
-        <div className="meta-cell">
-          <small>Active</small>
-          <strong>{stats.active}</strong>
-          <span>Visible to shoppers</span>
-        </div>
-        <div className="meta-cell">
-          <small>Inactive</small>
-          <strong>{stats.inactive}</strong>
-          <span>Hidden from store</span>
-        </div>
-        <div className="meta-cell">
-          <small>Products assigned</small>
-          <strong>{stats.products}</strong>
-          <span>Across categories</span>
-        </div>
-      </div>
+      <Stats label="Categories summary" items={[
+        { label: 'Total categories', value: stats.total, sub: 'Storefront groups' },
+        { label: 'Active', value: stats.active, sub: 'Visible to shoppers' },
+        { label: 'Inactive', value: stats.inactive, sub: 'Hidden from store' },
+        { label: 'Products assigned', value: stats.products, sub: 'Across categories' },
+      ]} />
 
       <DataTable
         rows={categories}

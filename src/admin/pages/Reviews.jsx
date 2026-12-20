@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useAdmin } from '../adminStore.jsx'
-import { AdmSelect, ConfirmModal, DataTable, Field, IconBtn, Modal, Svg, fdate } from '../ui.jsx'
+import { AdmSelect, ConfirmModal, DataTable, Field, IconBtn, Modal, Svg, fdate, Stats } from '../ui.jsx'
 
 const STATUS_OPTS = [
   { value: 'pending', label: 'Pending' },
@@ -138,28 +138,12 @@ export default function Reviews() {
         </div>
       </div>
 
-      <div className="meta-strip" aria-label="Reviews summary">
-        <div className="meta-cell">
-          <small>Total reviews</small>
-          <strong>{stats.total}</strong>
-          <span>All submissions</span>
-        </div>
-        <div className="meta-cell">
-          <small>Approved</small>
-          <strong>{stats.approved}</strong>
-          <span>Visible on store</span>
-        </div>
-        <div className="meta-cell">
-          <small>Pending</small>
-          <strong>{stats.pending}</strong>
-          <span>Needs moderation</span>
-        </div>
-        <div className="meta-cell">
-          <small>Average rating</small>
-          <strong>{stats.avg}</strong>
-          <span>Out of 5.0</span>
-        </div>
-      </div>
+      <Stats label="Reviews summary" items={[
+        { label: 'Total reviews', value: stats.total, sub: 'All submissions' },
+        { label: 'Approved', value: stats.approved, sub: 'Visible on store' },
+        { label: 'Pending', value: stats.pending, sub: 'Needs moderation' },
+        { label: 'Average rating', value: stats.avg, sub: 'Out of 5.0' },
+      ]} />
 
       <DataTable
         rows={rows}

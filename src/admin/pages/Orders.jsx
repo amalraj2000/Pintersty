@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useAdmin } from '../adminStore.jsx'
-import { AdmSelect, Badge, ConfirmModal, DataTable, Field, IconBtn, Modal, Svg, fdate, fmt } from '../ui.jsx'
+import { AdmSelect, Badge, ConfirmModal, DataTable, Field, IconBtn, Modal, Svg, fdate, fmt, Stats } from '../ui.jsx'
 import { STATUSES } from './Dashboard.jsx'
 
 function escapeCsv(val) {
@@ -118,28 +118,12 @@ export default function Orders() {
         </div>
       </div>
 
-      <div className="meta-strip" aria-label="Orders summary">
-        <div className="meta-cell">
-          <small>Total orders</small>
-          <strong>{stats.total}</strong>
-          <span>{stats.cancelled ? `${stats.cancelled} cancelled` : 'All time'}</span>
-        </div>
-        <div className="meta-cell">
-          <small>To fulfill</small>
-          <strong>{stats.pending}</strong>
-          <span>Processing or packed</span>
-        </div>
-        <div className="meta-cell">
-          <small>Delivered</small>
-          <strong>{stats.delivered}</strong>
-          <span>Completed shipments</span>
-        </div>
-        <div className="meta-cell">
-          <small>Active revenue</small>
-          <strong>{fmt(stats.revenue)}</strong>
-          <span>Excludes cancelled</span>
-        </div>
-      </div>
+      <Stats label="Orders summary" items={[
+        { label: 'Total orders', value: stats.total, sub: <>{stats.cancelled ? `${stats.cancelled} cancelled` : 'All time'}</> },
+        { label: 'To fulfill', value: stats.pending, sub: 'Processing or packed' },
+        { label: 'Delivered', value: stats.delivered, sub: 'Completed shipments' },
+        { label: 'Active revenue', value: fmt(stats.revenue), sub: 'Excludes cancelled' },
+      ]} />
 
       <DataTable
         rows={rows}

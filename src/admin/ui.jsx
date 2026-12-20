@@ -6,13 +6,22 @@ import { productImg } from '../data/images.js'
 export const fmt = (n) => '₹' + Number(n || 0).toLocaleString('en-IN')
 export const fdate = (value) => value ? new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'
 
+// menu / UI icons: real line icons (the glyph map below is only a fallback for names without one)
+const ICO = { dashboard: 'dashboard', orders: 'orders', products: 'box', categories: 'layers', reviews: 'star', admins: 'users', settings: 'settings', profile: 'user', menu: 'menu', lock: 'lock', close: 'close', check: 'check', edit: 'edit', trash: 'trash', view: 'eye', ban: 'ban', revenue: 'rupee' }
 export function Ico({ n, size = 18 }) {
-  const symbols = { dashboard: '▦', orders: '▤', products: '◇', categories: '▧', reviews: '☆', admins: '♙', settings: '⚙', profile: '♙', menu: '☰', lock: '▣', close: '×', check: '✓', edit: '✎', trash: '⌫', view: '⌕', ban: '⊘', revenue: '₹' }
-  return <span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', width: size, height: size, fontSize: size * 0.9, lineHeight: 1 }}>{symbols[n] || '•'}</span>
+  if (ICO[n]) return <Svg n={ICO[n]} size={size} sw={1.8} />
+  return <span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', width: size, height: size, fontSize: size * 0.9, lineHeight: 1 }}>•</span>
 }
 
 export function Svg({ n, size = 16, sw = 1.9, className = '' }) {
   const paths = {
+    dashboard: <><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></>,
+    orders: <><path d="M9 3h6a1 1 0 0 1 1 1v1H8V4a1 1 0 0 1 1-1z" /><path d="M8 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" /><path d="M9 12h6M9 16h4" /></>,
+    layers: <><polygon points="12 2 2 7 12 12 22 7 12 2" /><polyline points="2 17 12 22 22 17" /><polyline points="2 12 12 17 22 12" /></>,
+    settings: <><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" /></>,
+    user: <><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></>,
+    menu: <><line x1="4" y1="7" x2="20" y2="7" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="17" x2="20" y2="17" /></>,
+    lock: <><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></>,
     upload: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></>,
     image: <><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></>,
     plus: <><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></>,
@@ -511,22 +520,6 @@ export function Thumb({ p }) {
         <button type="button" className="thumb-button" onClick={() => showOpen(0)} aria-label={`Preview ${p.name}`}>
           <img className="thumb" src={photos[0]} alt={p.name} loading="lazy" referrerPolicy="no-referrer" />
         </button>
-        {photos.slice(1, 3).map((src, i) => (
-          <button
-            key={`${i}-${src.length}-${src.slice(-12)}`}
-            type="button"
-            className="thumb-button thumb-mini-btn"
-            onClick={() => showOpen(i + 1)}
-            aria-label={`Preview ${p.name} photo ${i + 2}`}
-          >
-            <img className="thumb-mini" src={src} alt={`${p.name} ${i + 2}`} loading="lazy" referrerPolicy="no-referrer" />
-          </button>
-        ))}
-        {photos.length > 3 && (
-          <button type="button" className="thumb-more" onClick={() => showOpen(3)} aria-label={`View all ${photos.length} photos`}>
-            +{photos.length - 3}
-          </button>
-        )}
       </div>
 
       {open && createPortal(
@@ -692,4 +685,55 @@ export function DataTable({ rows = [], columns = [], pageSize = 10, searchText, 
     <div className="table-scroll"><table><thead><tr>{columns.map((c) => <th key={c.key}>{c.label}</th>)}</tr></thead><tbody>{visible.slice(current * pageSize, (current + 1) * pageSize).map((row, i) => <tr key={rowKey ? row[rowKey] : (row.id ?? row.slug ?? i)}>{columns.map((c) => <td key={c.key} className={c.cls || ''}>{c.render ? c.render(row) : c.key === 'name' && row.handle ? <Link to={`/products/${row.handle}`}>{row[c.key]}</Link> : row[c.key] ?? '—'}</td>)}</tr>)}</tbody></table></div>
     {!visible.length ? <p className="table-empty">{empty}</p> : <div className="table-paging"><span>{visible.length} records</span><button type="button" className="abtn small" disabled={current === 0} onClick={() => setPage(current - 1)}>Previous</button><span>Page {current + 1} of {pages}</span><button type="button" className="abtn small" disabled={current + 1 >= pages} onClick={() => setPage(current + 1)}>Next</button></div>}
   </div>
+}
+
+
+// ---- animated count-up number (keeps ₹, commas and "a/b" shapes; numbers count up from 0)
+const NUM = /\d[\d,]*(?:\.\d+)?/g
+export function CountUp({ value, ms = 800 }) {
+  const text = String(value ?? '')
+  const [out, setOut] = useState(text)
+  useEffect(() => {
+    if (!NUM.test(text) || (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches)) { NUM.lastIndex = 0; setOut(text); return }
+    NUM.lastIndex = 0
+    let raf, t0
+    const step = (t) => {
+      t0 ??= t
+      const k = Math.min(1, (t - t0) / ms)
+      const e = 1 - Math.pow(1 - k, 3)
+      setOut(text.replace(NUM, (m) => {
+        const dec = (m.split('.')[1] || '').length
+        const n = parseFloat(m.replace(/,/g, '')) * e
+        const v = dec ? n.toFixed(dec) : String(Math.round(n))
+        return m.includes(',') ? Number(v).toLocaleString('en-IN', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : v
+      }))
+      if (k < 1) raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [text, ms])
+  return <>{out}</>
+}
+
+// ---- the one summary-tiles design used at the top of every admin module
+export function Stats({ items, label }) {
+  const cols = items.length > 6 ? 5 : Math.max(2, Math.min(4, items.length))
+  return (
+    <div className="dm-tiles" style={{ '--cols': cols }} aria-label={label}>
+      {items.map((t, i) => {
+        const inner = (
+          <>
+            <small>{t.label}</small>
+            <strong className="adm-num"><CountUp value={t.value} /></strong>
+            {t.sub != null && t.sub !== '' && <em>{t.sub}</em>}
+          </>
+        )
+        const cls = `dm-tile${t.hot ? ' hot' : ''}`
+        const style = { animationDelay: `${i * 55}ms` }
+        return t.to
+          ? <Link to={t.to} key={t.label} className={cls} style={style}>{inner}</Link>
+          : <div key={t.label} className={cls} style={style}>{inner}</div>
+      })}
+    </div>
+  )
 }

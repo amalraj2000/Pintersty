@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useAdmin } from '../adminStore.jsx'
 import { productImg } from '../../data/images.js'
-import { AdmSelect, Badge, ConfirmModal, DataTable, Field, IconBtn, Modal, Svg, Switch, Thumb, fmt } from '../ui.jsx'
+import { AdmSelect, Badge, ConfirmModal, DataTable, Field, IconBtn, Modal, Svg, Switch, Thumb, fmt, Stats } from '../ui.jsx'
 
 const blank = {
   name: '',
@@ -259,28 +259,12 @@ export default function Products() {
         </div>
       </div>
 
-      <div className="meta-strip" aria-label="Products summary">
-        <div className="meta-cell">
-          <small>Total products</small>
-          <strong>{stats.total}</strong>
-          <span>In catalog</span>
-        </div>
-        <div className="meta-cell">
-          <small>Active</small>
-          <strong>{stats.active}</strong>
-          <span>Live on store</span>
-        </div>
-        <div className="meta-cell">
-          <small>Low / sold out</small>
-          <strong>{stats.lowOrOut}</strong>
-          <span>Stock 5 or less</span>
-        </div>
-        <div className="meta-cell">
-          <small>Drafts</small>
-          <strong>{stats.drafts}</strong>
-          <span>Hidden from store</span>
-        </div>
-      </div>
+      <Stats label="Products summary" items={[
+        { label: 'Total products', value: stats.total, sub: 'In catalog' },
+        { label: 'Active', value: stats.active, sub: 'Live on store' },
+        { label: 'Low / sold out', value: stats.lowOrOut, sub: 'Stock 5 or less' },
+        { label: 'Drafts', value: stats.drafts, sub: 'Hidden from store' },
+      ]} />
 
       <DataTable
         rows={products}

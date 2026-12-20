@@ -65,7 +65,7 @@ export function AdminProvider({ children }) {
   const me = data?.me || null
   const api2 = {
     status, me, toasts, dismiss, notify: setFlash, reload: load,
-    admins: data?.admins || [], products: data?.products || [], categories: data?.categories || [], orders: data?.orders || [], reviews: data?.reviews || [], settings: data?.settings || {},
+    admins: data?.admins || [], products: data?.products || [], categories: data?.categories || [], orders: data?.orders || [], customers: data?.customers || [], reviews: data?.reviews || [], settings: data?.settings || {},
     can: (p) => !!me && (me.role === 'super' || me.perms.includes(p)),
     login: async (email, password) => {
       try {

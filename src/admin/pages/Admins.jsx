@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PERMS, useAdmin } from '../adminStore.jsx'
-import { AdmSelect, ConfirmModal, Field, IconBtn, Modal, Svg, Switch, fdate } from '../ui.jsx'
+import { AdmSelect, ConfirmModal, Field, IconBtn, Modal, Svg, Switch, fdate, Stats } from '../ui.jsx'
 
 const PERM_DESC = {
   orders: 'View, update statuses, tracking numbers, and manage customer orders.',
@@ -159,28 +159,12 @@ export default function Admins() {
         </div>
       </div>
 
-      <div className="meta-strip" aria-label="Team summary">
-        <div className="meta-cell">
-          <small>Total members</small>
-          <strong>{stats.total}</strong>
-          <span>Admin accounts</span>
-        </div>
-        <div className="meta-cell">
-          <small>Super admins</small>
-          <strong>{stats.supers}</strong>
-          <span>Full access</span>
-        </div>
-        <div className="meta-cell">
-          <small>Sub admins</small>
-          <strong>{stats.subs}</strong>
-          <span>Role-scoped</span>
-        </div>
-        <div className="meta-cell">
-          <small>Active accounts</small>
-          <strong>{stats.active}</strong>
-          <span>{stats.total - stats.active} disabled</span>
-        </div>
-      </div>
+      <Stats label="Team summary" items={[
+        { label: 'Total members', value: stats.total, sub: 'Admin accounts' },
+        { label: 'Super admins', value: stats.supers, sub: 'Full access' },
+        { label: 'Sub admins', value: stats.subs, sub: 'Role-scoped' },
+        { label: 'Active accounts', value: stats.active, sub: <>{stats.total - stats.active} disabled</> },
+      ]} />
 
       <div className="tm-toolbar">
         <div className="tm-search">
