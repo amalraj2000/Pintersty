@@ -65,11 +65,9 @@ export function Listing({ title, list, desc, empty }) {
   const setMax = (v) => patch({ max: typeof v === 'function' ? v(max) : v })
   const setCats = (v) => patch({ cat: (typeof v === 'function' ? v(cats) : v).join(',') })
   const gridRef = useRef(null)
-  const rawPage = parseInt(sp.get('page') || '1', 10)
-  const setPage = (n, scroll = false) => {
-    setSp((prev) => { const q = new URLSearchParams(prev); if (n <= 1) q.delete('page'); else q.set('page', String(n)); return q }, { replace: false })
-    if (scroll) requestAnimationFrame(() => gridRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
-  }
+  const moreRef = useRef(null)
+  // infinite scroll: show PAGE products, add PAGE more each time the end of the grid comes into view
+  const [count, setCount] = useState(PAGE)
 
   const inStockCount = useMemo(() => list.filter((p) => !p.soldOut).length, [list])
   const catCounts = useMemo(() => {
@@ -98,23 +96,17 @@ export function Listing({ title, list, desc, empty }) {
     }
   }, [fopen])
 
-  const pages = Math.max(1, Math.ceil(shown.length / PAGE))
-  const page = Math.min(Math.max(Number.isFinite(rawPage) ? rawPage : 1, 1), pages)
-  // an out-of-range or junk ?page= in the URL is corrected in place
-  useEffect(() => { if (list.length && sp.get('page') && (String(page) !== sp.get('page') || page === 1)) setSp((prev) => { const q = new URLSearchParams(prev); if (page <= 1) q.delete('page'); else q.set('page', String(page)); return q }, { replace: true }) }, [page, pages]) // eslint-disable-line
-  const view = shown.slice((page - 1) * PAGE, page * PAGE)
-  const from = shown.length ? (page - 1) * PAGE + 1 : 0
-  const to = Math.min(page * PAGE, shown.length)
-  const pageList = (() => {
-    if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1)
-    const set = new Set([1, pages, page - 1, page, page + 1])
-    if (page <= 3) { set.add(2); set.add(3); set.add(4) }
-    if (page >= pages - 2) { set.add(pages - 1); set.add(pages - 2); set.add(pages - 3) }
-    const nums = [...set].filter((n) => n >= 1 && n <= pages).sort((a, b) => a - b)
-    const out = []
-    nums.forEach((n, i) => { if (i && n - nums[i - 1] > 1) out.push('gap' + n); out.push(n) })
-    return out
-  })()
+  const resetKey = `${title}|${sort}|${stock}|${max}|${catKey}|${list.length}`
+  useEffect(() => { setCount(PAGE) }, [resetKey])
+  const view = shown.slice(0, count)
+  const hasMore = count < shown.length
+  useEffect(() => {
+    const el = moreRef.current
+    if (!el || !hasMore) return
+    const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) setCount((c) => c + PAGE) }, { rootMargin: '700px 0px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [hasMore, count])
   const toggleCat = (s) => setCats((c) => (c.includes(s) ? c.filter((x) => x !== s) : [...c, s]))
   const clearAll = () => { setStock(false); setMax(0); setCats([]) }
   const activeCount = (stock ? 1 : 0) + (max ? 1 : 0) + cats.length
@@ -198,17 +190,12 @@ export function Listing({ title, list, desc, empty }) {
         </div>
       )}
 
-      {pages > 1 && (
-        <nav className="pager" aria-label="Pagination">
-          <button type="button" className="pg-arrow" disabled={page <= 1} onClick={() => setPage(page - 1, true)} aria-label="Previous page"><Icon n="chevL" size={18} sw={2.4} /></button>
-          <div className="pg-nums">
-            {pageList.map((n) => typeof n === 'string'
-              ? <span key={n} className="pg-gap" aria-hidden="true">…</span>
-              : <button type="button" key={n} className={page === n ? 'on' : ''} aria-current={page === n ? 'page' : undefined} aria-label={`Page ${n}`} onClick={() => page !== n && setPage(n, true)}>{n}</button>)}
-          </div>
-          <button type="button" className="pg-arrow" disabled={page >= pages} onClick={() => setPage(page + 1, true)} aria-label="Next page"><Icon n="chevR" size={18} sw={2.4} /></button>
-          <p className="pg-info">Showing {from}–{to} of {shown.length}</p>
-        </nav>
+      {view.length > 0 && (
+        <div className="inf" aria-live="polite">
+          {hasMore
+            ? <div className="inf-more" ref={moreRef}><i /><i /><i /><span>Loading more cute finds…</span></div>
+            : shown.length > PAGE && <p className="inf-end">You’ve seen all {shown.length} products</p>}
+        </div>
       )}
 
       {createPortal(<>
