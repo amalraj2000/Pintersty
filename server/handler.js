@@ -184,14 +184,14 @@ export default async function handler(req, res) {
   // never shed: memory-served hot paths, and placing an order (the most valuable request). Browsing/search/lookup requests are shed first.
   const cheap = /^\/api\/(health|catalog|media\/)/.test(String(req.url || '')) || (req.method === 'POST' && /^\/api\/orders(\?|$)/.test(String(req.url || '')))
   if (!cheap && _inflight >= MAX_INFLIGHT()) return busy(res, 503, 'We are very busy right now. Please try again in a moment.')
-  _inflight++
+  if (!cheap) _inflight++ // orders and memory-served paths have their own lane: a queue of slow orders must never crowd out browsing
   let timer
   try {
     await Promise.race([route(req, res), new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('__timeout')), REQ_TIMEOUT()) })])
   } catch (e) {
     if (e?.message === '__timeout') busy(res, 504, 'This is taking longer than usual. Please try again.')
     else { console.error(e); busy(res, 500, 'Something went wrong. Please try again.') }
-  } finally { clearTimeout(timer); _inflight-- }
+  } finally { clearTimeout(timer); if (!cheap) _inflight-- }
 }
 
 async function route(req, res) {

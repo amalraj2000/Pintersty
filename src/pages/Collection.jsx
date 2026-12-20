@@ -41,7 +41,6 @@ const SORTS = [
 ]
 
 const BUDGETS = [0, 99, 249, 499, 999]
-const QUICK_BUDGETS = [249, 499, 999]
 
 export function Listing({ title, list, desc, empty }) {
   const [fopen, setFopen] = useState(false)
@@ -121,22 +120,6 @@ export function Listing({ title, list, desc, empty }) {
           <div className="ctool2-left">
        
             <span className="fcount tabular-nums">{shown.length} item{shown.length === 1 ? '' : 's'}</span>
-            <div className="fq-quick" role="group" aria-label="Quick filters">
-              <button type="button" className={`fq-btn ${stock ? 'on' : ''}`} aria-pressed={stock} onClick={() => setStock((v) => !v)}>
-                In Stock
-              </button>
-              {QUICK_BUDGETS.map((b) => (
-                <button
-                  key={b}
-                  type="button"
-                  className={`fq-btn ${max === b ? 'on' : ''}`}
-                  aria-pressed={max === b}
-                  onClick={() => setMax((cur) => (cur === b ? 0 : b))}
-                >
-                  Under ₹{b}
-                </button>
-              ))}
-            </div>
           </div>
      <button type="button" className={`fbtn2 ${activeCount > 0 ? 'active' : ''}`} onClick={() => setFopen(true)}>
               <Icon n="filter" size={18} sw={2} />
