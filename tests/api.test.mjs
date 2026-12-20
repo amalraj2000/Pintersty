@@ -176,11 +176,45 @@ test('product options (size, colour): must be chosen, only listed values accepte
   assert.equal(put.status, 200)
   const saved = JSON.parse((await S.db.execute('SELECT options FROM products WHERE id=9100')).rows[0].options)
   assert.deepEqual(saved, [{ name: 'Size', values: ['S', 'M', 'L'] }, { name: 'Material', values: ['Cotton', 'Silk'] }])
-  const buy = (color) => api('POST', '/api/orders', { body: order({ items: [{ id: 9100, qty: 1, color }] }) })
+  let ipn = 0
+  const buy = (color) => api('POST', '/api/orders', { body: order({ items: [{ id: 9100, qty: 1, color }] }), headers: { 'x-real-ip': `198.18.7.${++ipn}` } })
   assert.equal((await buy('')).status, 400, 'no choice')
   assert.equal((await buy('Size: M')).status, 400, 'material missing')
   assert.equal((await buy('Size: XXL, Material: Silk')).status, 400, 'value not offered')
   const ok = await buy('Size: M, Material: Silk')
   assert.equal(ok.status, 201)
   assert.equal((await api('PUT', '/api/admin/products/9101', { token: adminTok, body: prod({ id: 9101, handle: 'opt-x', options: Array.from({ length: 7 }, (_, i) => ({ name: 'O' + i, values: ['a'] })) }) })).status, 400, 'too many groups')
+})
+
+test('resilience: stale catalog during DB failure, DB timeout answers 504, overload is shed with 503', async () => {
+  // 1) warm the catalog, expire it, break the database: shoppers still get the last good catalog
+  assert.equal((await api('GET', '/api/catalog')).status, 200)
+  globalThis.__ptMem.cat.t = 0
+  const realExec = S.db.execute, realBatch = S.db.batch
+  S.db.execute = async () => { throw Object.assign(new Error('fetch failed'), { name: 'LibsqlError' }) }
+  S.db.batch = async () => { throw Object.assign(new Error('fetch failed'), { name: 'LibsqlError' }) }
+  const stale = await api('GET', '/api/catalog', { headers: { 'x-real-ip': '198.18.9.1' } })
+  assert.equal(stale.status, 200, 'stale catalog served while the database is down'); assert.ok(stale.json.products?.length)
+  // 2) other endpoints answer a clean 503 (not a crash, not a stack trace)
+  const down = await api('GET', '/api/orders/track?id=PT1234567', { headers: { 'x-real-ip': '198.18.9.2' } })
+  assert.equal(down.status, 503); assert.ok(down.headers.get('retry-after')); assert.doesNotMatch(JSON.stringify(down.json), /Libsql|stack|at /)
+  S.db.execute = realExec; S.db.batch = realBatch
+  // 3) a database call that hangs is cut off with a 504
+  process.env.REQ_TIMEOUT_MS = '300'
+  S.db.execute = () => new Promise(() => {})
+  const slow = await api('GET', '/api/orders/track?id=PT7654321', { headers: { 'x-real-ip': '198.18.9.3' } })
+  assert.equal(slow.status, 504)
+  S.db.execute = realExec; delete process.env.REQ_TIMEOUT_MS
+  // 4) overload: with a tiny cap, extra requests get 503 + Retry-After while health and catalog keep working
+  process.env.MAX_INFLIGHT = '3'
+  let release; const gate = new Promise((r) => { release = r })
+  S.db.execute = async (...a) => { await gate; return realExec.apply(S.db, a) }
+  const flood = Array.from({ length: 12 }, (_, i) => api('GET', `/api/orders/track?id=PT000000${i}`, { headers: { 'x-real-ip': `198.18.10.${i}` } }))
+  await new Promise((r) => setTimeout(r, 200))
+  assert.equal((await api('GET', '/api/health')).status, 200, 'health is never shed')
+  release(); const out = await Promise.all(flood)
+  const shed = out.filter((r) => r.status === 503)
+  assert.ok(shed.length >= 8 && shed.every((r) => r.headers.get('retry-after')), `shed ${shed.length}`)
+  S.db.execute = realExec; delete process.env.MAX_INFLIGHT
+  assert.equal((await api('GET', '/api/health')).status, 200, 'recovers after the burst')
 })

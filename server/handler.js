@@ -1,4 +1,5 @@
 import crypto from 'node:crypto'
+import zlib from 'node:zlib'
 import { db, ensure, checkPassword, hashPassword, insProduct, insCategory, insReview, mapProduct, mapCategory, mapOrder, mapReview, mapAdmin, mapCustomer, cleanOptions, mapPost, insPost, PERMS } from './db.js'
 import { defaultSettings } from '../src/data/seed.js'
 import { okImage, okLink, weakPassword, fingerprint, throttled, noteFail, clearFails, clientIp, sharedLimit, softLimit } from './security.js'
@@ -21,6 +22,15 @@ function verify(token) {
   try { const p = JSON.parse(Buffer.from(body, 'base64url').toString()); return p.exp > Date.now() ? p : null } catch { return null }
 }
 
+// The public catalog is serialized and gzip-compressed ONCE per refresh; every request after that is a plain buffer write (or a 304 when the browser already has it).
+function serveCatalog(req, res, e) {
+  res.setHeader('Content-Type', 'application/json'); res.setHeader('Vary', 'Accept-Encoding'); res.setHeader('ETag', e.etag)
+  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=5, stale-while-revalidate=30'); res.setHeader('X-Content-Type-Options', 'nosniff')
+  if (req.headers['if-none-match'] === e.etag) { res.statusCode = 304; return res.end() }
+  res.statusCode = 200
+  if (/\bgzip\b/.test(req.headers['accept-encoding'] || '')) { res.setHeader('Content-Encoding', 'gzip'); res.setHeader('Content-Length', e.gz.length); return res.end(e.gz) }
+  res.setHeader('Content-Length', e.body.length); return res.end(e.body)
+}
 const send = (res, code, data) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json'); res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify(data)) }
 const sendCached = (res, data, cc, store) => { const body = JSON.stringify(data); if (store) store(body); res.statusCode = 200; res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', cc); res.end(body) }
 // Inline base64 images bloat the catalog: swap them for small cacheable /api/media URLs.
@@ -77,8 +87,9 @@ async function restoreCategoryImage(c, slug, body) {
 const slimCategory = (c) => (isData(c.image) || isMark(c.image) ? { ...c, image: `/api/media/c/${c.slug}?v=${vhash(c.image)}` } : c)
 const slimPost = (p) => (isData(p.image) ? { ...p, image: `/api/media/b/${p.id}?v=${vhash(p.image)}` } : p)
 const slugify = (t) => String(t || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80)
-const _mem = (globalThis.__ptMem ??= { cat: null, media: new Map(), bytes: 0 })
-const memClear = () => { _mem.cat = null; _mem.media.clear(); _mem.bytes = 0 }
+const _mem = (globalThis.__ptMem ??= { cat: null, media: new Map(), bytes: 0, lists: new Map() })
+_mem.lists ??= new Map()
+const memClear = () => { _mem.settings = null; _mem.cat = null; _mem.lists.clear(); _mem.media.clear(); _mem.bytes = 0 }
 const hardenMedia = (res) => { res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox"); res.setHeader('Content-Disposition', 'inline; filename="image"'); res.setHeader('Cross-Origin-Resource-Policy', 'same-site') }
 function sendDataUri(res, uri, key) {
   const hit = key && _mem.media.get(key)
@@ -108,7 +119,8 @@ async function readBody(req, limit = 262144) {
   try { const j = JSON.parse(text); return j && typeof j === 'object' ? j : {} } catch { fail(400, 'The request was not valid JSON.') }
 }
 
-const getSettings = async () => { const r = await db().execute("SELECT value FROM settings WHERE key='site'"); return { ...defaultSettings, ...(r.rows[0] ? JSON.parse(r.rows[0].value) : {}) } }
+// settings are read on nearly every order: keep them for 20s in memory (cleared whenever an admin saves anything)
+const getSettings = async () => { if (_mem.settings && Date.now() - _mem.settings.t < 20000) return _mem.settings.v; const r = await db().execute("SELECT value FROM settings WHERE key='site'"); const v = { ...defaultSettings, ...(r.rows[0] ? JSON.parse(r.rows[0].value) : {}) }; _mem.settings = { t: Date.now(), v }; return v }
 
 async function requireAdmin(req, perm) {
   const p = verify((req.headers.authorization || '').replace(/^Bearer\s+/i, ''))
@@ -163,7 +175,26 @@ const nextId = () => { const now = Date.now(); _lastId = now > _lastId ? now : _
 const orderId = () => 'PT' + String(Math.floor(1e6 + Math.random() * 9e6))
 const publicOrder = (o) => ({ id: o.id, date: o.date, status: o.status, payment: o.payment, total: o.total, discount: o.discount, items: o.items, tracking: o.tracking })
 
+// ---- resilience: a slow or failing database must never hang or crash the site
+const MAX_INFLIGHT = () => Number(process.env.MAX_INFLIGHT || 600) // requests being worked on at once, per instance (cached hot paths are exempt)
+const REQ_TIMEOUT = () => Number(process.env.REQ_TIMEOUT_MS || 25000)
+let _inflight = 0
+const busy = (res, code, msg) => { if (res.headersSent) return; res.statusCode = code; res.setHeader('Content-Type', 'application/json'); res.setHeader('Retry-After', '2'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify({ error: msg })) }
 export default async function handler(req, res) {
+  // never shed: memory-served hot paths, and placing an order (the most valuable request). Browsing/search/lookup requests are shed first.
+  const cheap = /^\/api\/(health|catalog|media\/)/.test(String(req.url || '')) || (req.method === 'POST' && /^\/api\/orders(\?|$)/.test(String(req.url || '')))
+  if (!cheap && _inflight >= MAX_INFLIGHT()) return busy(res, 503, 'We are very busy right now. Please try again in a moment.')
+  _inflight++
+  let timer
+  try {
+    await Promise.race([route(req, res), new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('__timeout')), REQ_TIMEOUT()) })])
+  } catch (e) {
+    if (e?.message === '__timeout') busy(res, 504, 'This is taking longer than usual. Please try again.')
+    else { console.error(e); busy(res, 500, 'Something went wrong. Please try again.') }
+  } finally { clearTimeout(timer); _inflight-- }
+}
+
+async function route(req, res) {
   try {
     await ensure()
     const url = new URL(req.url, 'http://x')
@@ -186,7 +217,7 @@ export default async function handler(req, res) {
       for (const [mm, re, name, max, win] of RULES) { if ((mm === '*' || mm === m) && re.test(key) && !(name === 'cust' && ['signup', 'login'].some((x) => key.endsWith(x)))) { hit = [name, max, win]; break } }
       if (!hit && seg[0] === 'admin' && m !== 'GET') hit = ['awrite', 300, 600]
       // cheap reads of your own account use the in-memory counter (no database round trip); writes use the shared limiter
-      let rl = hit ? (hit[0] === 'cust' && m === 'GET' ? softLimit(`cust:${who}`, 300, 600) : await sharedLimit(c, `${hit[0]}:${who}`, hit[1], hit[2])) : null
+      let rl = hit ? ((hit[0] === 'cust' && m === 'GET') || hit[0] === 'order' ? softLimit(`${hit[0]}:${who}`, hit[0] === 'order' ? hit[1] : 300, 600) : await sharedLimit(c, `${hit[0]}:${who}`, hit[1], hit[2])) : null
       if (rl?.ok !== false && m === 'GET' && (key === 'products' || key === 'catalog' || key === 'posts')) rl = softLimit(`read:${who}`, key === 'products' ? 120 : 240, 60)
       if (rl && !rl.ok) { res.setHeader('Retry-After', String(rl.retry)); return send(res, 429, { error: 'Too many requests. Please wait a moment and try again.' }) }
     }
@@ -194,9 +225,13 @@ export default async function handler(req, res) {
     // ---------- public
     if (m === 'GET' && key === 'health') return send(res, 200, { ok: true })
     if (m === 'GET' && key === 'catalog') {
-      if (_mem.cat && Date.now() - _mem.cat.t < 15000) { res.statusCode = 200; res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=5, stale-while-revalidate=30'); return res.end(_mem.cat.body) }
-      const [cats, prods, revs, settings] = await Promise.all([c.execute(`SELECT ${CATEGORY_COLS} FROM categories WHERE status='active' ORDER BY position`), c.execute(`SELECT ${PRODUCT_COLS} FROM products WHERE status='active'`), c.execute("SELECT * FROM reviews WHERE status='approved' ORDER BY date DESC"), getSettings()])
-      return sendCached(res, { categories: cats.rows.map(mapCategory).map(slimCategory), products: prods.rows.map(mapProduct).map(slimProduct), reviews: revs.rows.map(mapReview), settings }, 'public, max-age=0, s-maxage=5, stale-while-revalidate=30', (b) => { globalThis.__ptMem.cat = { t: Date.now(), body: b } })
+      if (_mem.cat && Date.now() - _mem.cat.t < 15000) return serveCatalog(req, res, _mem.cat)
+      // many shoppers asking at the same moment share ONE rebuild instead of each hitting the database
+      if (!_mem.catP) _mem.catP = (async () => {
+        const [cats, prods, revs, settings] = await Promise.all([c.execute(`SELECT ${CATEGORY_COLS} FROM categories WHERE status='active' ORDER BY position`), c.execute(`SELECT ${PRODUCT_COLS} FROM products WHERE status='active'`), c.execute("SELECT * FROM reviews WHERE status='approved' ORDER BY date DESC"), getSettings()])
+        { const body = JSON.stringify({ categories: cats.rows.map(mapCategory).map(slimCategory), products: prods.rows.map(mapProduct).map(slimProduct), reviews: revs.rows.map(mapReview), settings }); const buf = Buffer.from(body); const entry = (_mem.catStale = globalThis.__ptMem.cat = { t: Date.now(), body: buf, gz: zlib.gzipSync(buf, { level: 6 }), etag: '"' + crypto.createHash('md5').update(buf).digest('hex').slice(0, 16) + '"' }); return entry }
+      })().finally(() => { _mem.catP = null })
+      try { return serveCatalog(req, res, await _mem.catP) } catch (e) { if (_mem.catStale) { res.setHeader('X-Stale', '1'); return serveCatalog(req, res, _mem.catStale) } throw e } // database trouble: keep serving the last good catalog
     }
     if (m === 'GET' && key === 'products') {
       // server-side paging, search, filter and sort; every parameter is validated and bounded
@@ -213,9 +248,17 @@ export default async function handler(req, res) {
       if (term) { const esc = term.toLowerCase().replace(/[\\%_]/g, (ch) => '\\' + ch); where.push("(lower(name) LIKE ? ESCAPE '\\' OR lower(description) LIKE ? ESCAPE '\\')"); args.push(`%${esc}%`, `%${esc}%`) }
       for (const [k, col, op] of [['min', 'price', '>='], ['max', 'price', '<=']]) { if (q.get(k) !== null && q.get(k) !== '') { const n = Number(q.get(k)); if (!Number.isFinite(n) || n < 0 || n > 1e7) fail(400, `Invalid ${k} price.`); where.push(`${col} ${op} ?`); args.push(n) } }
       const W = where.join(' AND ')
-      const [tot, rows] = await Promise.all([c.execute({ sql: `SELECT COUNT(*) n FROM products WHERE ${W}`, args }), c.execute({ sql: `SELECT ${PRODUCT_COLS} FROM products WHERE ${W} ORDER BY ${SORT[sortKey]} LIMIT ? OFFSET ?`, args: [...args, limit, (page - 1) * limit] })])
+      // identical page requests (very common at peak) are answered from a short shared cache; a burst shares one database round trip
+      const ck = 'L' + url.search
+      const hitL = _mem.lists.get(ck)
+      if (hitL && Date.now() - hitL.t < 8000) { res.statusCode = 200; res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=15, stale-while-revalidate=60'); return res.end(hitL.body) }
+      // step 1: only the ids of this page (light query, no photo columns); step 2: full details for just those rows
+      const [tot, idRows] = await Promise.all([c.execute({ sql: `SELECT COUNT(*) n FROM products WHERE ${W}`, args }), c.execute({ sql: `SELECT id FROM products WHERE ${W} ORDER BY ${SORT[sortKey]} LIMIT ? OFFSET ?`, args: [...args, limit, (page - 1) * limit] })])
+      const ids = idRows.rows.map((r) => Number(r.id))
+      const full = ids.length ? await c.execute({ sql: `SELECT ${PRODUCT_COLS} FROM products WHERE id IN (${ids.map(() => '?').join(',')})`, args: ids }) : { rows: [] }
+      const byIdL = new Map(full.rows.map((r) => [Number(r.id), r]))
       const total = Number(tot.rows[0].n)
-      return sendCached(res, { items: rows.rows.map(mapProduct).map(slimProduct), total, page, pages: Math.max(1, Math.ceil(total / limit)), limit }, 'public, max-age=0, s-maxage=15, stale-while-revalidate=60')
+      return sendCached(res, { items: ids.map((id) => byIdL.get(id)).filter(Boolean).map(mapProduct).map(slimProduct), total, page, pages: Math.max(1, Math.ceil(total / limit)), limit }, 'public, max-age=0, s-maxage=15, stale-while-revalidate=60', (body) => { if (_mem.lists.size > 400) _mem.lists.clear(); _mem.lists.set(ck, { t: Date.now(), body }) })
     }
     if (m === 'GET' && key === 'posts') {
       const r = await c.execute("SELECT * FROM posts WHERE status='published' ORDER BY date DESC, id DESC")
@@ -250,7 +293,7 @@ export default async function handler(req, res) {
       const { payment = '', code = '' } = body
       const items = Array.isArray(body.items) ? body.items : []
       const idem = /^[A-Za-z0-9_-]{8,64}$/.test(String(req.headers['idempotency-key'] || body.idempotencyKey || '')) ? String(req.headers['idempotency-key'] || body.idempotencyKey) : null
-      if (idem) { const dupe = await c.execute({ sql: 'SELECT * FROM orders WHERE idem_key=?', args: [idem] }); if (dupe.rows[0]) return send(res, 200, publicOrder(mapOrder(dupe.rows[0]))) }
+      // (a repeated idempotency key is caught by the unique index when the order is written: the whole write rolls back and the first order is returned)
       // never trust the browser: re-validate every field and keep only the whitelisted, cleaned values
       const v = validateCheckout({ customer: body.customer && typeof body.customer === 'object' ? body.customer : {}, payment, code })
       if (!v.ok) fail(422, Object.values(v.errors)[0], v.errors)
@@ -272,7 +315,7 @@ export default async function handler(req, res) {
         merged.set(mk, { pid, color, qty: (cur?.qty || 0) + qty })
       }
       const ids = [...new Set([...merged.values()].map((m) => m.pid))]
-      const pr = await c.execute({ sql: `SELECT * FROM products WHERE status='active' AND id IN (${ids.map(() => '?').join(',')})`, args: ids })
+      const pr = await c.execute({ sql: `SELECT id,handle,name,category,price,mrp,stock,colors,options,status FROM products WHERE status='active' AND id IN (${ids.map(() => '?').join(',')})`, args: ids })
       const byId = Object.fromEntries(pr.rows.map((r) => [Number(r.id), mapProduct(r)]))
       const lines = [...merged.values()].map((m) => ({ p: byId[m.pid], qty: m.qty, color: m.color }))
       if (lines.some((l) => !l.p)) fail(400, 'Some items are no longer available.')
@@ -310,7 +353,8 @@ export default async function handler(req, res) {
         throw e
       }
       if (!results[0].rowsAffected) fail(409, 'Sorry, an item in your order just sold out or has less stock than you asked for. Please review your cart.')
-      memClear()
+      // the catalog cache is NOT cleared per order (that would rebuild the 1 MB catalog on every sale at peak); stock shown may lag up to 15s, the real check happens above
+      if (_mem.cat) _mem.cat.t = Math.min(_mem.cat.t, Date.now() - 10000) // let it refresh within ~5s instead
       return send(res, 201, publicOrder(order))
     }
     if (m === 'GET' && key === 'orders/track') {
@@ -680,6 +724,7 @@ export default async function handler(req, res) {
   } catch (e) {
     if (e instanceof HttpError) return send(res, e.code, { error: e.message, ...(e.fields ? { fields: e.fields } : {}) })
     console.error(e)
+    if (/LibsqlError|fetch failed|ECONN|ETIMEDOUT|ENOTFOUND|SERVER_ERROR|network|timed? ?out/i.test(String(e?.name) + ' ' + String(e?.message))) { res.setHeader('Retry-After', '3'); return send(res, 503, { error: 'The shop is having a short hiccup. Please try again in a few seconds.' }) }
     return send(res, 500, { error: 'Server error. Check the database connection.' })
   }
 }

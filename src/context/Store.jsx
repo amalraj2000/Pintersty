@@ -96,7 +96,7 @@ export function StoreProvider({ children }) {
         setUser((u) => ({ ...u, ...r.customer })); return r.customer
       },
       placeOrder: async (details) => {
-        const order = await api('/api/orders', { method: 'POST', customer: true, body: { idempotencyKey: details.idempotencyKey, items: lines.map((l) => ({ id: l.id, qty: l.qty, color: l.color || '' })), customer: details.customer, payment: details.payment, code: details.code, addressId: details.addressId } })
+        const order = await api('/api/orders', { method: 'POST', customer: true, retries: 2, timeout: 30000, body: { idempotencyKey: details.idempotencyKey, items: lines.map((l) => ({ id: l.id, qty: l.qty, color: l.color || '' })), customer: details.customer, payment: details.payment, code: details.code, addressId: details.addressId } })
         if (user && details.customer?.name) setUser((u) => (u ? { ...u, name: details.customer.name } : u)) // keep the account name in step with the name used at checkout
         const saved = { ...order, customer: details.customer }
         setOrders((o) => [saved, ...o]); setCart([]); return saved
