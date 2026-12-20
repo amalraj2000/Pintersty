@@ -127,48 +127,29 @@ function SearchOverlay({ onClose }) {
 }
 
 function MobileMenu({ open, onClose }) {
-  const { user, openAuth, logout } = useStore()
-  const [view, setView] = useState('root')
-  const [exp, setExp] = useState(null)
-  useEffect(() => { if (!open) { setView('root'); setExp(null) } }, [open])
+  const { user, openAuth } = useStore()
   return (
     <>
       <div className={`mnav-overlay ${open ? 'show' : ''}`} onClick={onClose} />
       <aside className={`mnav ${open ? 'open' : ''}`} aria-hidden={!open}>
         <div className="mnav-h"><Logo size="sm" /><button className="mx" onClick={onClose} aria-label="Close menu"><Icon n="close" size={18} sw={2.2} /></button></div>
-        <div className="mship"><div><b>Free Shipping</b><small>On orders above ₹{FREE_SHIP}</small></div><Link to="/collections/all" onClick={onClose}>Shop All <Icon n="chevR" size={12} sw={2.4} /></Link></div>
         <div className="mnav-body">
-          {view === 'root' ? (
-            <div key="root" className="mview">
-              <button className="mrow" onClick={() => setView('picks')}>Shop by Category</button>
-              <Link className="mrow" to="/collections/popular" onClick={onClose}>Crowd Favourites</Link>
-              <Link className="mrow" to="/collections/new-arrivals" onClick={onClose}>Fresh Drops</Link>
-              <Link className="mrow" to="/collections/gift-picks" onClick={onClose}>Gift Picks</Link>
-              {user ? <Link className="mrow" to="/account" onClick={onClose}>My Account</Link> : <button className="mrow" onClick={() => { onClose(); openAuth('login') }}>Log in / Sign up</button>}
-              {user && <Link className="mrow" to="/track-order" onClick={onClose}>Track Order</Link>}
-              <Link className="mrow" to="/about" onClick={onClose}>Our Story</Link>
-              <Link className="mrow" to="/blog" onClick={onClose}>Blog</Link>
-              <Link className="mrow" to="/contact" onClick={onClose}>Contact</Link>
-              {user && <button className="mrow" onClick={() => { onClose(); logout() }}>Log out</button>}
+          <div className="mview">
+            <Link className="mrow" to="/" onClick={onClose}>Home</Link>
+            <Link className="mrow" to="/collections/all" onClick={onClose}>Shop</Link>
+            <Link className="mrow" to="/collections/gift-picks" onClick={onClose}>Gift Picks</Link>
+            {user ? <Link className="mrow" to="/account" onClick={onClose}>My Account</Link> : <button className="mrow" onClick={() => { onClose(); openAuth('login') }}>Log in / Sign up</button>}
+          </div>
+          <div className="mfollow">
+            <b>Follow us</b>
+            <div>
+              <a href={settings.pinterest} target="_blank" rel="noopener noreferrer" aria-label="Pinterest">{Social.Pinterest}</a>
+              <a href={settings.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram">{Social.Instagram}</a>
+              <a href={settings.youtube} target="_blank" rel="noopener noreferrer" aria-label="YouTube">{Social.YouTube}</a>
+              <a href={settings.facebook} target="_blank" rel="noopener noreferrer" aria-label="Facebook">{Social.Facebook}</a>
             </div>
-          ) : (
-            <div key="picks" className="mview">
-              <div className="mback"><button onClick={() => setView('root')} aria-label="Back"><Icon n="chevR" size={18} sw={2.2} style={{ transform: 'scaleX(-1)' }} /></button><span>Shop by Category</span></div>
-              {categories.map((c) => (
-                <div key={c.slug} className="mcat">
-                  <div className="mcat-row">
-                    <Link to={`/collections/${c.slug}`} onClick={onClose}><span className="mthumb" style={{ background: c.color }}><img loading="lazy" decoding="async" src={categoryImg(c.slug)} alt="" /></span>{c.name}</Link>
-                    <button className={exp === c.slug ? 'on' : ''} onClick={() => setExp(exp === c.slug ? null : c.slug)} aria-label="Expand"><Icon n={exp === c.slug ? 'minus' : 'plus'} size={16} sw={2.2} /></button>
-                  </div>
-                  <div className="msubs" style={{ maxHeight: exp === c.slug ? c.subs.length * 44 + 8 : 0 }}>
-                    {c.subs.map((s) => <Link key={s} to={`/search?q=${encodeURIComponent(s.split(' ')[0])}`} onClick={onClose}>{s}</Link>)}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+          </div>
         </div>
-        <div className="mfollow"><div><span>follow us</span><div className="msocial"><a href={settings.pinterest} target="_blank" rel="noopener noreferrer" aria-label="Pinterest">{Social.Pinterest}</a><a href={settings.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram">{Social.Instagram}</a><a href={settings.youtube} target="_blank" rel="noopener noreferrer" aria-label="YouTube">{Social.YouTube}</a><a href={settings.facebook} target="_blank" rel="noopener noreferrer" aria-label="Facebook">{Social.Facebook}</a></div></div><span className="mmascot" aria-hidden><Icon n="gift" size={42} /></span></div>
       </aside>
     </>
   )

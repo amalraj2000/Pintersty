@@ -250,7 +250,7 @@ export default function Orders() {
                       <tbody>
                         {sel.items.map((i, idx) => (
                           <tr key={`${i.id}-${idx}`}>
-                            <td className="od-item-name">{i.name}</td>
+                            <td className="od-item-name">{i.name}{i.color ? <small style={{ display: 'block', color: 'var(--muted, #8b6a7a)' }}>Colour: {i.color}</small> : null}</td>
                             <td className="adm-num muted" style={{ whiteSpace: 'nowrap' }}>× {i.qty}</td>
                             <td className="adm-num" style={{ textAlign: 'right', fontWeight: 600 }}>{fmt(i.price * i.qty)}</td>
                           </tr>

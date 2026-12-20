@@ -168,3 +168,6 @@ html,body{overflow-x:clip}
 /* sticky footer: on short pages the footer sits at the bottom of the screen, not mid-page */
 #root{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
 #root>main{flex:1 0 auto}
+
+/* phones: scale the whole interface down a little */
+@media(max-width:767px){body{zoom:.92}}

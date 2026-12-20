@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useStore } from '../context/Store.jsx'
-import { money } from '../data/products.js'
+import { money, colorNames } from '../data/products.js'
 import { productImg } from '../data/images.js'
 import { Icon } from './Icons.jsx'
 import { Reveal } from './hooks.jsx'
@@ -25,45 +25,17 @@ export function Art({ p, big, eager = false }) {
 
 const SW = ['#f8b4c8', '#ffe14d', '#e53935', '#7ad0ff', '#7ed957']
 
-function QuickView({ p, onClose }) {
-  const { addToCart } = useStore()
-  useEffect(() => {
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    const onKeyDown = (e) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', onKeyDown)
-    }
-  }, [onClose])
-
-  return createPortal((
-    <div className="modal qv-modal" onClick={onClose}>
-      <div className="qv-box" role="dialog" aria-modal="true" aria-label={`Quick view: ${p.name}`} onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="qv-close" onClick={onClose} aria-label="Close"><Icon n="close" size={18} /></button>
-        <Art p={p} big eager />
-        <div className="qv-info">
-          <h3>{p.name}</h3>
-          <div className="pprice"><b className="pr">{money(p.price)}</b>{p.mrp > p.price && <s>{money(p.mrp)}</s>}</div>
-          <p>{p.description || 'A lovely little find, picked to make your everyday a bit brighter.'}</p>
-          <button type="button" className="btn block" disabled={p.soldOut} onClick={() => { addToCart(p.id); onClose() }}>{p.soldOut ? 'Sold out' : 'Add to Cart'}</button>
-          <Link to={`/products/${p.handle}`} onClick={onClose} className="link">View full details</Link>
-        </div>
-      </div>
-    </div>
-  ), document.body)
-}
-
 export default function ProductCard({ p, delay = 0, eager = false }) {
   const { addToCart, toggleWish, wishlist } = useStore()
-  const [qv, setQv] = useState(false)
   const [added, setAdded] = useState(false)
   const liked = wishlist.includes(p.id)
   const sw = Array.isArray(p.colors) && p.colors.length
     ? p.colors.slice(0, 4).map((c) => (typeof c === 'string' ? c : c.hex))
     : p.id % 4 === 0 ? SW.slice(0, 3) : null
+  const nav = useNavigate()
+  const needsColor = colorNames(p).length > 0
   const onAdd = () => {
+    if (needsColor) { nav(`/products/${p.handle}`); return }
     addToCart(p.id)
     setAdded(true)
     setTimeout(() => setAdded(false), 1100)
@@ -73,7 +45,6 @@ export default function ProductCard({ p, delay = 0, eager = false }) {
       <div className="pcard-img">
         <Link to={`/products/${p.handle}`} aria-label={p.name}><Art p={p} eager={eager} /></Link>
         <button className={`pc-heart ${liked ? 'on' : ''}`} onClick={() => toggleWish(p.id)} aria-label="Wishlist"><Icon n="heart" size={19} fill={liked ? 'currentColor' : 'none'} /></button>
-        <button className="pc-eye" onClick={() => setQv(true)} aria-label="Quick view"><Icon n="eye" size={18} /></button>
         {p.soldOut ? <span className="soldout">Sold out</span> : p.mrp > p.price && <span className="sale-badge">Sale</span>}
       </div>
       <div className="pc-info">
@@ -83,10 +54,9 @@ export default function ProductCard({ p, delay = 0, eager = false }) {
       <div className="pc-foot">
         <div className="pprice"><b className="pr">{money(p.price)}</b>{p.mrp > p.price && <s>{money(p.mrp)}</s>}</div>
         <button className={`pc-add ${added ? 'added' : ''}`} disabled={p.soldOut} onClick={onAdd}>
-          {p.soldOut ? 'Sold out' : added ? <><Icon n="check" size={16} sw={2.6} /> Added</> : <>Add to Cart</>}
+          {p.soldOut ? 'Sold out' : added ? <><Icon n="check" size={16} sw={2.6} /> Added</> : needsColor ? 'Select colour' : <>Add to Cart</>}
         </button>
       </div>
-      {qv && <QuickView p={p} onClose={() => setQv(false)} />}
     </Reveal>
   )
 }
@@ -96,7 +66,10 @@ export function FCard({ p, delay = 0, eager = false }) {
   const [added, setAdded] = useState(false)
   const liked = wishlist.includes(p.id)
   const rs = (n) => '₹' + n.toLocaleString('en-IN')
+  const nav = useNavigate()
+  const needsColor = colorNames(p).length > 0
   const onAdd = () => {
+    if (needsColor) { nav(`/products/${p.handle}`); return }
     addToCart(p.id)
     setAdded(true)
     setTimeout(() => setAdded(false), 1100)
@@ -113,7 +86,7 @@ export function FCard({ p, delay = 0, eager = false }) {
         <span className="fc-rate"><Icon n="star" size={14} sw={1.6} style={{ fill: '#ffb400', stroke: '#ffb400' }} /> {p.rating} <small>({p.reviews})</small></span>
         <div className="fc-price"><b className="pr">{rs(p.price)}</b>{p.mrp > p.price && <s>{rs(p.mrp)}</s>}</div>
         <button className={`fc-add ${added ? 'added' : ''}`} disabled={p.soldOut} onClick={onAdd}>
-          {p.soldOut ? 'Sold out' : added ? <><Icon n="check" size={15} sw={2.6} /> Added</> : 'Add to Cart'}
+          {p.soldOut ? 'Sold out' : added ? <><Icon n="check" size={15} sw={2.6} /> Added</> : needsColor ? 'Select colour' : 'Add to Cart'}
         </button>
       </div>
     </Reveal>

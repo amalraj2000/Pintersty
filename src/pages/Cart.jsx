@@ -14,11 +14,11 @@ export default function Cart() {
       <h1 className="page-h">Your cart</h1>
       <div className="two">
         <div>
-          {lines.map(({ product: p, qty }) => (
-            <div className="line big" key={p.id}>
+          {lines.map(({ product: p, qty, color }) => (
+            <div className="line big" key={p.id + '|' + (color || '')}>
               <div className="line-art"><Art p={p} /></div>
-              <div className="line-info"><Link to={`/products/${p.handle}`}>{p.name}</Link><span className="muted">{money(p.price)}</span>
-                <div className="qty"><div className="qpill"><button onClick={() => setQty(p.id, qty - 1)} aria-label="Decrease quantity">−</button><span>{qty}</span><button onClick={() => setQty(p.id, qty + 1)} aria-label="Increase quantity">+</button></div><button className="rm-ic" onClick={() => removeFromCart(p.id)} aria-label="Remove item" title="Remove"><Icon n="trash" size={19} /></button></div></div>
+              <div className="line-info"><Link to={`/products/${p.handle}`}>{p.name}</Link>{color && <span className="line-color">Colour: {color}</span>}<span className="muted">{money(p.price)}</span>
+                <div className="qty"><div className="qpill"><button onClick={() => setQty(p.id, qty - 1, color || '')} aria-label="Decrease quantity">−</button><span>{qty}</span><button onClick={() => setQty(p.id, qty + 1, color || '')} aria-label="Increase quantity">+</button></div><button className="rm-ic" onClick={() => removeFromCart(p.id, color || '')} aria-label="Remove item" title="Remove"><Icon n="trash" size={19} /></button></div></div>
               <b className="pr">{money(p.price * qty)}</b>
             </div>
           ))}

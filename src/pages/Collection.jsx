@@ -43,12 +43,26 @@ const BUDGETS = [0, 99, 249, 499, 999]
 const QUICK_BUDGETS = [249, 499, 999]
 
 export function Listing({ title, list, desc, empty }) {
-  const [sort, setSort] = useState('best')
-  const [stock, setStock] = useState(false)
-  const [max, setMax] = useState(0)
-  const [cats, setCats] = useState([])
   const [fopen, setFopen] = useState(false)
   const [sp, setSp] = useSearchParams()
+  // sort, filters and page all live in the URL, so back/forward, refresh and shared links keep the exact same view
+  const sortP = sp.get('sort')
+  const sort = ['low', 'high', 'new'].includes(sortP) ? sortP : 'best'
+  const stock = sp.get('stock') === '1'
+  const max = Math.max(0, Math.min(100000, parseInt(sp.get('max') || '0', 10) || 0))
+  const catKey = sp.get('cat') || ''
+  const cats = useMemo(() => catKey.split(',').filter(Boolean), [catKey])
+  // change filters/sort: always back to page 1 and replace (not push) the history entry
+  const patch = (changes) => setSp((prev) => {
+    const q = new URLSearchParams(prev)
+    Object.entries(changes).forEach(([k, v]) => { if (v === null || v === '' || v === false || v === 0) q.delete(k); else q.set(k, String(v)) })
+    q.delete('page')
+    return q
+  }, { replace: true })
+  const setSort = (v) => patch({ sort: v === 'best' ? null : v })
+  const setStock = (v) => patch({ stock: (typeof v === 'function' ? v(stock) : v) ? '1' : null })
+  const setMax = (v) => patch({ max: typeof v === 'function' ? v(max) : v })
+  const setCats = (v) => patch({ cat: (typeof v === 'function' ? v(cats) : v).join(',') })
   const gridRef = useRef(null)
   const rawPage = parseInt(sp.get('page') || '1', 10)
   const setPage = (n, scroll = false) => {
@@ -72,8 +86,6 @@ export function Listing({ title, list, desc, empty }) {
     return l
   }, [list, sort, stock, max, cats])
 
-  const firstRun = useRef(true)
-  useEffect(() => { if (firstRun.current) { firstRun.current = false; return } setSp((prev) => { const q = new URLSearchParams(prev); q.delete('page'); return q }, { replace: true }) }, [sort, stock, max, cats])
   useEffect(() => {
     if (!fopen) return
     const onKey = (e) => { if (e.key === 'Escape') setFopen(false) }
@@ -87,6 +99,8 @@ export function Listing({ title, list, desc, empty }) {
 
   const pages = Math.max(1, Math.ceil(shown.length / PAGE))
   const page = Math.min(Math.max(Number.isFinite(rawPage) ? rawPage : 1, 1), pages)
+  // an out-of-range or junk ?page= in the URL is corrected in place
+  useEffect(() => { if (list.length && sp.get('page') && (String(page) !== sp.get('page') || page === 1)) setSp((prev) => { const q = new URLSearchParams(prev); if (page <= 1) q.delete('page'); else q.set('page', String(page)); return q }, { replace: true }) }, [page, pages]) // eslint-disable-line
   const view = shown.slice((page - 1) * PAGE, page * PAGE)
   const from = shown.length ? (page - 1) * PAGE + 1 : 0
   const to = Math.min(page * PAGE, shown.length)

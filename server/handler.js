@@ -119,9 +119,9 @@ export default async function handler(req, res) {
     // ---------- public
     if (m === 'GET' && key === 'health') return send(res, 200, { ok: true })
     if (m === 'GET' && key === 'catalog') {
-      if (_mem.cat && Date.now() - _mem.cat.t < 120000) { res.statusCode = 200; res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30, stale-while-revalidate=300'); return res.end(_mem.cat.body) }
+      if (_mem.cat && Date.now() - _mem.cat.t < 15000) { res.statusCode = 200; res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=5, stale-while-revalidate=30'); return res.end(_mem.cat.body) }
       const [cats, prods, revs, settings] = await Promise.all([c.execute("SELECT * FROM categories WHERE status='active' ORDER BY position"), c.execute("SELECT * FROM products WHERE status='active'"), c.execute("SELECT * FROM reviews WHERE status='approved' ORDER BY date DESC"), getSettings()])
-      return sendCached(res, { categories: cats.rows.map(mapCategory).map(slimCategory), products: prods.rows.map(mapProduct).map(slimProduct), reviews: revs.rows.map(mapReview), settings }, 'public, max-age=0, s-maxage=30, stale-while-revalidate=300', (b) => { globalThis.__ptMem.cat = { t: Date.now(), body: b } })
+      return sendCached(res, { categories: cats.rows.map(mapCategory).map(slimCategory), products: prods.rows.map(mapProduct).map(slimProduct), reviews: revs.rows.map(mapReview), settings }, 'public, max-age=0, s-maxage=5, stale-while-revalidate=30', (b) => { globalThis.__ptMem.cat = { t: Date.now(), body: b } })
     }
     if (m === 'GET' && seg[0] === 'media' && seg.length >= 3) {
       if (_mem.media.has(seg.slice(1).join('/'))) return sendDataUri(res, '', seg.slice(1).join('/'))
@@ -164,21 +164,31 @@ export default async function handler(req, res) {
         const qty = Math.floor(Number(i?.qty))
         if (!Number.isFinite(qty) || qty < 1 || qty > 99) fail(400, 'Each item quantity must be between 1 and 99.')
         if (!Number.isFinite(pid)) fail(400, 'Some items are no longer available.')
-        merged.set(pid, (merged.get(pid) || 0) + qty)
+        const color = String(i?.color ?? '').slice(0, 40)
+        const mk = pid + '|' + color
+        const cur = merged.get(mk)
+        merged.set(mk, { pid, color, qty: (cur?.qty || 0) + qty })
       }
-      const ids = [...merged.keys()]
+      const ids = [...new Set([...merged.values()].map((m) => m.pid))]
       const pr = await c.execute({ sql: `SELECT * FROM products WHERE status='active' AND id IN (${ids.map(() => '?').join(',')})`, args: ids })
       const byId = Object.fromEntries(pr.rows.map((r) => [Number(r.id), mapProduct(r)]))
-      const lines = ids.map((id) => ({ p: byId[id], qty: merged.get(id) }))
+      const lines = [...merged.values()].map((m) => ({ p: byId[m.pid], qty: m.qty, color: m.color }))
       if (lines.some((l) => !l.p)) fail(400, 'Some items are no longer available.')
-      const short = lines.find((l) => l.p.stock < l.qty)
+      for (const l of lines) {
+        const names = (Array.isArray(l.p.colors) ? l.p.colors : []).map((c) => (typeof c === 'string' ? c : (c.name || c.hex))).filter(Boolean)
+        if (names.length && !names.includes(l.color)) fail(400, `Please choose a colour for ${l.p.name}.`)
+        if (!names.length) l.color = ''
+      }
+      const perProduct = {}
+      lines.forEach((l) => { perProduct[l.p.id] = (perProduct[l.p.id] || 0) + l.qty })
+      const short = lines.find((l) => l.p.stock < perProduct[l.p.id])
       if (short) fail(400, `Only ${short.p.stock} left of ${short.p.name}.`)
       const subtotal = lines.reduce((a, l) => a + l.p.price * l.qty, 0)
       const discount = String(code).trim().toUpperCase() === 'CUTE10' ? Math.round(subtotal * 0.1) : 0
       const freeShip = Math.max(0, Number(settings.freeShip) || 0)
       const shipFee = Math.max(0, Number(settings.shipFee) || 0)
       const ship = subtotal >= freeShip ? 0 : shipFee
-      const order = { id: orderId(), date: new Date().toISOString(), status: 'Processing', payment, total: subtotal - discount + ship, discount, customer, items: lines.map((l) => ({ id: l.p.id, name: l.p.name, qty: l.qty, price: l.p.price })), tracking: {} }
+      const order = { id: orderId(), date: new Date().toISOString(), status: 'Processing', payment, total: subtotal - discount + ship, discount, customer, items: lines.map((l) => ({ id: l.p.id, name: l.p.name, qty: l.qty, price: l.p.price, ...(l.color ? { color: l.color } : {}) })), tracking: {} }
       // the full name they gave at checkout becomes their account name
       if (customer.customerId) { try { await c.execute({ sql: 'UPDATE customers SET name=? WHERE id=? AND name<>?', args: [customer.name, customer.customerId, customer.name] }) } catch (e) { console.error('name update failed', e) } }
       let savedAddressId = null

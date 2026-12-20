@@ -1,5 +1,5 @@
-import { lazy, Suspense, useState } from 'react'
-import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AdminProvider, useAdmin } from './adminStore.jsx'
 const Login = lazy(() => import('./pages/Login.jsx'))
 const Dashboard = lazy(() => import('./pages/Dashboard.jsx'))
@@ -54,7 +54,7 @@ function Shell() {
         <header className="top">
           <button className="burger2" onClick={() => setOpen(true)} aria-label="Menu"><Ico n="menu" size={20} /></button>
           <div className="crumb">{currentPage?.[2] || 'Admin'}</div>
-          <div className="who"><span className="av">{(me.name || '?')[0].toUpperCase()}</span><div><b>{me.name}</b><small>{me.role === 'super' ? 'Super admin' : 'Sub admin'}</small></div><button onClick={logout}>Log out</button></div>
+          <UserMenu me={me} logout={logout} />
         </header>
         <div className="content"><Suspense fallback={<PageLoader />}>
           <Routes>
@@ -71,6 +71,35 @@ function Shell() {
         </div>
       </div>
       <div className="atoasts" aria-live="polite">{toasts.map((t) => <div key={t.id} className={`atoast ${t.type}`} role="status"><span className="ti"><Ico n={t.type === 'error' ? 'close' : 'check'} size={15} /></span><p>{t.msg}</p><button onClick={() => dismiss(t.id)} aria-label="Close"><Ico n="close" size={14} /></button><i /></div>)}</div>
+    </div>
+  )
+}
+
+function UserMenu({ me, logout }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef(null)
+  const { pathname } = useLocation()
+  useEffect(() => setOpen(false), [pathname])
+  useEffect(() => {
+    if (!open) return
+    const off = (e) => { if (e.type === 'keydown' ? e.key === 'Escape' : !ref.current?.contains(e.target)) setOpen(false) }
+    document.addEventListener('mousedown', off); document.addEventListener('keydown', off); document.addEventListener('touchstart', off)
+    return () => { document.removeEventListener('mousedown', off); document.removeEventListener('keydown', off); document.removeEventListener('touchstart', off) }
+  }, [open])
+  return (
+    <div className="who" ref={ref}>
+      <button type="button" className="who-btn" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span className="av">{(me.name || '?')[0].toUpperCase()}</span>
+        <i className="who-dot" aria-hidden="true" />
+        <span className="sr-only">{me.name}, account menu</span>
+      </button>
+      {open && (
+        <div className="who-menu" role="menu">
+          <div className="who-head"><b>{me.name}</b><small>{me.role === 'super' ? 'Super admin' : 'Sub admin'} · {me.email}</small></div>
+          <Link to="/admin/profile" role="menuitem">My profile</Link>
+          <button type="button" role="menuitem" className="out" onClick={logout}>Log out</button>
+        </div>
+      )}
     </div>
   )
 }

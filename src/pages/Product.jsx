@@ -1,13 +1,67 @@
-import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import ProductCard from '../components/ProductCard.jsx'
-import { Icon } from '../components/Icons.jsx'
+import { Icon, Social } from '../components/Icons.jsx'
 import { LazyImage } from '../components/Skeleton.jsx'
 import { productImg } from '../data/images.js'
 import { useStore } from '../context/Store.jsx'
 import { approvedFor } from '../data/reviews.js'
-import { byHandle, money, products } from '../data/products.js'
+import { byHandle, money, products, FREE_SHIP, catalogFresh, colorNames } from '../data/products.js'
 import { NotFound } from './Static.jsx'
+import { PageSkeleton } from '../components/Skeleton.jsx'
+
+const WA = <svg viewBox="0 0 32 32" width="20" height="20" fill="currentColor"><path d="M16 3a13 13 0 0 0-11 19.8L3 29l6.4-2A13 13 0 1 0 16 3Zm0 23.6c-2 0-3.9-.6-5.5-1.6l-.4-.2-3.8 1.2 1.2-3.7-.3-.4A10.6 10.6 0 1 1 16 26.6Zm5.8-7.9c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2l-1 1.2c-.2.2-.4.3-.7.1a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.7.1-.2 0-.4 0-.5l-1-2.3c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1.1 1.1-1.1 2.6s1.1 3 1.3 3.2c.2.2 2.2 3.4 5.4 4.7 2 .8 2.8.9 3.8.7.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4Z" /></svg>
+const XI = <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8L17.8 3Zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5Z" /></svg>
+const LinkI = <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>
+
+function ShareMenu({ product, img }) {
+  const [open, setOpen] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const ref = useRef(null)
+  useEffect(() => {
+    if (!open) return
+    const phone = window.matchMedia('(max-width:767px)').matches
+    const off = (e) => { if (e.type === 'keydown' ? e.key === 'Escape' : !phone && !ref.current?.contains(e.target)) setOpen(false) }
+    document.addEventListener('mousedown', off); document.addEventListener('keydown', off); document.addEventListener('touchstart', off)
+    return () => { document.removeEventListener('mousedown', off); document.removeEventListener('keydown', off); document.removeEventListener('touchstart', off) }
+  }, [open])
+  const url = typeof window !== 'undefined' ? window.location.href : ''
+  const text = `Check out ${product.name} at Pintersty`
+  const u = encodeURIComponent(url), t = encodeURIComponent(text)
+  const abs = img && /^https?:/.test(img) ? img : ''
+  const links = [
+    ['WhatsApp', WA, `https://wa.me/?text=${t}%20${u}`],
+    ['Facebook', Social.Facebook, `https://www.facebook.com/sharer/sharer.php?u=${u}`],
+    ['Pinterest', Social.Pinterest, `https://pinterest.com/pin/create/button/?url=${u}&description=${t}${abs ? `&media=${encodeURIComponent(abs)}` : ''}`],
+    ['X', XI, `https://twitter.com/intent/tweet?text=${t}&url=${u}`],
+    ['Email', <Icon key="m" n="mail" size={19} />, `mailto:?subject=${t}&body=${u}`],
+  ]
+  const copy = async () => { try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1800) } catch { window.prompt('Copy this link', url) } }
+  const more = async () => { try { await navigator.share({ title: product.name, url }) } catch { /* cancelled */ } setOpen(false) }
+  return (
+    <div className="shm" ref={ref}>
+      <button type="button" className="pdp-ic" aria-haspopup="menu" aria-expanded={open} aria-label="Share" onClick={() => setOpen(!open)}><Icon n="share" size={20} /></button>
+      {open && <PopWrap>
+        <div className="shm-bg" onClick={() => setOpen(false)} />
+        <div className="shm-pop" role="menu">
+          <b>Share this product</b>
+          <div className="shm-grid">
+            {links.map(([n, ic, href]) => <a key={n} role="menuitem" href={href} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}><span>{ic}</span>{n}</a>)}
+            <button type="button" role="menuitem" onClick={copy}><span>{LinkI}</span>{copied ? 'Copied!' : 'Copy link'}</button>
+          </div>
+          {typeof navigator !== 'undefined' && navigator.share && <button type="button" className="shm-more" onClick={more}>More options…</button>}
+        </div>
+      </PopWrap>}
+    </div>
+  )
+}
+
+// phones: render the share sheet on <body> so it is pinned above the bottom bar (page transitions would otherwise trap position:fixed)
+function PopWrap({ children }) {
+  const phone = typeof window !== 'undefined' && window.matchMedia('(max-width:767px)').matches
+  return phone ? createPortal(<div className="shm-sheet">{children}</div>, document.body) : <>{children}</>
+}
 
 export default function Product() {
   const { handle } = useParams()
@@ -15,15 +69,33 @@ export default function Product() {
   const { addToCart, toggleWish, wishlist } = useStore()
   const [qty, setQty] = useState(1)
   const [activeImg, setActiveImg] = useState(0)
-  const [activeColor, setActiveColor] = useState(0)
+  const [activeColor, setActiveColor] = useState(-1)
+  const [colorErr, setColorErr] = useState(false)
+  const [open, setOpen] = useState('ship')
+  const nav = useNavigate()
 
   useEffect(() => {
     setActiveImg(0)
-    setActiveColor(0)
+    setActiveColor(-1)
+    setColorErr(false)
     setQty(1)
   }, [handle])
 
-  if (!product) return <NotFound />
+  if (!product) return catalogFresh ? <NotFound /> : <PageSkeleton variant="product" />
+  const colors = Array.isArray(product.colors) ? product.colors : []
+  const selectedColor = colors[activeColor]
+  const wished = wishlist.includes(product.id)
+  const needColor = colors.length > 0
+  const pickedColor = needColor && activeColor >= 0 ? colorNames(product)[activeColor] : ''
+  // a colour must be chosen before the item can be added / bought
+  const guard = () => {
+    if (needColor && !pickedColor) {
+      setColorErr(true)
+      document.querySelector('.pdp-colors')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      return false
+    }
+    return true
+  }
 
   const gallery = (Array.isArray(product.images) && product.images.length
     ? product.images
@@ -31,8 +103,6 @@ export default function Product() {
       ? [product.image]
       : [productImg(product)]
   ).filter(Boolean)
-  const colors = Array.isArray(product.colors) ? product.colors : []
-  const selectedColor = colors[activeColor]
   const currentSrc = gallery[activeImg] || productImg(product)
 
   const reviews = approvedFor(product.id)
@@ -42,9 +112,6 @@ export default function Product() {
     <>
       <section className="container pdp section">
         <div className="pdp-media pdp-gallery">
-          <div className="art art-photo art-big">
-            <LazyImage src={currentSrc} alt={product.name} eager />
-          </div>
           {gallery.length > 1 && (
             <div className="pdp-thumbs" role="tablist" aria-label="Product photos">
               {gallery.map((src, i) => (
@@ -61,17 +128,26 @@ export default function Product() {
               ))}
             </div>
           )}
+          <div className="art art-photo art-big">
+            <LazyImage src={currentSrc} alt={product.name} eager />
+          </div>
         </div>
         <div className="pdp-info">
           <Link className="muted" to={`/collections/${product.category}`}>{product.category.replaceAll('-', ' ')}</Link>
-          <h1>{product.name}</h1>
+          <div className="pdp-title">
+            <h1>{product.name}</h1>
+            <div className="pdp-tools">
+              <button type="button" className={`pdp-ic ${wished ? 'on' : ''}`} aria-pressed={wished} aria-label={wished ? 'Remove from wishlist' : 'Add to wishlist'} onClick={() => toggleWish(product.id)}><Icon n="heart" size={20} fill={wished ? 'currentColor' : 'none'} /></button>
+              <ShareMenu product={product} img={currentSrc} />
+            </div>
+          </div>
           <div className="pprice"><b className="pr">{money(product.price)}</b>{product.mrp > product.price && <s>{money(product.mrp)}</s>}</div>
-          <p>{product.description || 'A lovely little find, picked to make your everyday a bit brighter.'}</p>
+          <p className="muted pdp-tax">Inclusive of all taxes</p>
 
           {colors.length > 0 && (
-            <div className="pdp-colors">
+            <div className={`pdp-colors${colorErr ? ' err' : ''}`}>
               <span className="pdp-colors-lbl">
-                Color: <b>{selectedColor?.name || selectedColor?.hex || selectedColor}</b>
+                Colour: <b>{selectedColor ? (selectedColor.name || selectedColor.hex || selectedColor) : 'Select a colour'}</b>
               </span>
               <div className="pdp-swatch-row" role="radiogroup" aria-label="Select color">
                 {colors.map((c, i) => {
@@ -86,27 +162,41 @@ export default function Product() {
                       aria-label={name}
                       title={name}
                       className={`pdp-swatch${i === activeColor ? ' on' : ''}`}
-                      onClick={() => setActiveColor(i)}
+                      onClick={() => { setActiveColor(i); setColorErr(false) }}
                     >
                       <span style={{ background: hex }} />
                     </button>
                   )
                 })}
               </div>
+              {colorErr && <p className="fld-err" role="alert">Please select a colour to continue.</p>}
             </div>
           )}
 
-          <p className="muted">{product.soldOut ? 'Currently sold out' : `${product.stock} in stock`}</p>
-          <div className="pdp-buy">
-            <div className="qpill"><button aria-label="Decrease quantity" onClick={() => setQty((n) => Math.max(1, n - 1))}>−</button><span>{qty}</span><button aria-label="Increase quantity" onClick={() => setQty((n) => Math.min(product.stock || 1, n + 1))}>+</button></div>
-            <button className="btn pdp-add" disabled={product.soldOut} onClick={() => addToCart(product.id, qty)}>{product.soldOut ? 'Sold out' : 'Add to Cart'}</button>
-            <button type="button" className={`pdp-wish ${wishlist.includes(product.id) ? 'on' : ''}`} aria-pressed={wishlist.includes(product.id)} aria-label={wishlist.includes(product.id) ? 'Remove from wishlist' : 'Add to wishlist'} title={wishlist.includes(product.id) ? 'Saved to wishlist' : 'Add to wishlist'} onClick={() => toggleWish(product.id)}><Icon n="heart" size={22} fill={wishlist.includes(product.id) ? 'currentColor' : 'none'} /></button>
+          <>
+              <p className={`pdp-stock ${product.soldOut ? 'out' : ''}`}><i />{product.soldOut ? 'Sold out' : 'In stock'}</p>
+              {!product.soldOut && <div className="qpill"><button aria-label="Decrease quantity" onClick={() => setQty((n) => Math.max(1, n - 1))}>−</button><span>{qty}</span><button aria-label="Increase quantity" onClick={() => setQty((n) => Math.min(product.stock || 1, n + 1))}>+</button></div>}
+              {!product.soldOut && <div className="pdp-buy">
+                <button className="btn pdp-add" onClick={() => guard() && addToCart(product.id, qty, true, pickedColor)}>Add to cart</button>
+                <button className="btn ghost pdp-add" onClick={() => { if (guard() && addToCart(product.id, qty, false, pickedColor)) nav('/checkout') }}>Buy it now</button>
+              </div>}
+          </>
+          <p className="muted pdp-safe">Guaranteed safe checkout</p>
+          <div className="pdp-acc">
+            <section className={open === 'ship' ? 'on' : ''}>
+              <button type="button" aria-expanded={open === 'ship'} onClick={() => setOpen(open === 'ship' ? '' : 'ship')}>Shipping &amp; delivery<Icon n="chevR" size={16} sw={2.2} /></button>
+              {open === 'ship' && <div><p>Fast delivery in 3–8 working days across India.</p><p>Free shipping on orders above ₹{FREE_SHIP}.</p></div>}
+            </section>
+            <section className={open === 'det' ? 'on' : ''}>
+              <button type="button" aria-expanded={open === 'det'} onClick={() => setOpen(open === 'det' ? '' : 'det')}>Product details<Icon n="chevR" size={16} sw={2.2} /></button>
+              {open === 'det' && <div><p>{product.description || 'A lovely little find, picked to make your everyday a bit brighter.'}</p></div>}
+            </section>
           </div>
         </div>
       </section>
-      <section className="container section">
+      {reviews.length > 0 && <section className="container section">
         <h2 className="page-h">Reviews</h2>
-        {reviews.length ? reviews.map((r) => (
+        {reviews.map((r) => (
           <article className="card" key={r.id}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
               <b>{r.name}</b>
@@ -114,8 +204,8 @@ export default function Product() {
             </div>
             <p>{r.text}</p>
           </article>
-        )) : <p className="muted">No reviews yet. Be the first to share what you think.</p>}
-      </section>
+        ))}
+      </section>}
       {related.length > 0 && <section className="container section"><h2 className="page-h">You may also love</h2><div className="grid">{related.map((p) => <ProductCard key={p.id} p={p} />)}</div></section>}
     </>
   )

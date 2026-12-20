@@ -33,7 +33,7 @@ export function OrderCard({ o, track }) {
       {o.tracking?.number && <div className="oc-track"><Icon n="truck" size={16} /> {o.tracking.courier || 'Courier'} · Tracking no. <b>{o.tracking.number}</b>{o.tracking.note ? ` · ${o.tracking.note}` : ''}</div>}
       <div className="oc-items">
         {items.map((i) => (
-          <div className="oc-item" key={i.id}>{i.p && <div className="oc-thumb"><Art p={i.p} /></div>}<div><span>{i.name}</span><small>Qty {i.qty} · {money(i.price)}</small></div></div>
+          <div className="oc-item" key={i.id + (i.color || "")}>{i.p && <div className="oc-thumb"><Art p={i.p} /></div>}<div><span>{i.name}{i.color ? ` · ${i.color}` : ''}</span><small>Qty {i.qty} · {money(i.price)}</small></div></div>
         ))}
       </div>
       <div className="oc-foot"><span>Arriving by <b>{eta(o.date)}</b></span><span>Total <b className="pr">{money(o.total)}</b></span></div>

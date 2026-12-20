@@ -16,6 +16,10 @@ export function setSettings(obj = {}) {
 }
 setSettings()
 
+// colour names a product offers (admin stores {name,hex} or plain strings)
+export const colorNames = (p) => (Array.isArray(p?.colors) ? p.colors : []).map((c) => (typeof c === 'string' ? c : (c.name || c.hex))).filter(Boolean)
+export let catalogFresh = false
+export const markCatalogFresh = () => { catalogFresh = true }
 export let allCategories, allProducts, categories, products
 export function setCatalog({ categories: cs = defaultCategories, products: ps = defaultProducts } = {}) {
   allCategories = cs.map((c) => ({ status: 'active', ...c }))

@@ -190,3 +190,4 @@ label input.bad,label textarea.bad,.summary input.bad{border-color:#e5484d!impor
 .addr-new{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;border:1.5px dashed var(--rose2);border-radius:var(--r);background:none;color:var(--pink);font:600 14.5px var(--font);cursor:pointer;transition:background .2s,border-color .2s}
 .addr-new:hover,.addr-new.on{background:var(--blush);border-color:var(--pink)}
 @media(max-width:480px){.addr-edit{margin:10px 10px 0 0;padding:0 10px;height:34px;min-height:0}.addr-pick{padding-left:12px;gap:10px}}
+.line-color{display:block;font-size:13px;color:var(--muted);margin:1px 0 2px}

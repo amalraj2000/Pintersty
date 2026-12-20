@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
-import { byId } from '../data/products.js'
+import { byId, colorNames } from '../data/products.js'
 import { api, getCustomerToken, setCustomerToken } from '../api.js'
 
 const Ctx = createContext(null)
@@ -54,22 +54,26 @@ export function StoreProvider({ children }) {
       cart, lines, subtotal, count, wishlist, user, orders, drawer, toast,
       openDrawer: () => setDrawer(true), closeDrawer: () => setDrawer(false),
       auth, openAuth: (mode = 'login') => setAuth({ mode }), closeAuth: () => setAuth(null),
-      addToCart: (id, qty = 1, open = true) => {
-        if (!user) { setAuth({ mode: 'signup', pending: { id, qty, open } }); return }
-        setCart((c) => c.some((l) => l.id === id) ? c.map((l) => l.id === id ? { ...l, qty: l.qty + qty } : l) : [...c, { id, qty }])
+      addToCart: (id, qty = 1, open = true, color = '') => {
+        const names = colorNames(byId(id))
+        if (names.length && !names.includes(color)) { setToast('Please select a colour first'); return false }
+        if (!user) { setAuth({ mode: 'signup', pending: { id, qty, open, color } }); return true }
+        setCart((c) => c.some((l) => l.id === id && (l.color || '') === color) ? c.map((l) => l.id === id && (l.color || '') === color ? { ...l, qty: l.qty + qty } : l) : [...c, { id, qty, color }])
         setToast('Added to cart 🎀'); if (open) setDrawer(true)
+        return true
       },
-      setQty: (id, qty) => setCart((c) => qty <= 0 ? c.filter((l) => l.id !== id) : c.map((l) => l.id === id ? { ...l, qty } : l)),
-      removeFromCart: (id) => setCart((c) => c.filter((l) => l.id !== id)),
+      setQty: (id, qty, color = '') => setCart((c) => qty <= 0 ? c.filter((l) => !(l.id === id && (l.color || '') === color)) : c.map((l) => l.id === id && (l.color || '') === color ? { ...l, qty } : l)),
+      removeFromCart: (id, color = '') => setCart((c) => c.filter((l) => !(l.id === id && (l.color || '') === color))),
       clearCart: () => setCart([]),
-      toggleWish: (id) => { if (!user) { setAuth({ mode: 'login' }); return } setWishlist((w) => { const has = w.includes(id); setToast(has ? 'Removed from wishlist' : 'Saved to wishlist 💗'); return has ? w.filter((x) => x !== id) : [...w, id] }) },
+      toggleWish: (id) => { if (!user) { setAuth({ mode: 'login' }); return } setWishlist((w) => { const has = w.includes(id); return has ? w.filter((x) => x !== id) : [...w, id] }) },
       // called after a successful login / sign-up; finishes any "Add to Pouch" that triggered the popup
       login: ({ token, customer }) => {
         setCustomerToken(token); setUser(customer)
         const pending = auth?.pending
         setAuth(null)
         if (pending) {
-          setCart((c) => c.some((l) => l.id === pending.id) ? c.map((l) => l.id === pending.id ? { ...l, qty: l.qty + pending.qty } : l) : [...c, { id: pending.id, qty: pending.qty }])
+          const pc = pending.color || ''
+          setCart((c) => c.some((l) => l.id === pending.id && (l.color || '') === pc) ? c.map((l) => l.id === pending.id && (l.color || '') === pc ? { ...l, qty: l.qty + pending.qty } : l) : [...c, { id: pending.id, qty: pending.qty, color: pc }])
           setToast('Added to cart 🎀'); if (pending.open) setDrawer(true)
         } else setToast(`Welcome, ${customer.name} 💗`)
       },
@@ -79,7 +83,7 @@ export function StoreProvider({ children }) {
         setUser((u) => ({ ...u, ...r.customer })); return r.customer
       },
       placeOrder: async (details) => {
-        const order = await api('/api/orders', { method: 'POST', customer: true, body: { items: lines.map((l) => ({ id: l.id, qty: l.qty })), customer: details.customer, payment: details.payment, code: details.code, addressId: details.addressId } })
+        const order = await api('/api/orders', { method: 'POST', customer: true, body: { items: lines.map((l) => ({ id: l.id, qty: l.qty, color: l.color || '' })), customer: details.customer, payment: details.payment, code: details.code, addressId: details.addressId } })
         if (user && details.customer?.name) setUser((u) => (u ? { ...u, name: details.customer.name } : u)) // keep the account name in step with the name used at checkout
         const saved = { ...order, customer: details.customer }
         setOrders((o) => [saved, ...o]); setCart([]); return saved
