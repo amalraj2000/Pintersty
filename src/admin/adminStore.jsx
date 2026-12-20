@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import ConfirmLogout from '../components/ConfirmLogout.jsx'
 import { api, getToken, setToken } from '../api.js'
 import { setCatalog, setSettings } from '../data/products.js'
 import { setApproved } from '../data/reviews.js'
@@ -12,6 +13,7 @@ const same = (a, b) => JSON.stringify(clean(a)) === JSON.stringify(clean(b))
 
 export function AdminProvider({ children }) {
   const [data, setData] = useState(null)
+  const [askOut, setAskOut] = useState(false)
   const [status, setStatus] = useState(getToken() ? 'loading' : 'out') // loading | out | ready | error
   const [toasts, setToasts] = useState([])
   const dismiss = (id) => setToasts((l) => l.filter((t) => t.id !== id))
@@ -98,7 +100,7 @@ export function AdminProvider({ children }) {
         return null
       } catch (e) { setToken(null); setData(null); setStatus('out'); return e.message || 'Unable to create admin account.' }
     },
-    logout: () => { setToken(null); setData(null); setStatus('out') },
+    logout: () => setAskOut(true),
     saveAdmin: (a) => run(async () => { a.id ? await api(`/api/admin/admins/${a.id}`, { method: 'PATCH', admin: true, body: a }) : await api('/api/admin/admins', { method: 'POST', admin: true, body: a }); await load() }),
     deleteAdmin: (id) => run(async () => { await api(`/api/admin/admins/${id}`, { method: 'DELETE', admin: true }); await load() }),
     saveProfile: (f) => run(async () => { await api('/api/admin/profile', { method: 'PATCH', admin: true, body: f }); await load() }, 'Profile updated'),
@@ -110,5 +112,6 @@ export function AdminProvider({ children }) {
     updateOrder: (id, p) => { patch({ orders: ref.current.orders.map((o) => o.id === id ? { ...o, ...p } : o) }); return run(() => api(`/api/admin/orders/${id}`, { method: 'PATCH', admin: true, body: p })) },
     deleteOrder: (id) => { patch({ orders: ref.current.orders.filter((o) => o.id !== id) }); return run(() => api(`/api/admin/orders/${id}`, { method: 'DELETE', admin: true })) },
   }
-  return <Ctx.Provider value={api2}>{children}</Ctx.Provider>
+  const doLogout = () => { setAskOut(false); setToken(null); setData(null); setStatus('out') }
+  return <Ctx.Provider value={api2}>{children}<ConfirmLogout open={askOut} what="admin" onCancel={() => setAskOut(false)} onConfirm={doLogout} /></Ctx.Provider>
 }

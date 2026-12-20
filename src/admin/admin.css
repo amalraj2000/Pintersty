@@ -857,3 +857,60 @@ div.dm-tile{cursor:default}div.dm-tile:hover{transform:none;border-color:var(--a
 .adm strong,.adm b,.adm th{font-weight:600}
 .dash-min .mod-head-txt h1{font-weight:500}
 .adm .dm-tile strong{font-weight:500}
+
+/* logout confirm */
+.lo-back{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:20px;background:rgba(30,19,26,.45);font-family:Inter,system-ui,sans-serif}
+.lo-box{width:min(340px,100%);padding:22px;background:#fff;border-radius:16px;box-shadow:0 20px 50px rgba(36,16,29,.22);animation:dmIn .18s ease both}
+.lo-box h3{margin:0 0 6px;font-family:inherit;font-size:17px;font-weight:600;color:#2d2228}
+.lo-box p{margin:0 0 18px;font-size:14px;line-height:1.5;color:#7a6b73}
+.lo-act{display:flex;gap:10px}
+.lo-act button{flex:1;height:42px;border-radius:10px;font:500 14px Inter,system-ui,sans-serif;cursor:pointer;border:1px solid #e9dce2;background:#fff;color:#2d2228}
+.lo-act .lo-yes{background:#e6287c;border-color:#e6287c;color:#fff}
+.lo-act button:hover{filter:brightness(.97)}
+
+/* ═════════ Login — refined ═════════ */
+.alogin{background:radial-gradient(ellipse at 8% 6%,#ffd3e3 0,transparent 40%),radial-gradient(ellipse at 94% 92%,#ffe0cc 0,transparent 38%),radial-gradient(ellipse at 80% 8%,#f3e0ff 0,transparent 30%),#fff8fa}
+.alogin-layout{width:min(1000px,100%);border:0;border-radius:30px;box-shadow:0 40px 90px -20px rgba(150,40,90,.28),0 0 0 1px rgba(238,39,97,.06);animation:dmIn .55s cubic-bezier(.2,.8,.2,1) both}
+.alogin-side{padding:54px 44px;background:radial-gradient(circle at 20% 15%,rgba(255,255,255,.22),transparent 45%),linear-gradient(155deg,#e6287c 0%,#f0476a 48%,#fb8a6b 100%);isolation:isolate}
+.alogin-side>*{position:relative;z-index:2}
+.alogin-brand{display:flex;flex-direction:column;gap:6px}
+.alogin-logo-img{height:46px;width:auto;align-self:flex-start;padding:7px 12px;border-radius:14px;background:rgba(255,255,255,.96);box-shadow:0 8px 24px rgba(120,20,60,.25)}
+.alogin-brand small{color:rgba(255,255,255,.85);font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:500}
+.alogin-side h2{font-size:38px;font-weight:600;letter-spacing:-.02em}
+.alogin-side li{padding:11px 14px;border-radius:14px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(6px);transition:transform .2s,background .2s}
+.alogin-side li:hover{transform:translateX(4px);background:rgba(255,255,255,.22)}
+.alogin-orb{position:absolute!important;z-index:1!important;border-radius:50%;pointer-events:none;background:rgba(255,255,255,.14)}
+.alogin-orb.o1{width:260px;height:260px;right:-90px;top:-80px;animation:aloF 9s ease-in-out infinite}
+.alogin-orb.o2{width:170px;height:170px;left:-60px;bottom:-50px;background:rgba(255,255,255,.1);animation:aloF 11s ease-in-out infinite reverse}
+.alogin-orb.o3{width:60px;height:60px;right:46px;bottom:90px;background:rgba(255,255,255,.2);animation:aloF 7s ease-in-out infinite}
+@keyframes aloF{50%{transform:translateY(-16px) scale(1.05)}}
+.alogin-form{padding:56px 58px;gap:15px}
+.alogin-kicker{display:inline-flex;align-self:flex-start;padding:5px 11px;border-radius:99px;background:#fff0f5;color:#e6287c;font-size:10.5px;letter-spacing:.14em}
+.alogin-form h1{font-size:34px;font-weight:600;letter-spacing:-.02em}
+.alogin-form .af>span{font-size:13px;font-weight:500;color:#54464e}
+.alogin-form .af input{min-height:50px;border-radius:13px;border:1.5px solid #eadde3;background-color:#fdfafb;padding-left:44px;background-repeat:no-repeat;background-position:15px center;background-size:18px;transition:border-color .18s,box-shadow .18s,background-color .18s}
+.alogin-form .af input:focus{outline:0;background-color:#fff;border-color:#e6287c;box-shadow:0 0 0 4px rgba(230,40,124,.12)}
+.alogin-form input[type=email]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b19ba6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5.5' width='18' height='13' rx='2.5'/%3E%3Cpath d='m4 7.5 8 6 8-6'/%3E%3C/svg%3E")}
+.alogin-form input[name=password]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b19ba6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4.5' y='10.5' width='15' height='10' rx='2.5'/%3E%3Cpath d='M8 10.5V8a4 4 0 0 1 8 0v2.5'/%3E%3C/svg%3E")}
+.alogin-form input[name=name]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b19ba6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='3.6'/%3E%3Cpath d='M4.5 20c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5'/%3E%3C/svg%3E")}
+.alogin-form button[type="submit"]{min-height:52px;border:0;border-radius:13px;background:linear-gradient(135deg,#e6287c,#f4574f);box-shadow:0 12px 26px -8px rgba(230,40,124,.55);font-weight:500;transition:transform .16s,box-shadow .16s,filter .16s}
+.alogin-form button[type="submit"]:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 16px 30px -8px rgba(230,40,124,.6)}
+.alogin-form button[type="submit"]:disabled{opacity:.75}
+.alogin-note{display:flex;align-items:center;justify-content:center;gap:6px;margin:2px 0 0!important;color:#9a8a92;font-size:12px}
+.alogin-note svg{color:#22a06b}
+@media(max-width:680px){.alogin-layout{border-radius:24px}.alogin-side{padding:26px 24px}.alogin-side h2{font-size:24px}.alogin-side li:nth-child(n+3){display:none}.alogin-form{padding:28px 22px 26px}.alogin-form h1{font-size:28px}.alogin-orb.o3{display:none}}
+.alogin-side{justify-content:flex-start;gap:26px}
+.alogin-side h2{margin-top:auto}
+.alogin-side ul{margin-bottom:auto}
+.alogin-brand .logo{display:inline-block;align-self:flex-start}
+.alogin-brand .logo-img{height:52px;width:auto;display:block}
+@media(max-width:680px){.alogin-brand .logo-img{height:40px}.alogin-side h2{margin-top:0}.alogin-side ul{margin-bottom:0}}
+.alogin-side{align-items:center;text-align:center}
+.alogin-brand{align-items:center}
+.alogin-brand .logo{align-self:center}
+.alogin-brand .logo-img{height:78px}
+.alogin-side ul{width:100%;max-width:340px}
+.alogin-side li{justify-content:center}
+@media(max-width:680px){.alogin-brand .logo-img{height:58px}}
+.alogin-side{justify-content:center;gap:34px}
+.alogin-side h2{margin:0}

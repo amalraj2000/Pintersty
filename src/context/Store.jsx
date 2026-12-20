@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { byId, colorNames } from '../data/products.js'
+import ConfirmLogout from '../components/ConfirmLogout.jsx'
 import { api, getCustomerToken, setCustomerToken } from '../api.js'
 
 const Ctx = createContext(null)
@@ -19,6 +20,7 @@ export function StoreProvider({ children }) {
   const [user, setUser] = usePersisted('pt_user', null)
   const [orders, setOrders] = usePersisted('pt_orders', [])
   const [drawer, setDrawer] = useState(false)
+  const [askOut, setAskOut] = useState(false)
   const [toast, setToast] = useState('')
   const [auth, setAuth] = useState(null) // { mode, pending } while the login/sign-up popup is open
 
@@ -77,7 +79,7 @@ export function StoreProvider({ children }) {
           setToast('Added to cart 🎀'); if (pending.open) setDrawer(true)
         } else setToast(`Welcome, ${customer.name} 💗`)
       },
-      logout: () => { setCustomerToken(null); setUser(null); setOrders([]); setCart([]); setWishlist([]); setDrawer(false) },
+      logout: () => setAskOut(true),
       updateProfile: async (d) => {
         const r = await api('/api/customer/me', { method: 'PATCH', customer: true, body: d })
         setUser((u) => ({ ...u, ...r.customer })); return r.customer
@@ -91,5 +93,6 @@ export function StoreProvider({ children }) {
     }
   }, [cart, wishlist, user, orders, drawer, toast, auth])
 
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+  const doLogout = () => { setAskOut(false); setCustomerToken(null); setUser(null); setOrders([]); setCart([]); setWishlist([]); setDrawer(false) }
+  return <Ctx.Provider value={value}>{children}<ConfirmLogout open={askOut} onCancel={() => setAskOut(false)} onConfirm={doLogout} /></Ctx.Provider>
 }

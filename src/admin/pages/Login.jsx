@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAdmin } from '../adminStore.jsx'
 import { api } from '../../api.js'
+import Logo from '../../components/Logo.jsx'
 import { Icon } from '../../components/Icons.jsx'
 
 export default function Login() {
@@ -36,16 +37,9 @@ export default function Login() {
     <div className="alogin">
       <div className="alogin-layout">
         <aside className="alogin-side">
-          <div className="alogin-brand">
-            <img src="/logo.png" alt="Pinterstey" className="alogin-logo-img" />
-            <small>Admin workspace</small>
-          </div>
+          <div className="alogin-brand"><Logo size="md" tone="white" /><small>Admin workspace</small></div>
+          <span className="alogin-orb o1" aria-hidden="true" /><span className="alogin-orb o2" aria-hidden="true" /><span className="alogin-orb o3" aria-hidden="true" />
           <h2>Your store,<br />beautifully managed.</h2>
-          <ul>
-            <li><Icon n="package" size={16} /> Keep orders moving smoothly</li>
-            <li><Icon n="heart" size={16} /> Curate products and collections</li>
-            <li><Icon n="check" size={16} /> Make every update count</li>
-          </ul>
         </aside>
         <form className="alogin-form" onSubmit={submit}>
           <span className="alogin-kicker">{needsSetup ? 'FIRST-TIME SETUP' : 'ADMIN SIGN IN'}</span>
@@ -89,6 +83,7 @@ export default function Login() {
               'Log in'
             )}
           </button>
+          <p className="alogin-note"><Icon n="check" size={13} /> Secure sign-in · Session ends automatically</p>
           <Link to="/" className="back">← Back to store</Link>
         </form>
       </div>

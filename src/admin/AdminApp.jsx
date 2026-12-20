@@ -97,7 +97,7 @@ function UserMenu({ me, logout }) {
         <div className="who-menu" role="menu">
           <div className="who-head"><b>{me.name}</b><small>{me.role === 'super' ? 'Super admin' : 'Sub admin'} · {me.email}</small></div>
           <Link to="/admin/profile" role="menuitem">My profile</Link>
-          <button type="button" role="menuitem" className="out" onClick={logout}>Log out</button>
+          <button type="button" role="menuitem" className="out" onClick={() => { setOpen(false); logout() }}>Log out</button>
         </div>
       )}
     </div>
