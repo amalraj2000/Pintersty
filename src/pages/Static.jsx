@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Reveal } from '../components/hooks.jsx'
 import { Link, useParams } from 'react-router-dom'
-import { posts, settings } from '../data/products.js'
+import { settings } from '../data/products.js'
+import { usePosts, postDate } from '../data/posts.js'
 import { showcasePhotos } from '../data/images.js'
 import { Icon, Social } from '../components/Icons.jsx'
 
@@ -175,27 +176,35 @@ export function Policy() {
 }
 
 export function Blog() {
+  const posts = usePosts()
   return (
     <section className="container section st">
       <Hero kicker="Blog" title="The Pintersty Journal" lead="Gift ideas, cute desk setups and journaling tips." />
-      <div className="posts">
-        {posts.map((post) => (
-          <Link className="post card" key={post.slug} to={`/blog/${post.slug}`}>
-            <div className="post-art">{post.emoji}</div>
-            <div className="post-b">
-              <small>{post.date}</small>
-              <h2>{post.title}</h2>
-              <span className="link">Read more <Icon n="arrow" size={15} sw={2.2} /></span>
-            </div>
-          </Link>
-        ))}
-      </div>
+      {posts === null ? <div className="posts">{[0, 1, 2].map((i) => <div key={i} className="post card sk-post" aria-hidden="true" />)}</div>
+        : !posts.length ? <p className="muted center" style={{ padding: '40px 0' }}>New stories are on the way. Check back soon.</p>
+        : (
+          <div className="posts">
+            {posts.map((post) => (
+              <Link className="post card" key={post.id} to={`/blog/${post.slug}`}>
+                <div className="post-art">{post.image ? <img src={post.image} alt="" loading="lazy" /> : post.emoji || '📝'}</div>
+                <div className="post-b">
+                  <small>{postDate(post.date)}</small>
+                  <h2>{post.title}</h2>
+                  {post.excerpt && <p className="post-ex">{post.excerpt}</p>}
+                  <span className="link">Read more <Icon n="arrow" size={15} sw={2.2} /></span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
     </section>
   )
 }
 
 export function BlogPost() {
   const { slug } = useParams()
+  const posts = usePosts()
+  if (posts === null) return <section className="container section st"><div className="narrow"><div className="post card sk-post" aria-hidden="true" /></div></section>
   const post = posts.find((item) => item.slug === slug)
   if (!post) return <NotFound />
   return (
@@ -203,9 +212,9 @@ export function BlogPost() {
       <div className="narrow">
         <Link className="st-back" to="/blog"><Icon n="chevL" size={16} sw={2.2} /> The Journal</Link>
         <h1 className="page-h">{post.title}</h1>
-        <p className="muted st-date">{post.date}</p>
-        <div className="post-art wide">{post.emoji}</div>
-        <div className="prose card">{post.body.map((paragraph, i) => <p key={i}>{paragraph}</p>)}</div>
+        <p className="muted st-date">{postDate(post.date)}</p>
+        <div className="post-art wide">{post.image ? <img src={post.image} alt={post.title} /> : post.emoji || '📝'}</div>
+        <div className="prose card">{post.body.split(/\n\s*\n|\n/).filter((t) => t.trim()).map((paragraph, i) => <p key={i}>{paragraph}</p>)}</div>
       </div>
     </article>
   )

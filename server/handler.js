@@ -1,5 +1,5 @@
 import crypto from 'node:crypto'
-import { db, ensure, checkPassword, hashPassword, insProduct, insCategory, insReview, mapProduct, mapCategory, mapOrder, mapReview, mapAdmin, mapCustomer, PERMS } from './db.js'
+import { db, ensure, checkPassword, hashPassword, insProduct, insCategory, insReview, mapProduct, mapCategory, mapOrder, mapReview, mapAdmin, mapCustomer, mapPost, insPost, PERMS } from './db.js'
 import { defaultSettings } from '../src/data/seed.js'
 import { okImage, okLink, weakPassword, fingerprint, throttled, noteFail, clearFails } from './security.js'
 import { validateCheckout, validateAddress, rules, cleanPhone } from '../src/data/validate.js'
@@ -58,6 +58,8 @@ async function restoreCategoryImage(c, slug, body) {
   return { ...body, image: r.rows[0]?.image || '' }
 }
 const slimCategory = (c) => (isData(c.image) || isMark(c.image) ? { ...c, image: `/api/media/c/${c.slug}?v=${vhash(c.image)}` } : c)
+const slimPost = (p) => (isData(p.image) ? { ...p, image: `/api/media/b/${p.id}?v=${vhash(p.image)}` } : p)
+const slugify = (t) => String(t || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80)
 const _mem = (globalThis.__ptMem ??= { cat: null, media: new Map(), bytes: 0 })
 const memClear = () => { _mem.cat = null; _mem.media.clear(); _mem.bytes = 0 }
 const hardenMedia = (res) => { res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox"); res.setHeader('Content-Disposition', 'inline; filename="image"'); res.setHeader('Cross-Origin-Resource-Policy', 'same-site') }
@@ -158,8 +160,13 @@ export default async function handler(req, res) {
       const [cats, prods, revs, settings] = await Promise.all([c.execute(`SELECT ${CATEGORY_COLS} FROM categories WHERE status='active' ORDER BY position`), c.execute(`SELECT ${PRODUCT_COLS} FROM products WHERE status='active'`), c.execute("SELECT * FROM reviews WHERE status='approved' ORDER BY date DESC"), getSettings()])
       return sendCached(res, { categories: cats.rows.map(mapCategory).map(slimCategory), products: prods.rows.map(mapProduct).map(slimProduct), reviews: revs.rows.map(mapReview), settings }, 'public, max-age=0, s-maxage=5, stale-while-revalidate=30', (b) => { globalThis.__ptMem.cat = { t: Date.now(), body: b } })
     }
+    if (m === 'GET' && key === 'posts') {
+      const r = await c.execute("SELECT * FROM posts WHERE status='published' ORDER BY date DESC, id DESC")
+      return sendCached(res, { posts: r.rows.map(mapPost).map(slimPost) }, 'public, max-age=0, s-maxage=5, stale-while-revalidate=30')
+    }
     if (m === 'GET' && seg[0] === 'media' && seg.length >= 3) {
       if (_mem.media.has(seg.slice(1).join('/'))) return sendDataUri(res, '', seg.slice(1).join('/'))
+      if (seg[1] === 'b') { const r = await c.execute({ sql: 'SELECT image FROM posts WHERE id=? AND status=\'published\'', args: [Number(seg[2])] }); return sendDataUri(res, r.rows[0]?.image, 'b/' + seg[2]) }
       if (seg[1] === 'c') { const r = await c.execute({ sql: 'SELECT image FROM categories WHERE slug=?', args: [seg[2]] }); return sendDataUri(res, r.rows[0]?.image, 'c/' + seg[2]) }
       if (seg[1] === 'p' && seg.length === 4) {
         const r = await c.execute({ sql: 'SELECT image, images FROM products WHERE id=?', args: [Number(seg[2])] })
@@ -354,8 +361,8 @@ export default async function handler(req, res) {
       const need = async (p) => { if (!can(p)) fail(403, 'You do not have permission for this.') }
 
       if (m === 'GET' && key === 'admin/data') {
-        const [prods, cats, ords, revs, adms, settings, custs] = await Promise.all([c.execute(`SELECT ${PRODUCT_COLS} FROM products ORDER BY id`), c.execute(`SELECT ${CATEGORY_COLS} FROM categories ORDER BY position`), c.execute('SELECT * FROM orders ORDER BY date DESC'), c.execute('SELECT * FROM reviews ORDER BY date DESC'), me.role === 'super' ? c.execute('SELECT * FROM admins ORDER BY id') : { rows: [] }, getSettings(), can('orders') ? c.execute('SELECT * FROM customers ORDER BY id DESC') : { rows: [] }])
-        return send(res, 200, { me, customers: custs.rows.map(mapCustomer), products: prods.rows.map(mapProduct).map(slimProduct), categories: cats.rows.map(mapCategory).map(slimCategory), orders: can('orders') ? ords.rows.map(mapOrder) : [], reviews: can('reviews') ? revs.rows.map(mapReview) : [], admins: adms.rows.map(mapAdmin), settings })
+        const [prods, cats, ords, revs, adms, settings, custs, posts] = await Promise.all([c.execute(`SELECT ${PRODUCT_COLS} FROM products ORDER BY id`), c.execute(`SELECT ${CATEGORY_COLS} FROM categories ORDER BY position`), c.execute('SELECT * FROM orders ORDER BY date DESC'), c.execute('SELECT * FROM reviews ORDER BY date DESC'), me.role === 'super' ? c.execute('SELECT * FROM admins ORDER BY id') : { rows: [] }, getSettings(), can('orders') ? c.execute('SELECT * FROM customers ORDER BY id DESC') : { rows: [] }, can('blog') ? c.execute('SELECT * FROM posts ORDER BY date DESC, id DESC') : { rows: [] }])
+        return send(res, 200, { me, customers: custs.rows.map(mapCustomer), products: prods.rows.map(mapProduct).map(slimProduct), categories: cats.rows.map(mapCategory).map(slimCategory), orders: can('orders') ? ords.rows.map(mapOrder) : [], reviews: can('reviews') ? revs.rows.map(mapReview) : [], admins: adms.rows.map(mapAdmin), posts: posts.rows.map(mapPost).map(slimPost), settings })
       }
       if (m === 'PUT' && seg[1] === 'products' && seg[2]) {
         await need('products')
@@ -372,6 +379,22 @@ export default async function handler(req, res) {
         await c.execute(insProduct(p)); return send(res, 200, { ok: true })
       }
       if (m === 'DELETE' && seg[1] === 'products' && seg[2]) { await need('products'); await c.execute({ sql: 'DELETE FROM products WHERE id=?', args: [Number(seg[2])] }); return send(res, 200, { ok: true }) }
+      if (m === 'PUT' && seg[1] === 'posts' && seg[2]) {
+        await need('blog')
+        const id = Number(seg[2])
+        const title = String(body.title || '').trim().slice(0, 160)
+        if (!title) fail(400, 'Post title is required.')
+        let image = String(body.image || '')
+        if (image.startsWith('/api/media/b/')) { const o = await c.execute({ sql: 'SELECT image FROM posts WHERE id=?', args: [id] }); image = o.rows[0]?.image || '' }
+        if (!okImage(image)) fail(400, 'Only PNG, JPG, WebP, GIF or AVIF photos can be used.')
+        let slug = slugify(body.slug || title) || 'post-' + id
+        const dup = await c.execute({ sql: 'SELECT id FROM posts WHERE slug=? AND id<>?', args: [slug, id] })
+        if (dup.rows.length) slug = `${slug}-${id}`
+        const date = /^\d{4}-\d{2}-\d{2}/.test(body.date || '') ? String(body.date).slice(0, 10) : new Date().toISOString().slice(0, 10)
+        await c.execute(insPost({ id, slug, title, excerpt: String(body.excerpt || '').slice(0, 300), body: String(body.body || '').slice(0, 30000), emoji: String(body.emoji || '').slice(0, 8), image, status: body.status, date }))
+        return send(res, 200, { ok: true })
+      }
+      if (m === 'DELETE' && seg[1] === 'posts' && seg[2]) { await need('blog'); await c.execute({ sql: 'DELETE FROM posts WHERE id=?', args: [Number(seg[2])] }); return send(res, 200, { ok: true }) }
       if (m === 'PUT' && seg[1] === 'categories' && seg[2]) {
         await need('categories')
         const name = String(body.name || '').trim()

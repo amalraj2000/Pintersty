@@ -89,7 +89,7 @@ function ProfileCard() {
     const er = { name: rules.name(f.name), phone: rules.phone(f.phone) }
     if (er.name || er.phone) return setErr(er)
     setBusy(true); setMsg('')
-    try { await updateProfile({ name: f.name, phone: cleanPhone(f.phone) }); setEdit(false); setMsg('Profile updated 💗') }
+    try { await updateProfile({ name: f.name, phone: cleanPhone(f.phone) }); setEdit(false); setMsg('Profile updated') }
     catch (x) { setErr(x.fields || {}); if (!x.fields) setMsg(x.message || 'Could not save. Try again.') }
     setBusy(false)
   }
@@ -100,7 +100,7 @@ function ProfileCard() {
           <h2>Your details</h2>
           {!edit && <button type="button" className="btn sm ghost pf-edit" onClick={open}><Icon n="edit" size={15} /> Edit</button>}
         </div>
-        {msg && !edit && <p className="pf-msg" role="status">{msg}</p>}
+        {msg && !edit && <p className="pf-msg" role="status"><Icon n="check" size={16} sw={2.4} /> {msg}</p>}
         {edit ? (
           <form className="pf-form" onSubmit={save} noValidate>
             <label className="pf-f">Full name

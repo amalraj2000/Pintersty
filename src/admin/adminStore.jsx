@@ -1,12 +1,13 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import ConfirmLogout from '../components/ConfirmLogout.jsx'
+import { useNavigate } from 'react-router-dom'
 import { api, getToken, setToken } from '../api.js'
 import { setCatalog, setSettings } from '../data/products.js'
 import { setApproved } from '../data/reviews.js'
 
 const Ctx = createContext(null)
 export const useAdmin = () => useContext(Ctx)
-export const PERMS = [['orders', 'Orders'], ['products', 'Products'], ['categories', 'Categories'], ['reviews', 'Reviews'], ['settings', 'Site settings']]
+export const PERMS = [['orders', 'Orders'], ['products', 'Products'], ['categories', 'Categories'], ['reviews', 'Reviews'], ['blog', 'Blog'], ['settings', 'Site settings']]
 
 const clean = (x) => { const { soldOut, visible, ...r } = x; return r }
 const same = (a, b) => JSON.stringify(clean(a)) === JSON.stringify(clean(b))
@@ -14,6 +15,7 @@ const same = (a, b) => JSON.stringify(clean(a)) === JSON.stringify(clean(b))
 export function AdminProvider({ children }) {
   const [data, setData] = useState(null)
   const [askOut, setAskOut] = useState(false)
+  const navigate = useNavigate()
   const [status, setStatus] = useState(getToken() ? 'loading' : 'out') // loading | out | ready | error
   const [toasts, setToasts] = useState([])
   const dismiss = (id) => setToasts((l) => l.filter((t) => t.id !== id))
@@ -67,7 +69,7 @@ export function AdminProvider({ children }) {
   const me = data?.me || null
   const api2 = {
     status, me, toasts, dismiss, notify: setFlash, reload: load,
-    admins: data?.admins || [], products: data?.products || [], categories: data?.categories || [], orders: data?.orders || [], customers: data?.customers || [], reviews: data?.reviews || [], settings: data?.settings || {},
+    admins: data?.admins || [], products: data?.products || [], categories: data?.categories || [], orders: data?.orders || [], customers: data?.customers || [], reviews: data?.reviews || [], posts: data?.posts || [], settings: data?.settings || {},
     can: (p) => !!me && (me.role === 'super' || me.perms.includes(p)),
     login: async (email, password) => {
       try {
@@ -108,10 +110,11 @@ export function AdminProvider({ children }) {
     saveProducts: (list) => { const old = ref.current.products; patch({ products: list }); return run(() => syncList('products', old, list, 'id')) },
     saveCategories: (list) => { const old = ref.current.categories; patch({ categories: list }); return run(() => syncList('categories', old, list, 'slug')) },
     setReviews: (list) => { const old = ref.current.reviews; patch({ reviews: list }); return run(() => syncList('reviews', old, list, 'id')) },
+    savePosts: (list) => { const old = ref.current.posts || []; patch({ posts: list }); return run(async () => { await syncList('posts', old, list, 'id'); await load() }) },
     saveSettings: (s) => { patch({ settings: s }); return run(() => api('/api/admin/settings', { method: 'PUT', admin: true, body: s })) },
     updateOrder: (id, p) => { patch({ orders: ref.current.orders.map((o) => o.id === id ? { ...o, ...p } : o) }); return run(() => api(`/api/admin/orders/${id}`, { method: 'PATCH', admin: true, body: p })) },
     deleteOrder: (id) => { patch({ orders: ref.current.orders.filter((o) => o.id !== id) }); return run(() => api(`/api/admin/orders/${id}`, { method: 'DELETE', admin: true })) },
   }
-  const doLogout = () => { setAskOut(false); setToken(null); setData(null); setStatus('out') }
+  const doLogout = () => { setAskOut(false); setToken(null); setData(null); setStatus('out'); navigate('/admin', { replace: true }) }
   return <Ctx.Provider value={api2}>{children}<ConfirmLogout open={askOut} what="admin" onCancel={() => setAskOut(false)} onConfirm={doLogout} /></Ctx.Provider>
 }

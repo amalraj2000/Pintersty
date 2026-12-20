@@ -298,7 +298,7 @@ label.fld>input:-webkit-autofill,label.fld>input:-webkit-autofill:focus{-webkit-
 .pf-card{background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-s);padding:6px 24px 10px}
 .pf-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0 6px}
 .pf-top h2{margin:0;font:600 19px var(--font-head);color:var(--ink)}
-.pf-msg{margin:6px 0;padding:10px 14px;border-radius:var(--r);background:#eafaf0;color:#176b3a;font-size:14px;font-weight:500}
+.pf-msg{display:flex;align-items:center;gap:8px;margin:6px 0;padding:10px 14px;border-radius:var(--r);background:#eafaf0;color:#176b3a;font-size:14px;font-weight:500}
 .pf-list{margin:0;display:grid}
 .pf-list>div{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:15px 0;border-bottom:1px solid var(--line)}
 .pf-list>div:last-child{border-bottom:0}

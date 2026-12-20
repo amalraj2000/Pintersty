@@ -204,6 +204,31 @@ function CatPanel() {
   )
 }
 
+// Top strip: a right-to-left scrolling marquee. Shipping + COD lines always follow the live store settings,
+// so they can never disagree with the cart; any other lines come from the admin's announcement text.
+function AnnounceBar() {
+  const slides = (() => {
+    const ship = `Free shipping on orders over ₹${Number(FREE_SHIP).toLocaleString('en-IN')}`
+    const custom = settings.announcementOn && settings.promoText
+      ? String(settings.promoText).split(/[•|]/).map((t) => t.trim()).filter(Boolean)
+      : []
+    const rest = custom.filter((t) => !/shipping|delivery over|orders over/i.test(t) && (settings.codEnabled || !/\bcod\b|cash on delivery/i.test(t)))
+    const list = [ship, ...rest]
+    if (!custom.length && settings.codEnabled) list.push('Cash on delivery available')
+    return list
+  })()
+  const run = (
+    <>{slides.map((t, n) => <span className="tb-item" key={n}><Icon n="gift" size={14} /><b>{t}</b></span>)}</>
+  )
+  return (
+    <div className="topbar" role="marquee" aria-label={slides.join('. ')}>
+      <div className="tb-track" style={{ '--tb-dur': `${Math.max(14, slides.join('').length * 0.22)}s` }} aria-hidden="true">
+        {[0, 1, 2, 3, 4, 5].map((n) => <div className="tb-run" key={n}>{run}</div>)}
+      </div>
+    </div>
+  )
+}
+
 export default function Header() {
   const { count, wishlist, user, orders, openDrawer, openAuth, logout } = useStore()
   const [menu, setMenu] = useState(false)
@@ -218,13 +243,7 @@ export default function Header() {
     : <button type="button" className="hd-ic" onClick={() => openAuth('login')} aria-label="Wishlist"><Icon n="heart" size={26} /><span>Wishlist</span></button>
   return (
     <>
-      {true && (
-        <div className="topbar">
-          <div className="container tb-in">
-            <span className="tb-promo"><Icon n="gift" size={18} /><b>{(settings.announcementOn && settings.promoText) || `Free Shipping on orders above ₹${FREE_SHIP}!`}</b></span>
-          </div>
-        </div>
-      )}
+      <AnnounceBar />
       <header className="hdr">
         <div className="container hdr-main">
           <button className="hd-burger m-only" onClick={() => setMenu(true)} aria-label="Open menu"><Icon n="sort" size={26} sw={2} /></button>

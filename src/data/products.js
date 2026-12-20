@@ -46,8 +46,3 @@ export const testimonials = [
   ['Riya D.', 'Delhi', 'Fast delivery and super cute packaging. Pintersty never disappoints.'],
 ]
 export const reels = [['🍓', 'Strawberry haul', '#ffd6e8'], ['🧸', 'Plushie unboxing', '#e4dcff'], ['✏️', 'Desk setup tour', '#d9f3e4'], ['🎁', 'Gift wrap ideas', '#ffe9c7'], ['🍦', 'Cute pen test', '#d6ecff']]
-export const posts = [
-  { slug: 'cute-desk-setup', title: '5 ways to make your desk irresistibly cute', emoji: '🪴', date: 'Dec 2, 2026', body: ['A cute desk makes work feel like play. Start with a pastel organizer, add a mini lamp, and finish with a plushie guard.', 'Keep your most-used pens in a fun holder and rotate stickers on your notebook each month.'] },
-  { slug: 'gift-guide-under-499', title: 'Gift guide: thoughtful presents under ₹499', emoji: '🎁', date: 'Nov 20, 2026', body: ['You don’t need to spend a lot to make someone smile. Think scrunchie trios, mochi squishies and bow charms.', 'Bundle two or three items together to reach ₹1,000 and unlock free shipping!'] },
-  { slug: 'journaling-for-beginners', title: 'Journaling for beginners: what you actually need', emoji: '📓', date: 'Nov 5, 2026', body: ['All you need is a diary, a gel pen and a handful of stickers. Start with three lines a day.', 'Decorate only when it feels fun — there are no rules.'] },
-]

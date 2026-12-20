@@ -43,12 +43,13 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS products (id INTEGER PRIMARY KEY, handle TEXT UNIQUE NOT NULL, name TEXT NOT NULL, category TEXT, price REAL NOT NULL, mrp REAL, stock INTEGER DEFAULT 0, emoji TEXT, image TEXT, images TEXT DEFAULT '[]', colors TEXT DEFAULT '[]', description TEXT, is_new INTEGER DEFAULT 0, popular INTEGER DEFAULT 0, gift INTEGER DEFAULT 0, status TEXT DEFAULT 'active', bg TEXT, rating TEXT DEFAULT '4.5', reviews INTEGER DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, date TEXT NOT NULL, status TEXT DEFAULT 'Processing', payment TEXT, total REAL, discount REAL DEFAULT 0, customer TEXT DEFAULT '{}', items TEXT DEFAULT '[]', tracking TEXT DEFAULT '{}')`,
   `CREATE TABLE IF NOT EXISTS reviews (id INTEGER PRIMARY KEY, product_id INTEGER, name TEXT, rating INTEGER, text TEXT, date TEXT, status TEXT DEFAULT 'pending')`,
+  `CREATE TABLE IF NOT EXISTS posts (id INTEGER PRIMARY KEY, slug TEXT UNIQUE NOT NULL, title TEXT NOT NULL, excerpt TEXT, body TEXT, emoji TEXT, image TEXT, status TEXT DEFAULT 'published', date TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS customers (id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL, phone TEXT DEFAULT '', password_hash TEXT NOT NULL, status TEXT DEFAULT 'active', created TEXT)`,
   `CREATE TABLE IF NOT EXISTS addresses (id INTEGER PRIMARY KEY, customer_id INTEGER NOT NULL, name TEXT NOT NULL, phone TEXT NOT NULL, address TEXT NOT NULL, city TEXT NOT NULL, pincode TEXT NOT NULL, is_default INTEGER DEFAULT 0, created TEXT, updated TEXT)`,
   `CREATE INDEX IF NOT EXISTS idx_addresses_customer ON addresses(customer_id)`,
   `CREATE TABLE IF NOT EXISTS admins (id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL, phone TEXT DEFAULT '', password_hash TEXT NOT NULL, role TEXT DEFAULT 'sub', perms TEXT DEFAULT '[]', status TEXT DEFAULT 'active', created TEXT)`,
 ]
-export const PERMS = ['orders', 'products', 'categories', 'reviews', 'settings']
+export const PERMS = ['orders', 'products', 'categories', 'reviews', 'blog', 'settings']
 
 const parseJsonArr = (v) => {
   if (Array.isArray(v)) return v
@@ -118,6 +119,12 @@ export function ensure() {
       defaultProducts.forEach((p) => stmts.push(insProduct(p)))
       seedReviews.forEach((r) => stmts.push(insReview(r)))
     }
+    const flag = await c.execute("SELECT 1 FROM settings WHERE key='posts_seeded'")
+    if (!flag.rows.length) {
+      const have = await c.execute('SELECT COUNT(*) n FROM posts')
+      if (!Number(have.rows[0].n)) seedPosts.forEach(([id, slug, title, emoji, date, body]) => stmts.push(insPost({ id, slug, title, excerpt: body.split('\n')[0].slice(0, 160), body, emoji, date })))
+      stmts.push({ sql: "INSERT OR IGNORE INTO settings (key,value) VALUES ('posts_seeded','1')", args: [] })
+    }
     if (!Number(set.rows[0].n)) stmts.push({ sql: 'INSERT INTO settings (key,value) VALUES (?,?)', args: ['site', JSON.stringify(defaultSettings)] })
     if (stmts.length) await c.batch(stmts, 'write')
   })().catch((e) => { g.__pinterstyReady = null; throw e })
@@ -155,4 +162,14 @@ export const mapOrder = (r) => ({ id: r.id, date: r.date, status: r.status, paym
 export const mapReview = (r) => ({ id: Number(r.id), productId: Number(r.product_id), name: r.name, rating: Number(r.rating), text: r.text, date: r.date, status: r.status })
 export const mapAdmin = (r) => ({ id: Number(r.id), name: r.name, email: r.email, phone: r.phone, role: r.role, perms: parseJsonArr(r.perms), status: r.status, created: r.created })
 
+export const mapPost = (r) => ({ id: Number(r.id), slug: r.slug, title: r.title, excerpt: r.excerpt || '', body: r.body || '', emoji: r.emoji || '', image: r.image || '', status: r.status || 'published', date: r.date })
+export const insPost = (p) => ({
+  sql: 'INSERT OR REPLACE INTO posts (id,slug,title,excerpt,body,emoji,image,status,date) VALUES (?,?,?,?,?,?,?,?,?)',
+  args: [p.id, p.slug, p.title, p.excerpt || '', p.body || '', p.emoji || '', p.image || '', p.status === 'draft' ? 'draft' : 'published', p.date],
+})
+const seedPosts = [
+  [1, 'cute-desk-setup', '5 ways to make your desk irresistibly cute', '🪴', '2026-12-02', 'A cute desk makes work feel like play. Start with a pastel organizer, add a mini lamp, and finish with a plushie guard.\n\nKeep your most-used pens in a fun holder and rotate your desk accessories with the seasons.'],
+  [2, 'gift-guide-under-499', 'Gift guide: thoughtful presents under ₹499', '🎁', '2026-11-20', 'You don’t need to spend a lot to make someone smile. Think scrunchie trios, mochi squishies and bow charms.\n\nBundle two or three items together to reach ₹1,000 and get free shipping.'],
+  [3, 'journaling-for-beginners', 'Journaling for beginners: what you actually need', '📓', '2026-11-05', 'All you need is a diary, a gel pen and a handful of stickers. Start with three lines a day.\n\nDecorate only when it feels fun — there are no rules.'],
+]
 export const mapCustomer = (r) => ({ id: Number(r.id), name: r.name, email: r.email, phone: r.phone || '', status: r.status, created: r.created })

@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom'
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { byId, colorNames } from '../data/products.js'
 import ConfirmLogout from '../components/ConfirmLogout.jsx'
@@ -21,6 +22,7 @@ export function StoreProvider({ children }) {
   const [orders, setOrders] = usePersisted('pt_orders', [])
   const [drawer, setDrawer] = useState(false)
   const [askOut, setAskOut] = useState(false)
+  const navigate = useNavigate()
   const [toast, setToast] = useState('')
   const [auth, setAuth] = useState(null) // { mode, pending } while the login/sign-up popup is open
 
@@ -61,7 +63,7 @@ export function StoreProvider({ children }) {
         if (names.length && !names.includes(color)) { setToast('Please select a colour first'); return false }
         if (!user) { setAuth({ mode: 'signup', pending: { id, qty, open, color } }); return true }
         setCart((c) => c.some((l) => l.id === id && (l.color || '') === color) ? c.map((l) => l.id === id && (l.color || '') === color ? { ...l, qty: l.qty + qty } : l) : [...c, { id, qty, color }])
-        setToast('Added to cart 🎀'); if (open) setDrawer(true)
+        if (open) setDrawer(true)
         return true
       },
       setQty: (id, qty, color = '') => setCart((c) => qty <= 0 ? c.filter((l) => !(l.id === id && (l.color || '') === color)) : c.map((l) => l.id === id && (l.color || '') === color ? { ...l, qty } : l)),
@@ -76,7 +78,7 @@ export function StoreProvider({ children }) {
         if (pending) {
           const pc = pending.color || ''
           setCart((c) => c.some((l) => l.id === pending.id && (l.color || '') === pc) ? c.map((l) => l.id === pending.id && (l.color || '') === pc ? { ...l, qty: l.qty + pending.qty } : l) : [...c, { id: pending.id, qty: pending.qty, color: pc }])
-          setToast('Added to cart 🎀'); if (pending.open) setDrawer(true)
+          if (pending.open) setDrawer(true)
         } else setToast(`Welcome, ${customer.name} 💗`)
       },
       logout: () => setAskOut(true),
@@ -93,6 +95,6 @@ export function StoreProvider({ children }) {
     }
   }, [cart, wishlist, user, orders, drawer, toast, auth])
 
-  const doLogout = () => { setAskOut(false); setCustomerToken(null); setUser(null); setOrders([]); setCart([]); setWishlist([]); setDrawer(false) }
+  const doLogout = () => { setAskOut(false); setCustomerToken(null); setUser(null); setOrders([]); setCart([]); setWishlist([]); setDrawer(false); navigate('/', { replace: true }); window.scrollTo(0, 0) }
   return <Ctx.Provider value={value}>{children}<ConfirmLogout open={askOut} onCancel={() => setAskOut(false)} onConfirm={doLogout} /></Ctx.Provider>
 }
