@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router-dom'
 import { BRAND } from '../data/products.js'
+import { isXmasSeason } from '../data/season.js'
 
 // little Santa hat that sits on the first letter of the logo (festive season)
 function SantaCap() {
@@ -25,7 +26,7 @@ export default function Logo({ size = 'md', tone = 'pink', onClick, cap = false 
   const click = () => { onClick?.(); if (pathname === '/') window.scrollTo({ top: 0, behavior: 'smooth' }) }
   return (
     <Link to="/" onClick={click} className={`logo logo-${size} logo-${tone}`} aria-label={`${BRAND.name} home`}>
-      {cap && <SantaCap />}
+      {cap && isXmasSeason() && <SantaCap />}
       <img className="logo-img" src={tone === 'white' ? '/logo-white.png' : '/logo-pink.png'} alt={BRAND.name} draggable="false" />
     </Link>
   )

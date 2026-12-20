@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0 --port 3000",
     "create-admin": "node scripts/create-admin.mjs",
-    "test": "node --test tests/api.test.mjs tests/r2.test.mjs",
+    "test": "node --test tests/api.test.mjs tests/r2.test.mjs tests/season.test.mjs",
     "loadtest": "node scripts/loadtest.mjs"
   },
   "dependencies": {
