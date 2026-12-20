@@ -280,3 +280,11 @@
 .inf-more span{margin-left:8px}
 .inf-end{margin:0;color:var(--muted);font-size:.9rem}
 @keyframes infBounce{0%,80%,100%{transform:translateY(0);opacity:.5}40%{transform:translateY(-7px);opacity:1}}
+
+/* product options (size, material…) */
+.pdp-opt{margin:14px 0 4px}
+.pdp-opt-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pdp-pill{min-width:44px;height:40px;padding:0 16px;border:1.5px solid #f0d3df;border-radius:999px;background:#fff;color:var(--ink,#3a2b33);font:600 14px var(--font);cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+.pdp-pill:hover{border-color:var(--pink)}
+.pdp-pill.on{border-color:var(--pink);background:var(--pink);color:#fff}
+.pdp-opt.err .pdp-pill{border-color:#e5484d}

@@ -50,3 +50,42 @@ export function noteFail(key) {
   if (fails.size > 5000) for (const [k, v] of fails) if (Date.now() - v.t > WINDOW) fails.delete(k)
 }
 export const clearFails = (key) => fails.delete(key)
+
+// ---- client IP: only values the hosting platform sets itself. The left-most X-Forwarded-For entry is
+// supplied by the client and can be forged, so it is never trusted (set TRUST_XFF=1 only behind your own proxy).
+export function clientIp(req) {
+  const h = req.headers || {}
+  const platform = h['x-vercel-forwarded-for'] || h['x-real-ip'] || h['cf-connecting-ip']
+  if (platform) return String(platform).split(',')[0].trim().slice(0, 64)
+  if (process.env.TRUST_XFF === '1' && h['x-forwarded-for']) { const p = String(h['x-forwarded-for']).split(',').map((s) => s.trim()).filter(Boolean); return (p[p.length - 1] || '').slice(0, 64) }
+  return String(req.socket?.remoteAddress || 'unknown').slice(0, 64)
+}
+
+// ---- rate limiting
+// Shared limiter: counters live in the database so every serverless instance sees the same numbers.
+// If the database cannot be reached we fall back to a per-instance counter (never to "unlimited").
+const mem = (globalThis.__ptRate ??= new Map())
+function memHit(key, max, windowSec) {
+  const now = Date.now()
+  const e = mem.get(key)
+  if (!e || e.reset <= now) { mem.set(key, { n: 1, reset: now + windowSec * 1000 }); if (mem.size > 20000) for (const [k, v] of mem) if (v.reset <= now) mem.delete(k); return { ok: true, n: 1, retry: 0 } }
+  e.n++
+  return { ok: e.n <= max, n: e.n, retry: Math.ceil((e.reset - now) / 1000) }
+}
+export const softLimit = (key, max, windowSec) => memHit('s:' + key, max, windowSec)
+export async function sharedLimit(c, key, max, windowSec) {
+  const now = Math.floor(Date.now() / 1000)
+  try {
+    const r = await c.execute({
+      sql: `INSERT INTO rate_limits (k,n,reset) VALUES (?,1,?)
+            ON CONFLICT(k) DO UPDATE SET n = CASE WHEN reset <= ? THEN 1 ELSE n + 1 END, reset = CASE WHEN reset <= ? THEN ? ELSE reset END
+            RETURNING n, reset`,
+      args: [key, now + windowSec, now, now, now + windowSec],
+    })
+    const n = Number(r.rows[0].n), reset = Number(r.rows[0].reset)
+    if (Math.random() < 0.01) c.execute({ sql: 'DELETE FROM rate_limits WHERE reset < ?', args: [now - 3600] }).catch(() => {})
+    return { ok: n <= max, n, retry: Math.max(1, reset - now) }
+  } catch {
+    return memHit('f:' + key, max, windowSec)
+  }
+}

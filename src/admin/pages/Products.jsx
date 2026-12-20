@@ -13,6 +13,7 @@ const blank = {
   image: '',
   images: [],
   colors: [],
+  options: [],
   description: '',
   isNew: false,
   popular: false,
@@ -116,6 +117,7 @@ export default function Products() {
       ...p,
       images: normalizeImages(p),
       colors: normalizeColors(p.colors),
+      options: (Array.isArray(p.options) ? p.options : []).map((o) => ({ name: o.name, text: (o.values || []).join(', ') })),
     })
   }
 
@@ -202,6 +204,8 @@ export default function Products() {
     if (f.stock !== '' && f.stock !== undefined && (!Number.isFinite(Number(f.stock)) || Number(f.stock) < 0)) {
       errs.stock = 'Stock cannot be negative.'
     }
+    const opts = (f.options || []).filter((o) => String(o.name || '').trim() || String(o.text || '').trim())
+    if (opts.some((o) => !String(o.name || '').trim() || !String(o.text || '').split(',').some((v) => v.trim()))) errs.options = 'Give each option a name and at least one value, e.g. Size → S, M, L.'
     setFormErr(errs)
     if (Object.keys(errs).length) return
 
@@ -216,6 +220,7 @@ export default function Products() {
       images: imgs,
       image: imgs[0] || '',
       colors: normalizeColors(f.colors),
+      options: opts.map((o) => ({ name: String(o.name).trim(), values: String(o.text).split(',').map((v) => v.trim()).filter(Boolean) })),
     }
     let next
     if (f.id) next = products.map((p) => (p.id === f.id ? { ...p, ...base } : p))
@@ -490,70 +495,28 @@ export default function Products() {
               </div>
             </Field>
 
-            <Field
-              label={`Color options (${f.colors.length})`}
-              hint="Choose presets or add a custom swatch so customers can select colors."
-              span
-            >
-              <div className="clr-presets">
-                {COLOR_PRESETS.map((preset) => {
-                  const active = f.colors.some((c) => c.hex.toLowerCase() === preset.hex.toLowerCase())
-                  return (
-                    <button
-                      key={preset.hex}
-                      type="button"
-                      className={`clr-preset${active ? ' on' : ''}`}
-                      onClick={() => toggleColorPreset(preset)}
-                    >
-                      <span className="clr-dot" style={{ background: preset.hex }} aria-hidden="true" />
-                      {preset.name}
-                    </button>
-                  )
-                })}
-              </div>
-
-              <div className="clr-custom">
-                <input
-                  type="color"
-                  aria-label="Pick custom color"
-                  value={customHex}
-                  onChange={(e) => setCustomHex(e.target.value)}
-                />
-                <input
-                  type="text"
-                  value={customName}
-                  onChange={(e) => setCustomName(e.target.value)}
-                  placeholder="Custom color name (e.g. Matcha Green)"
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault()
-                      addCustomColor()
-                    }
-                  }}
-                />
-                <button type="button" className="abtn ghost" onClick={addCustomColor}>
-                  + Add color
-                </button>
-              </div>
-
-              {f.colors.length > 0 && (
-                <div className="clr-selected">
-                  {f.colors.map((c) => (
-                    <span className="clr-chip" key={c.hex}>
-                      <span className="clr-dot" style={{ background: c.hex }} aria-hidden="true" />
-                      {c.name}
-                      <button type="button" aria-label={`Remove ${c.name}`} onClick={() => removeColor(c.hex)}>
-                        <Svg n="close" size={12} />
-                      </button>
-                    </span>
+            <Field label="Options (size, material…)" hint="Name the option, then type the choices separated by commas. Customers pick one on the product page." span error={formErr.options}>
+              <div className="opt-rows">
+                {(f.options || []).map((o, i) => (
+                  <div className="opt-row" key={i}>
+                    <input type="text" value={o.name} placeholder="Option name (e.g. Size)" maxLength={24} aria-label="Option name" onChange={(e) => setF((cur) => ({ ...cur, options: cur.options.map((x, n) => (n === i ? { ...x, name: e.target.value } : x)) }))} />
+                    <input type="text" value={o.text} placeholder="Values, comma separated (e.g. S, M, L)" aria-label="Option values" onChange={(e) => setF((cur) => ({ ...cur, options: cur.options.map((x, n) => (n === i ? { ...x, text: e.target.value } : x)) }))} />
+                    <button type="button" className="opt-x" aria-label="Remove option" onClick={() => setF((cur) => ({ ...cur, options: cur.options.filter((_, n) => n !== i) }))}><Svg n="close" size={14} /></button>
+                  </div>
+                ))}
+                <div className="opt-add">
+                  {['Size', 'Material', 'Style'].filter((n) => !(f.options || []).some((o) => o.name.toLowerCase() === n.toLowerCase())).map((n) => (
+                    <button type="button" key={n} className="abtn ghost" onClick={() => setF((cur) => ({ ...cur, options: [...(cur.options || []), { name: n, text: '' }] }))}>+ {n}</button>
                   ))}
+                  {(f.options || []).length < 6 && <button type="button" className="abtn ghost" onClick={() => setF((cur) => ({ ...cur, options: [...(cur.options || []), { name: '', text: '' }] }))}>+ Custom</button>}
                 </div>
-              )}
+              </div>
             </Field>
 
             <Field label="Description" span>
               <textarea
-                rows={3}
+                rows={8}
+                className="desc-ta"
                 value={f.description || ''}
                 onChange={(e) => setF({ ...f, description: e.target.value })}
                 placeholder="Describe materials, size, and what makes it special…"

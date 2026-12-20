@@ -1,7 +1,7 @@
 import crypto from 'node:crypto'
-import { db, ensure, checkPassword, hashPassword, insProduct, insCategory, insReview, mapProduct, mapCategory, mapOrder, mapReview, mapAdmin, mapCustomer, mapPost, insPost, PERMS } from './db.js'
+import { db, ensure, checkPassword, hashPassword, insProduct, insCategory, insReview, mapProduct, mapCategory, mapOrder, mapReview, mapAdmin, mapCustomer, cleanOptions, mapPost, insPost, PERMS } from './db.js'
 import { defaultSettings } from '../src/data/seed.js'
-import { okImage, okLink, weakPassword, fingerprint, throttled, noteFail, clearFails } from './security.js'
+import { okImage, okLink, weakPassword, fingerprint, throttled, noteFail, clearFails, clientIp, sharedLimit, softLimit } from './security.js'
 import { validateCheckout, validateAddress, rules, cleanPhone } from '../src/data/validate.js'
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
@@ -11,7 +11,7 @@ const secret = () => {
   if (process.env.VERCEL || process.env.NODE_ENV === 'production') throw new Error('SESSION_SECRET is not configured')
   return 'dev-secret' // local development only
 }
-const ip = (req) => String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim()
+const ip = clientIp
 const sign = (payload) => { const body = b64(payload); return `${body}.${crypto.createHmac('sha256', secret()).update(body).digest('base64url')}` }
 function verify(token) {
   const [body, sig] = String(token || '').split('.')
@@ -29,7 +29,24 @@ const vhash = (v) => crypto.createHash('md5').update(v).digest('hex').slice(0, 8
 // List queries never pull the heavy base64 photos out of the database: a photo is swapped in SQL for a tiny '__d:<length>:<tail>' marker
 // (it changes whenever the photo changes), which slimProduct/slimCategory turn into a cacheable /api/media URL.
 const MARK = (col) => `CASE WHEN ${col} LIKE 'data:%' THEN '__d:'||length(${col})||':'||substr(${col},-24) ELSE ${col} END`
-const PRODUCT_COLS = `id,handle,name,category,price,mrp,stock,emoji,${MARK('image')} AS image,(SELECT json_group_array(${MARK('value')}) FROM json_each(CASE WHEN json_valid(images) THEN images ELSE '[]' END)) AS images,colors,description,is_new,popular,gift,status,bg,rating,reviews`
+// a cart line's choice is stored as one text: "Blush Pink, Size: M, Material: Cotton". Every group the product defines must be chosen exactly once.
+function checkVariant(p, text) {
+  const parts = String(text || '').split(', ').map((x) => x.trim()).filter(Boolean)
+  const names = (Array.isArray(p.colors) ? p.colors : []).map((c) => (typeof c === 'string' ? c : (c.name || c.hex))).filter(Boolean)
+  const used = new Set(); const out = []
+  if (names.length) {
+    const hit = parts.find((x) => names.includes(x))
+    if (!hit) fail(400, `Please choose a colour for ${p.name}.`)
+    used.add(hit); out.push(hit)
+  }
+  for (const o of (Array.isArray(p.options) ? p.options : [])) {
+    const hit = parts.find((x) => x.startsWith(o.name + ': ') && o.values.includes(x.slice(o.name.length + 2)))
+    if (!hit) fail(400, `Please choose a ${o.name.toLowerCase()} for ${p.name}.`)
+    used.add(hit); out.push(hit)
+  }
+  return out.join(', ')
+}
+const PRODUCT_COLS = `id,handle,name,category,price,mrp,stock,emoji,${MARK('image')} AS image,(SELECT json_group_array(${MARK('value')}) FROM json_each(CASE WHEN json_valid(images) THEN images ELSE '[]' END)) AS images,colors,options,description,is_new,popular,gift,status,bg,rating,reviews`
 const CATEGORY_COLS = `slug,name,emoji,color,${MARK('image')} AS image,subs,status,position`
 const isMark = (v) => typeof v === 'string' && v.startsWith('__d:')
 const slimProduct = (p) => {
@@ -79,12 +96,16 @@ function sendDataUri(res, uri, key) {
 class HttpError extends Error { constructor(code, msg, fields) { super(msg); this.code = code; this.fields = fields } }
 const fail = (code, msg, fields) => { throw new HttpError(code, msg, fields) }
 
-async function readBody(req) {
+async function readBody(req, limit = 262144) {
   if (req.body && typeof req.body === 'object') return req.body
-  if (typeof req.body === 'string' && req.body) try { return JSON.parse(req.body) } catch { return {} }
-  const chunks = []
-  for await (const c of req) chunks.push(c)
-  try { return JSON.parse(Buffer.concat(chunks).toString() || '{}') } catch { return {} }
+  if (typeof req.body === 'string' && req.body) { if (req.body.length > limit) fail(413, 'That request is too large.'); try { return JSON.parse(req.body) } catch { fail(400, 'The request was not valid JSON.') } }
+  const declared = Number(req.headers?.['content-length'] || 0)
+  if (declared > limit) fail(413, 'That request is too large.')
+  const chunks = []; let size = 0
+  for await (const c of req) { size += c.length; if (size > limit) fail(413, 'That request is too large.'); chunks.push(c) }
+  const text = Buffer.concat(chunks).toString()
+  if (!text) return {}
+  try { const j = JSON.parse(text); return j && typeof j === 'object' ? j : {} } catch { fail(400, 'The request was not valid JSON.') }
 }
 
 const getSettings = async () => { const r = await db().execute("SELECT value FROM settings WHERE key='site'"); return { ...defaultSettings, ...(r.rows[0] ? JSON.parse(r.rows[0].value) : {}) } }
@@ -148,10 +169,26 @@ export default async function handler(req, res) {
     const url = new URL(req.url, 'http://x')
     const seg = url.pathname.replace(/^\/api\/?/, '').split('/').filter(Boolean)
     const m = req.method
-    if (m !== 'GET') memClear()
-    let body = m === 'GET' || m === 'DELETE' ? {} : await readBody(req)
+    let body = m === 'GET' || m === 'DELETE' ? {} : await readBody(req, seg[0] === 'admin' ? 8e6 : 262144)
     const c = db()
     const key = seg.join('/')
+
+    // ---------- abuse protection (shared across serverless instances; 429 + Retry-After)
+    {
+      const who = ip(req)
+      const RULES = [
+        ['POST', /^orders$/, 'order', 8, 600], ['GET', /^orders\/track$/, 'track', 20, 600], ['POST', /^orders\/lookup$/, 'lookup', 30, 600],
+        ['POST', /^reviews$/, 'review', 5, 3600], ['POST', /^subscribe$/, 'sub', 6, 3600],
+        ['POST', /^customer\/signup$/, 'signup', 8, 3600], ['POST', /^customer\/login$/, 'clogin', 30, 900], ['POST', /^admin\/(login|setup)$/, 'alogin', 30, 900],
+        ['*', /^customer\//, 'cust', 120, 600],
+      ]
+      let hit = null
+      for (const [mm, re, name, max, win] of RULES) { if ((mm === '*' || mm === m) && re.test(key) && !(name === 'cust' && ['signup', 'login'].some((x) => key.endsWith(x)))) { hit = [name, max, win]; break } }
+      if (!hit && seg[0] === 'admin' && m !== 'GET') hit = ['awrite', 300, 600]
+      let rl = hit ? await sharedLimit(c, `${hit[0]}:${who}`, hit[1], hit[2]) : null
+      if (rl?.ok !== false && m === 'GET' && (key === 'products' || key === 'catalog' || key === 'posts')) rl = softLimit(`read:${who}`, key === 'products' ? 120 : 240, 60)
+      if (rl && !rl.ok) { res.setHeader('Retry-After', String(rl.retry)); return send(res, 429, { error: 'Too many requests. Please wait a moment and try again.' }) }
+    }
 
     // ---------- public
     if (m === 'GET' && key === 'health') return send(res, 200, { ok: true })
@@ -159,6 +196,25 @@ export default async function handler(req, res) {
       if (_mem.cat && Date.now() - _mem.cat.t < 15000) { res.statusCode = 200; res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=5, stale-while-revalidate=30'); return res.end(_mem.cat.body) }
       const [cats, prods, revs, settings] = await Promise.all([c.execute(`SELECT ${CATEGORY_COLS} FROM categories WHERE status='active' ORDER BY position`), c.execute(`SELECT ${PRODUCT_COLS} FROM products WHERE status='active'`), c.execute("SELECT * FROM reviews WHERE status='approved' ORDER BY date DESC"), getSettings()])
       return sendCached(res, { categories: cats.rows.map(mapCategory).map(slimCategory), products: prods.rows.map(mapProduct).map(slimProduct), reviews: revs.rows.map(mapReview), settings }, 'public, max-age=0, s-maxage=5, stale-while-revalidate=30', (b) => { globalThis.__ptMem.cat = { t: Date.now(), body: b } })
+    }
+    if (m === 'GET' && key === 'products') {
+      // server-side paging, search, filter and sort; every parameter is validated and bounded
+      const q = url.searchParams
+      const page = Math.min(10000, Math.max(1, Math.floor(Number(q.get('page'))) || 1))
+      const limit = Math.min(48, Math.max(1, Math.floor(Number(q.get('limit'))) || 24))
+      const SORT = { newest: 'id DESC', 'price-asc': 'price ASC, id ASC', 'price-desc': 'price DESC, id ASC', name: 'name COLLATE NOCASE ASC, id ASC', popular: 'popular DESC, id DESC' }
+      const sortKey = q.get('sort') || 'newest'
+      if (!SORT[sortKey]) fail(400, 'Unknown sort option.')
+      const where = ["status='active'"], args = []
+      const cat = q.get('category')
+      if (cat) { if (!/^[a-z0-9-]{1,80}$/.test(cat)) fail(400, 'Invalid category.'); where.push('category=?'); args.push(cat) }
+      const term = String(q.get('q') || '').trim().slice(0, 60)
+      if (term) { const esc = term.toLowerCase().replace(/[\\%_]/g, (ch) => '\\' + ch); where.push("(lower(name) LIKE ? ESCAPE '\\' OR lower(description) LIKE ? ESCAPE '\\')"); args.push(`%${esc}%`, `%${esc}%`) }
+      for (const [k, col, op] of [['min', 'price', '>='], ['max', 'price', '<=']]) { if (q.get(k) !== null && q.get(k) !== '') { const n = Number(q.get(k)); if (!Number.isFinite(n) || n < 0 || n > 1e7) fail(400, `Invalid ${k} price.`); where.push(`${col} ${op} ?`); args.push(n) } }
+      const W = where.join(' AND ')
+      const [tot, rows] = await Promise.all([c.execute({ sql: `SELECT COUNT(*) n FROM products WHERE ${W}`, args }), c.execute({ sql: `SELECT ${PRODUCT_COLS} FROM products WHERE ${W} ORDER BY ${SORT[sortKey]} LIMIT ? OFFSET ?`, args: [...args, limit, (page - 1) * limit] })])
+      const total = Number(tot.rows[0].n)
+      return sendCached(res, { items: rows.rows.map(mapProduct).map(slimProduct), total, page, pages: Math.max(1, Math.ceil(total / limit)), limit }, 'public, max-age=0, s-maxage=15, stale-while-revalidate=60')
     }
     if (m === 'GET' && key === 'posts') {
       const r = await c.execute("SELECT * FROM posts WHERE status='published' ORDER BY date DESC, id DESC")
@@ -184,6 +240,7 @@ export default async function handler(req, res) {
     if (m === 'POST' && key === 'reviews') {
       const { productId, name, rating, text } = body
       if (!productId || !name || !text) fail(400, 'Name and review text are required.')
+      if (!(await c.execute({ sql: 'SELECT 1 FROM products WHERE id=?', args: [Number(productId)] })).rows.length) fail(404, 'That product does not exist.')
       await c.execute({ sql: 'INSERT INTO reviews (id,product_id,name,rating,text,date,status) VALUES (?,?,?,?,?,?,?)', args: [nextId(), Number(productId), String(name).trim().slice(0, 60), Math.min(5, Math.max(1, Math.round(Number(rating) || 5))), String(text).trim().slice(0, 1000), new Date().toISOString(), 'pending'] })
       return send(res, 201, { ok: true })
     }
@@ -191,6 +248,8 @@ export default async function handler(req, res) {
       if (!body || typeof body !== 'object' || Array.isArray(body)) fail(400, 'Invalid order.')
       const { payment = '', code = '' } = body
       const items = Array.isArray(body.items) ? body.items : []
+      const idem = /^[A-Za-z0-9_-]{8,64}$/.test(String(req.headers['idempotency-key'] || body.idempotencyKey || '')) ? String(req.headers['idempotency-key'] || body.idempotencyKey) : null
+      if (idem) { const dupe = await c.execute({ sql: 'SELECT * FROM orders WHERE idem_key=?', args: [idem] }); if (dupe.rows[0]) return send(res, 200, publicOrder(mapOrder(dupe.rows[0]))) }
       // never trust the browser: re-validate every field and keep only the whitelisted, cleaned values
       const v = validateCheckout({ customer: body.customer && typeof body.customer === 'object' ? body.customer : {}, payment, code })
       if (!v.ok) fail(422, Object.values(v.errors)[0], v.errors)
@@ -206,7 +265,7 @@ export default async function handler(req, res) {
         const qty = Math.floor(Number(i?.qty))
         if (!Number.isFinite(qty) || qty < 1 || qty > 99) fail(400, 'Each item quantity must be between 1 and 99.')
         if (!Number.isFinite(pid)) fail(400, 'Some items are no longer available.')
-        const color = String(i?.color ?? '').slice(0, 40)
+        const color = String(i?.color ?? '').slice(0, 200)
         const mk = pid + '|' + color
         const cur = merged.get(mk)
         merged.set(mk, { pid, color, qty: (cur?.qty || 0) + qty })
@@ -217,9 +276,7 @@ export default async function handler(req, res) {
       const lines = [...merged.values()].map((m) => ({ p: byId[m.pid], qty: m.qty, color: m.color }))
       if (lines.some((l) => !l.p)) fail(400, 'Some items are no longer available.')
       for (const l of lines) {
-        const names = (Array.isArray(l.p.colors) ? l.p.colors : []).map((c) => (typeof c === 'string' ? c : (c.name || c.hex))).filter(Boolean)
-        if (names.length && !names.includes(l.color)) fail(400, `Please choose a colour for ${l.p.name}.`)
-        if (!names.length) l.color = ''
+        l.color = checkVariant(l.p, l.color)
       }
       const perProduct = {}
       lines.forEach((l) => { perProduct[l.p.id] = (perProduct[l.p.id] || 0) + l.qty })
@@ -235,10 +292,24 @@ export default async function handler(req, res) {
       if (customer.customerId) { try { await c.execute({ sql: 'UPDATE customers SET name=? WHERE id=? AND name<>?', args: [customer.name, customer.customerId, customer.name] }) } catch (e) { console.error('name update failed', e) } }
       let savedAddressId = null
       if (customer.customerId) { try { savedAddressId = await rememberAddress(c, customer.customerId, body.addressId, { name: customer.name, phone: customer.phone, address: customer.address, city: customer.city, pincode: customer.pincode }) } catch (e) { console.error('address save failed', e) } }
-      await c.batch([
-        { sql: 'INSERT INTO orders (id,date,status,payment,total,discount,customer,items,tracking) VALUES (?,?,?,?,?,?,?,?,?)', args: [order.id, order.date, order.status, order.payment, order.total, order.discount, JSON.stringify(customer), JSON.stringify(order.items), '{}'] },
-        ...lines.map((l) => ({ sql: 'UPDATE products SET stock = MAX(0, stock - ?) WHERE id=?', args: [l.qty, l.p.id] })),
-      ], 'write')
+      // Atomic: one batch = one database transaction. The order row is inserted ONLY IF every product still has enough
+      // stock at that very moment, and stock is decremented only when that order row exists. Two simultaneous buyers can
+      // therefore never both take the last unit (the stock check and the write are not separated by any gap).
+      const entries = Object.entries(perProduct).map(([pid, qty]) => [Number(pid), qty])
+      const enough = entries.map(() => "(SELECT COUNT(*) FROM products WHERE id=? AND status='active' AND stock>=?)=1").join(' AND ')
+      const ordArgs = [order.id, order.date, order.status, order.payment, order.total, order.discount, JSON.stringify(customer), JSON.stringify(order.items), '{}', idem]
+      let results
+      try {
+        results = await c.batch([
+          { sql: `INSERT INTO orders (id,date,status,payment,total,discount,customer,items,tracking,idem_key) SELECT ?,?,?,?,?,?,?,?,?,? WHERE ${enough}`, args: [...ordArgs, ...entries.flatMap(([pid, qty]) => [pid, qty])] },
+          ...entries.map(([pid, qty]) => ({ sql: 'UPDATE products SET stock = stock - ? WHERE id=? AND EXISTS (SELECT 1 FROM orders WHERE id=?)', args: [qty, pid, order.id] })),
+        ], 'write')
+      } catch (e) {
+        if (idem && /UNIQUE|constraint/i.test(String(e?.message))) { const dupe = await c.execute({ sql: 'SELECT * FROM orders WHERE idem_key=?', args: [idem] }); if (dupe.rows[0]) return send(res, 200, publicOrder(mapOrder(dupe.rows[0]))) }
+        throw e
+      }
+      if (!results[0].rowsAffected) fail(409, 'Sorry, an item in your order just sold out or has less stock than you asked for. Please review your cart.')
+      memClear()
       return send(res, 201, publicOrder(order))
     }
     if (m === 'GET' && key === 'orders/track') {
@@ -383,6 +454,7 @@ export default async function handler(req, res) {
     // ---------- admin (token required)
     if (seg[0] === 'admin') {
       const me = await requireAdmin(req)
+      if (m !== 'GET') memClear() // public catalog cache is only cleared by authenticated changes
       const can = (p) => me.role === 'super' || me.perms.includes(p)
       const need = async (p) => { if (!can(p)) fail(403, 'You do not have permission for this.') }
 
@@ -396,15 +468,41 @@ export default async function handler(req, res) {
         const stock = body.stock === undefined ? 0 : Number(body.stock)
         const mrp = body.mrp === undefined || body.mrp === '' ? price : Number(body.mrp)
         const name = String(body.name || '').trim()
-        if (!name || !Number.isFinite(price) || price <= 0) fail(400, 'Name and a valid price above 0 are required.')
-        if (!Number.isFinite(stock) || stock < 0) fail(400, 'Stock must be 0 or greater.')
-        if (!Number.isFinite(mrp) || mrp < 0) fail(400, 'MRP must be 0 or greater.')
+        const pid = Number(seg[2])
+        if (!Number.isSafeInteger(pid) || pid <= 0) fail(400, 'Invalid product id.')
+        if (!name || name.length > 140) fail(400, 'Product name is required (up to 140 characters).')
+        if (!Number.isFinite(price) || price <= 0 || price > 1e7) fail(400, 'Enter a valid price above 0.')
+        if (!Number.isFinite(stock) || stock < 0 || stock > 1e6) fail(400, 'Stock must be between 0 and 1,000,000.')
+        if (!Number.isFinite(mrp) || mrp < 0 || mrp > 1e7) fail(400, 'MRP must be 0 or greater.')
+        if (String(body.description || '').length > 5000) fail(400, 'Description is too long (5,000 characters max).')
+        if (body.status !== undefined && !['active', 'draft'].includes(body.status)) fail(400, 'Invalid product status.')
+        if (Array.isArray(body.images) && body.images.length > 12) fail(400, 'A product can have up to 12 photos.')
+        if (Array.isArray(body.options) && body.options.length > 6) fail(400, 'A product can have up to 6 option groups (like Size, Material).')
+        if (Array.isArray(body.colors) && body.colors.length > 30) fail(400, 'A product can have up to 30 colours.')
+        const catSlug = String(body.category || '').trim()
+        if (!catSlug) fail(400, 'Choose a category.')
+        if (!(await c.execute({ sql: 'SELECT 1 FROM categories WHERE slug=?', args: [catSlug] })).rows.length) fail(400, 'That category does not exist.')
+        let handle = String(body.handle || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 90) || `product-${pid}`
+        // a handle is unique; INSERT OR REPLACE would otherwise silently delete the other product that owns it
+        if ((await c.execute({ sql: 'SELECT 1 FROM products WHERE handle=? AND id<>?', args: [handle, pid] })).rows.length) handle = `${handle}-${pid}`
+        body.handle = handle
         body = await restoreProductMedia(c, Number(seg[2]), body)
         if (!okImage(body.image) || (Array.isArray(body.images) ? body.images : []).some((v) => !okImage(v))) fail(400, 'Only PNG, JPG, WebP, GIF or AVIF photos can be used.')
-        const p = { ...body, id: Number(seg[2]), name, category: String(body.category || '').trim(), price, mrp: mrp < price ? price : mrp, stock: Math.floor(stock) }
+        const p = { ...body, id: Number(seg[2]), name, category: catSlug, price, mrp: mrp < price ? price : mrp, stock: Math.floor(stock) }
         await c.execute(insProduct(p)); return send(res, 200, { ok: true })
       }
       if (m === 'DELETE' && seg[1] === 'products' && seg[2]) { await need('products'); await c.execute({ sql: 'DELETE FROM products WHERE id=?', args: [Number(seg[2])] }); return send(res, 200, { ok: true }) }
+      if (m === 'GET' && key === 'admin/media-check') {
+        await need('products')
+        const r = await c.execute("SELECT id, name, CASE WHEN image IS NULL OR image='' THEN 1 ELSE 0 END AS empty, substr(image,1,60) AS head, length(image) AS len FROM products ORDER BY id")
+        const issues = []
+        for (const x of r.rows) {
+          if (Number(x.empty)) issues.push({ id: Number(x.id), name: x.name, problem: 'No photo' })
+          else if (/^data:/.test(x.head) && !/^data:image\/(png|jpe?g|webp|gif|avif);base64,/.test(x.head)) issues.push({ id: Number(x.id), name: x.name, problem: 'Photo is not a supported image type' })
+          else if (/^(javascript|vbscript):/i.test(x.head)) issues.push({ id: Number(x.id), name: x.name, problem: 'Photo link is not allowed' })
+        }
+        return send(res, 200, { checked: r.rows.length, issues })
+      }
       if (m === 'GET' && key === 'admin/subscribers') {
         await need('subscribers')
         const r = await c.execute('SELECT email, date, source FROM subscribers ORDER BY date DESC')
@@ -434,7 +532,11 @@ export default async function handler(req, res) {
       if (m === 'PUT' && seg[1] === 'categories' && seg[2]) {
         await need('categories')
         const name = String(body.name || '').trim()
-        if (!name) fail(400, 'Category name is required.')
+        if (!name || name.length > 60) fail(400, 'Category name is required (up to 60 characters).')
+        if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(seg[2]) || seg[2].length > 80) fail(400, 'Invalid category address.')
+        if (body.color && !/^#[0-9a-fA-F]{3,8}$/.test(String(body.color))) fail(400, 'Choose a valid colour.')
+        if (body.status !== undefined && !['active', 'inactive'].includes(body.status)) fail(400, 'Invalid category status.')
+        if (Array.isArray(body.subs) && (body.subs.length > 40 || body.subs.some((x) => typeof x !== 'string' || x.length > 60))) fail(400, 'Sub-categories are limited to 40 short names.')
         const old = await c.execute({ sql: 'SELECT position FROM categories WHERE slug=?', args: [seg[2]] })
         const cnt = await c.execute('SELECT COUNT(*) n FROM categories')
         body = await restoreCategoryImage(c, seg[2], body)
@@ -454,6 +556,11 @@ export default async function handler(req, res) {
         if (body.status !== undefined) {
           const st = String(body.status)
           if (!ORDER_STATUSES.includes(st)) fail(400, 'Invalid order status.')
+          const cur = (await c.execute({ sql: 'SELECT status FROM orders WHERE id=?', args: [seg[2]] })).rows[0]
+          if (!cur) fail(404, 'Order not found.')
+          const from = ORDER_STATUSES.indexOf(cur.status), to = ORDER_STATUSES.indexOf(st)
+          const cancelled = cur.status === 'Cancelled'
+          if (st !== cur.status && (cancelled || (cur.status === 'Delivered' && st !== 'Delivered') || (st !== 'Cancelled' && to < from))) fail(409, `An order that is ${cur.status.toLowerCase()} can't be changed to ${st.toLowerCase()}.`)
           sets.push('status=?'); args.push(st)
         }
         if (body.tracking && typeof body.tracking === 'object') {
@@ -470,6 +577,7 @@ export default async function handler(req, res) {
       if (m === 'DELETE' && seg[1] === 'orders' && seg[2]) { await need('orders'); await c.execute({ sql: 'DELETE FROM orders WHERE id=?', args: [seg[2]] }); return send(res, 200, { ok: true }) }
       if (m === 'POST' && key === 'admin/orders/import') {
         await need('orders')
+        if (!Array.isArray(body.orders) || body.orders.length > 1000) fail(400, 'Import up to 1,000 orders at a time.')
         await c.batch((body.orders || []).map((o) => ({ sql: 'INSERT OR REPLACE INTO orders (id,date,status,payment,total,discount,customer,items,tracking) VALUES (?,?,?,?,?,?,?,?,?)', args: [o.id, o.date, ORDER_STATUSES.includes(o.status) ? o.status : 'Processing', o.payment, o.total, o.discount || 0, JSON.stringify(o.customer || {}), JSON.stringify(o.items || []), JSON.stringify(o.tracking || {})] })), 'write')
         return send(res, 200, { ok: true })
       }
@@ -494,6 +602,7 @@ export default async function handler(req, res) {
         if (!merged.productId || !merged.name || !merged.text) {
           fail(400, 'Product, customer name, and review text are required.')
         }
+        if (!(await c.execute({ sql: 'SELECT 1 FROM products WHERE id=?', args: [Number(merged.productId)] })).rows.length) fail(400, 'That product does not exist.')
         await c.execute(insReview(merged))
         return send(res, 200, { ok: true })
       }
@@ -523,6 +632,12 @@ export default async function handler(req, res) {
         if (!EMAIL_RE.test(email)) fail(400, 'Please enter a valid email address.')
         try { await c.execute({ sql: 'UPDATE admins SET name=?, email=?, phone=? WHERE id=?', args: [name, email, String(body.phone || '').trim().slice(0, 30), me.id] }) } catch { fail(409, 'That email is already used.') }
         return send(res, 200, { ok: true })
+      }
+      if (m === 'PUT' && key === 'admin/photo') {
+        const photo = String(body?.photo || '')
+        if (photo && (!/^data:image\/(png|jpe?g|webp|gif|avif);base64,/.test(photo) || !okImage(photo) || photo.length > 150000)) fail(400, 'Please choose a smaller PNG, JPG or WebP photo.')
+        await c.execute({ sql: 'UPDATE admins SET photo=? WHERE id=?', args: [photo, me.id] })
+        return send(res, 200, { photo })
       }
       if (m === 'POST' && key === 'admin/password') {
         const r = await c.execute({ sql: 'SELECT password_hash FROM admins WHERE id=?', args: [me.id] })

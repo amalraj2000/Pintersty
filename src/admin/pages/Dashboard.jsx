@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAdmin } from '../adminStore.jsx'
 import { productImg } from '../../data/images.js'
@@ -13,9 +13,18 @@ const RANGES = [
   ['all', 'All'],
 ]
 
+function useNow() {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => { const t = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(t) }, [])
+  return now
+}
+
 export default function Dashboard() {
   const { orders, products, categories, reviews, customers, me, can } = useAdmin()
   const [range, setRange] = useState('30')
+  const now = useNow()
+  const hr = now.getHours()
+  const greeting = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening'
   const canOrders = can('orders')
 
   const inRange = useMemo(() => {
@@ -51,8 +60,9 @@ export default function Dashboard() {
     <div className="tm-shell dash dash-min">
       <div className="mod-head">
         <div className="mod-head-txt">
-          <h1>Hi, {String(me.name || '').split(' ')[0] || 'there'}</h1>
-          <p>Here’s your store at a glance.</p>
+          <h1>Hi, {String(me.name || '').trim() || 'there'}</h1>
+          <p className="dash-greet">{greeting}! Here’s your store at a glance.</p>
+          <p className="dash-clock"><Svg n="clock" size={14} /> {now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · <b>{now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</b></p>
         </div>
         <div className="mod-head-act">
           <div className="seg-tabs" role="tablist" aria-label="Timeframe">

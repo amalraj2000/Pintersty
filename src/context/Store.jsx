@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
-import { byId, colorNames } from '../data/products.js'
+import { byId, variantComplete } from '../data/products.js'
 import ConfirmLogout from '../components/ConfirmLogout.jsx'
 import { api, getCustomerToken, setCustomerToken } from '../api.js'
 
@@ -59,8 +59,7 @@ export function StoreProvider({ children }) {
       openDrawer: () => setDrawer(true), closeDrawer: () => setDrawer(false),
       auth, openAuth: (mode = 'login') => setAuth({ mode }), closeAuth: () => setAuth(null),
       addToCart: (id, qty = 1, open = true, color = '') => {
-        const names = colorNames(byId(id))
-        if (names.length && !names.includes(color)) { setToast('Please select a colour first'); return false }
+        if (!variantComplete(byId(id), color)) { setToast('Please choose your options first'); return false }
         if (!user) { setAuth({ mode: 'signup', pending: { id, qty, open, color } }); return true }
         setCart((c) => c.some((l) => l.id === id && (l.color || '') === color) ? c.map((l) => l.id === id && (l.color || '') === color ? { ...l, qty: l.qty + qty } : l) : [...c, { id, qty, color }])
         if (open) setDrawer(true)
@@ -95,7 +94,7 @@ export function StoreProvider({ children }) {
         setUser((u) => ({ ...u, ...r.customer })); return r.customer
       },
       placeOrder: async (details) => {
-        const order = await api('/api/orders', { method: 'POST', customer: true, body: { items: lines.map((l) => ({ id: l.id, qty: l.qty, color: l.color || '' })), customer: details.customer, payment: details.payment, code: details.code, addressId: details.addressId } })
+        const order = await api('/api/orders', { method: 'POST', customer: true, body: { idempotencyKey: details.idempotencyKey, items: lines.map((l) => ({ id: l.id, qty: l.qty, color: l.color || '' })), customer: details.customer, payment: details.payment, code: details.code, addressId: details.addressId } })
         if (user && details.customer?.name) setUser((u) => (u ? { ...u, name: details.customer.name } : u)) // keep the account name in step with the name used at checkout
         const saved = { ...order, customer: details.customer }
         setOrders((o) => [saved, ...o]); setCart([]); return saved

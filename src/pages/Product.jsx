@@ -7,7 +7,7 @@ import { LazyImage } from '../components/Skeleton.jsx'
 import { productImg } from '../data/images.js'
 import { useStore } from '../context/Store.jsx'
 import { approvedFor, reviewStats } from '../data/reviews.js'
-import { byHandle, money, products, FREE_SHIP, catalogFresh, colorNames } from '../data/products.js'
+import { byHandle, money, products, FREE_SHIP, catalogFresh, colorNames, optionGroups } from '../data/products.js'
 import { NotFound } from './Static.jsx'
 import { PageSkeleton } from '../components/Skeleton.jsx'
 
@@ -71,6 +71,7 @@ export default function Product() {
   const [activeImg, setActiveImg] = useState(0)
   const [activeColor, setActiveColor] = useState(-1)
   const [colorErr, setColorErr] = useState(false)
+  const [picked, setPicked] = useState({})
   const [open, setOpen] = useState('ship')
   const nav = useNavigate()
 
@@ -78,6 +79,7 @@ export default function Product() {
     setActiveImg(0)
     setActiveColor(-1)
     setColorErr(false)
+    setPicked({})
     setQty(1)
   }, [handle])
 
@@ -86,12 +88,16 @@ export default function Product() {
   const selectedColor = colors[activeColor]
   const wished = wishlist.includes(product.id)
   const needColor = colors.length > 0
+  const groups = optionGroups(product)
   const pickedColor = needColor && activeColor >= 0 ? colorNames(product)[activeColor] : ''
-  // a colour must be chosen before the item can be added / bought
+  const missing = (needColor && !pickedColor) || groups.some((o) => !picked[o.name])
+  // one text carries every choice, e.g. "Blush Pink, Size: M"
+  const variant = [pickedColor, ...groups.map((o) => (picked[o.name] ? `${o.name}: ${picked[o.name]}` : ''))].filter(Boolean).join(', ')
+  // every colour / option must be chosen before the item can be added / bought
   const guard = () => {
-    if (needColor && !pickedColor) {
+    if (missing) {
       setColorErr(true)
-      document.querySelector('.pdp-colors')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      document.querySelector('.pdp-colors.err, .pdp-opt.err, .pdp-colors, .pdp-opt')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
       return false
     }
     return true
@@ -175,12 +181,24 @@ export default function Product() {
             </div>
           )}
 
+          {groups.map((o) => (
+            <div className={`pdp-opt${colorErr && !picked[o.name] ? ' err' : ''}`} key={o.name}>
+              <span className="pdp-colors-lbl">{o.name}: <b>{picked[o.name] || `Select ${o.name.toLowerCase()}`}</b></span>
+              <div className="pdp-opt-row" role="radiogroup" aria-label={`Select ${o.name}`}>
+                {o.values.map((v) => (
+                  <button key={v} type="button" role="radio" aria-checked={picked[o.name] === v} className={`pdp-pill${picked[o.name] === v ? ' on' : ''}`} onClick={() => { setPicked((x) => ({ ...x, [o.name]: v })); setColorErr(false) }}>{v}</button>
+                ))}
+              </div>
+              {colorErr && !picked[o.name] && <p className="fld-err" role="alert">Please select a {o.name.toLowerCase()} to continue.</p>}
+            </div>
+          ))}
+
           <>
               <p className={`pdp-stock ${product.soldOut ? 'out' : ''}`}><i />{product.soldOut ? 'Sold out' : 'In stock'}</p>
               {!product.soldOut && <div className="qpill"><button aria-label="Decrease quantity" onClick={() => setQty((n) => Math.max(1, n - 1))}>−</button><span>{qty}</span><button aria-label="Increase quantity" onClick={() => setQty((n) => Math.min(product.stock || 1, n + 1))}>+</button></div>}
               {!product.soldOut && <div className="pdp-buy">
-                <button className="btn pdp-add" onClick={() => guard() && addToCart(product.id, qty, true, pickedColor)}>Add to cart</button>
-                <button className="btn ghost pdp-add" onClick={() => { if (guard() && addToCart(product.id, qty, false, pickedColor)) nav('/checkout') }}>Buy it now</button>
+                <button className="btn pdp-add" onClick={() => guard() && addToCart(product.id, qty, true, variant)}>Add to cart</button>
+                <button className="btn ghost pdp-add" onClick={() => { if (guard() && addToCart(product.id, qty, false, variant)) nav('/checkout') }}>Buy it now</button>
               </div>}
           </>
           <p className="muted pdp-safe">Guaranteed safe checkout</p>

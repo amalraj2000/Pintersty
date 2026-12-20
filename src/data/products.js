@@ -18,6 +18,14 @@ setSettings()
 
 // colour names a product offers (admin stores {name,hex} or plain strings)
 export const colorNames = (p) => (Array.isArray(p?.colors) ? p.colors : []).map((c) => (typeof c === 'string' ? c : (c.name || c.hex))).filter(Boolean)
+// every choice a product needs (colour + options like Size) is stored as one text: "Blush Pink, Size: M"
+export const optionGroups = (p) => (Array.isArray(p?.options) ? p.options : []).filter((o) => o?.name && Array.isArray(o.values) && o.values.length)
+export const variantComplete = (p, text) => {
+  const parts = String(text || '').split(', ')
+  const names = colorNames(p)
+  if (names.length && !parts.some((x) => names.includes(x))) return false
+  return optionGroups(p).every((o) => parts.some((x) => x.startsWith(o.name + ': ') && o.values.includes(x.slice(o.name.length + 2))))
+}
 export let catalogFresh = false
 export const markCatalogFresh = () => { catalogFresh = true }
 export let allCategories, allProducts, categories, products

@@ -44,6 +44,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, date TEXT NOT NULL, status TEXT DEFAULT 'Processing', payment TEXT, total REAL, discount REAL DEFAULT 0, customer TEXT DEFAULT '{}', items TEXT DEFAULT '[]', tracking TEXT DEFAULT '{}')`,
   `CREATE TABLE IF NOT EXISTS reviews (id INTEGER PRIMARY KEY, product_id INTEGER, name TEXT, rating INTEGER, text TEXT, date TEXT, status TEXT DEFAULT 'pending')`,
   `CREATE TABLE IF NOT EXISTS posts (id INTEGER PRIMARY KEY, slug TEXT UNIQUE NOT NULL, title TEXT NOT NULL, excerpt TEXT, body TEXT, emoji TEXT, image TEXT, status TEXT DEFAULT 'published', date TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS rate_limits (k TEXT PRIMARY KEY, n INTEGER NOT NULL, reset INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS customers (id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL, phone TEXT DEFAULT '', password_hash TEXT NOT NULL, status TEXT DEFAULT 'active', created TEXT)`,
   `CREATE TABLE IF NOT EXISTS addresses (id INTEGER PRIMARY KEY, customer_id INTEGER NOT NULL, name TEXT NOT NULL, phone TEXT NOT NULL, address TEXT NOT NULL, city TEXT NOT NULL, pincode TEXT NOT NULL, is_default INTEGER DEFAULT 0, created TEXT, updated TEXT)`,
   `CREATE INDEX IF NOT EXISTS idx_addresses_customer ON addresses(customer_id)`,
@@ -61,6 +62,18 @@ const parseJsonArr = (v) => {
   }
 }
 
+// product options such as Size or Material: [{ name:'Size', values:['S','M','L'] }]
+export function cleanOptions(list) {
+  const out = []
+  for (const o of Array.isArray(list) ? list : []) {
+    const name = String(o?.name ?? '').replace(/[,:]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 24)
+    const raw = Array.isArray(o?.values) ? o.values : String(o?.values ?? '').split(',')
+    const values = [...new Set(raw.map((v) => String(v).replace(/,/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 30)).filter(Boolean))].slice(0, 30)
+    if (name && values.length && !out.some((x) => x.name.toLowerCase() === name.toLowerCase())) out.push({ name, values })
+    if (out.length >= 6) break
+  }
+  return out
+}
 const insProduct = (p) => {
   const images = Array.isArray(p.images) ? p.images.filter(Boolean) : []
   const primaryImage = p.image || images[0] || ''
@@ -73,9 +86,10 @@ const insProduct = (p) => {
             : { name: String(x.name || x.hex).trim(), hex: String(x.hex || '#ee2761').trim() }
         )
     : []
+  const options = cleanOptions(p.options)
   return {
-    sql: `INSERT OR REPLACE INTO products (id,handle,name,category,price,mrp,stock,emoji,image,images,colors,description,is_new,popular,gift,status,bg,rating,reviews) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-    args: [p.id, p.handle, p.name, p.category, p.price, p.mrp ?? p.price, p.stock ?? 0, p.emoji ?? '', primaryImage, JSON.stringify(images), JSON.stringify(colors), p.description ?? '', p.isNew ? 1 : 0, p.popular ? 1 : 0, p.gift ? 1 : 0, p.status ?? 'active', p.bg ?? '#ffd6e8', String(p.rating ?? '4.5'), p.reviews ?? 0],
+    sql: `INSERT OR REPLACE INTO products (id,handle,name,category,price,mrp,stock,emoji,image,images,colors,description,is_new,popular,gift,status,bg,rating,reviews,options) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    args: [p.id, p.handle, p.name, p.category, p.price, p.mrp ?? p.price, p.stock ?? 0, p.emoji ?? '', primaryImage, JSON.stringify(images), JSON.stringify(colors), p.description ?? '', p.isNew ? 1 : 0, p.popular ? 1 : 0, p.gift ? 1 : 0, p.status ?? 'active', p.bg ?? '#ffd6e8', String(p.rating ?? '4.5'), p.reviews ?? 0, JSON.stringify(options)],
   }
 }
 const insCategory = (c, i = 0) => ({
@@ -94,6 +108,20 @@ const MIGRATIONS = [
   `ALTER TABLE products ADD COLUMN colors TEXT DEFAULT '[]'`,
   `ALTER TABLE reviews ADD COLUMN order_id TEXT DEFAULT ''`,
   `ALTER TABLE customers ADD COLUMN photo TEXT DEFAULT ''`,
+  `ALTER TABLE admins ADD COLUMN photo TEXT DEFAULT ''`,
+  `ALTER TABLE products ADD COLUMN options TEXT DEFAULT '[]'`,
+  `ALTER TABLE orders ADD COLUMN idem_key TEXT`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_idem ON orders(idem_key) WHERE idem_key IS NOT NULL`,
+  `CREATE INDEX IF NOT EXISTS idx_orders_date ON orders(date DESC)`,
+  `CREATE INDEX IF NOT EXISTS idx_orders_cust_id ON orders(json_extract(customer,'$.customerId'))`,
+  `CREATE INDEX IF NOT EXISTS idx_orders_cust_email ON orders(lower(json_extract(customer,'$.email')))`,
+  `CREATE INDEX IF NOT EXISTS idx_products_status_cat ON products(status, category)`,
+  `CREATE INDEX IF NOT EXISTS idx_products_status_price ON products(status, price)`,
+  `CREATE INDEX IF NOT EXISTS idx_products_name ON products(name COLLATE NOCASE)`,
+  `CREATE INDEX IF NOT EXISTS idx_reviews_product ON reviews(product_id, status)`,
+  `CREATE INDEX IF NOT EXISTS idx_reviews_order ON reviews(order_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_posts_status_date ON posts(status, date DESC)`,
+  `CREATE INDEX IF NOT EXISTS idx_rate_reset ON rate_limits(reset)`,
 ]
 
 export function ensure() {
@@ -149,6 +177,7 @@ export const mapProduct = (r) => {
     image,
     images: images.length ? images : (image ? [image] : []),
     colors: parseJsonArr(r.colors),
+    options: parseJsonArr(r.options),
     description: r.description,
     isNew: !!r.is_new,
     popular: !!r.popular,
@@ -162,7 +191,7 @@ export const mapProduct = (r) => {
 export const mapCategory = (r) => ({ slug: r.slug, name: r.name, emoji: r.emoji, color: r.color, image: r.image || '', subs: parseJsonArr(r.subs), status: r.status })
 export const mapOrder = (r) => ({ id: r.id, date: r.date, status: r.status, payment: r.payment, total: Number(r.total), discount: Number(r.discount || 0), customer: JSON.parse(r.customer || '{}'), items: JSON.parse(r.items || '[]'), tracking: JSON.parse(r.tracking || '{}') })
 export const mapReview = (r) => ({ id: Number(r.id), productId: Number(r.product_id), name: r.name, rating: Number(r.rating), text: r.text, date: r.date, status: r.status })
-export const mapAdmin = (r) => ({ id: Number(r.id), name: r.name, email: r.email, phone: r.phone, role: r.role, perms: parseJsonArr(r.perms), status: r.status, created: r.created })
+export const mapAdmin = (r) => ({ id: Number(r.id), name: r.name, email: r.email, phone: r.phone, role: r.role, perms: parseJsonArr(r.perms), status: r.status, created: r.created, photo: r.photo || '' })
 
 export const mapPost = (r) => ({ id: Number(r.id), slug: r.slug, title: r.title, excerpt: r.excerpt || '', body: r.body || '', emoji: r.emoji || '', image: r.image || '', status: r.status || 'published', date: r.date })
 export const insPost = (p) => ({

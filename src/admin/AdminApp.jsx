@@ -41,13 +41,13 @@ function Shell() {
   return (
     <div className="adm">
       <aside className={`side ${open ? 'open' : ''}`}>
-        <div className="side-logo">
-          <img src="/logo.png" alt={brandName} className="adm-brand-img" />
+        <Link to="/admin" className="side-logo" aria-label={`${brandName} — go to Overview`} onClick={() => setOpen(false)}>
+          <img src="/logo.png" alt="" className="adm-brand-img" />
           <div className="adm-brand-meta">
             <strong>{brandName}</strong>
             <small>Admin studio</small>
           </div>
-        </div>
+        </Link>
         <nav>{groups.map((group) => <section className="nav-group" key={group.group}><small>{group.group}</small>{group.links.map(([to, ic, label, , end]) => <NavLink key={to} to={to} end={end} onClick={() => setOpen(false)}><i><Ico n={ic} size={19} /></i>{label}</NavLink>)}</section>)}</nav>
         <a className="view-site" href="/" target="_blank" rel="noreferrer">View storefront</a>
       </aside>
@@ -103,7 +103,7 @@ function UserMenu({ me, logout }) {
   return (
     <div className="who" ref={ref}>
       <button type="button" className="who-btn" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span className="av">{(me.name || '?')[0].toUpperCase()}</span>
+        <span className="av">{me.photo ? <img src={me.photo} alt="" /> : (me.name || '?')[0].toUpperCase()}</span>
         <i className="who-dot" aria-hidden="true" />
         <span className="sr-only">{me.name}, account menu</span>
       </button>

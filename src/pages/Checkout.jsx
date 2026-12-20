@@ -17,6 +17,7 @@ export default function Checkout() {
   const [code, setCode] = useState('')
   const [errs, setErrs] = useState({})
   const formRef = useRef(null)
+  const idemRef = useRef(null) // one key per checkout attempt, so a double-click or retry can never create two orders
   // saved delivery addresses (logged-in customers): sel = a saved address id, or 'new'
   const [addrs, setAddrs] = useState([])
   const [sel, setSel] = useState('new')
@@ -58,7 +59,9 @@ export default function Checkout() {
     setBusy(true)
     setError('')
     try {
-      const order = await placeOrder({ customer: v.customer, payment: v.payment, code: v.code, addressId: typeof sel === 'number' ? sel : null })
+      idemRef.current ||= (crypto.randomUUID?.() || String(Date.now()) + Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9_-]/g, '')
+      const order = await placeOrder({ idempotencyKey: idemRef.current, customer: v.customer, payment: v.payment, code: v.code, addressId: typeof sel === 'number' ? sel : null })
+      idemRef.current = null
       setPlaced(order)
       setTimeout(() => navigate('/account', { state: { orderId: order.id } }), 2600)
     } catch (err) {

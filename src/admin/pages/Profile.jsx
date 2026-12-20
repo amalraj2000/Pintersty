@@ -16,6 +16,49 @@ function scorePassword(pw = '') {
   return { score: Math.min(4, Math.max(1, s)), label: labels[Math.min(4, Math.max(1, s))] }
 }
 
+function squarePhoto(file) {
+  return new Promise((resolve, reject) => {
+    if (!file?.type?.startsWith('image/')) return reject(new Error('Please choose an image.'))
+    const r = new FileReader()
+    r.onerror = () => reject(new Error('Could not read that photo.'))
+    r.onload = () => {
+      const im = new Image()
+      im.onerror = () => reject(new Error('Could not open that photo.'))
+      im.onload = () => {
+        const S = 256, side = Math.min(im.width, im.height)
+        const c = document.createElement('canvas'); c.width = c.height = S
+        c.getContext('2d').drawImage(im, (im.width - side) / 2, (im.height - side) / 2, side, side, 0, 0, S, S)
+        let out = c.toDataURL('image/webp', 0.8)
+        if (!out.startsWith('data:image/webp')) out = c.toDataURL('image/jpeg', 0.8)
+        resolve(out)
+      }
+      im.src = r.result
+    }
+    r.readAsDataURL(file)
+  })
+}
+
+function AdminPhoto() {
+  const { me, savePhoto, notify } = useAdmin()
+  const [busy, setBusy] = useState(false)
+  const pick = async (file) => {
+    if (!file) return
+    setBusy(true)
+    try { await savePhoto(await squarePhoto(file)) } catch (x) { notify?.(x.message || 'Could not save the photo.') }
+    setBusy(false)
+  }
+  return (
+    <div className="adm-photo">
+      <label className={`adm-photo-av${busy ? ' busy' : ''}`} title="Change photo">
+        {me.photo ? <img src={me.photo} alt="Your profile photo" /> : <span>{(me.name || '?')[0].toUpperCase()}</span>}
+        <i className="adm-photo-cam" aria-hidden="true"><Svg n="edit" size={13} /></i>
+        <input type="file" accept="image/*" hidden disabled={busy} onChange={(e) => { pick(e.target.files?.[0]); e.target.value = '' }} />
+      </label>
+      {me.photo && !busy && <button type="button" className="adm-photo-rm" onClick={() => savePhoto('')}>Remove photo</button>}
+    </div>
+  )
+}
+
 export default function Profile() {
   const { me, saveProfile, changePassword, logout, notify } = useAdmin()
   const [f, setF] = useState({ name: me.name || '', email: me.email || '', phone: me.phone || '' })
@@ -113,7 +156,7 @@ export default function Profile() {
       <div className="pf-layout">
         <aside className="pf-summary" aria-label="Account summary">
           <div className="pf-summary-top">
-            <span className="pf-avatar">{(me.name || '?')[0].toUpperCase()}</span>
+            <AdminPhoto />
             <h2>{me.name}</h2>
             <p>{me.email}</p>
             <div className="pf-role-line">
