@@ -307,3 +307,19 @@
 @keyframes capSway{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(-5deg) translateY(-1px)}}
 @keyframes capPom{0%,100%{transform:rotate(-14deg) translateY(0)}50%{transform:rotate(16deg) translateY(1.5px)}}
 @media(prefers-reduced-motion:reduce){.logo-cap,.cap-pom{animation:none}}
+
+/* New Year decoration on the header logo (1–7 January): party hat, twinkling confetti, gold year tag */
+.ny-hat{left:0;top:-19px;width:30px;transform-origin:50% 92%}
+@media(max-width:1023px){.ny-hat{left:0;top:-16px;width:25px}}
+.ny-year{position:absolute;right:-12px;top:-14px;z-index:2;font:700 10px/1 var(--font-head);letter-spacing:.04em;color:#7a4a00;background:linear-gradient(135deg,#ffe58a,#ffbf2f);padding:3px 7px;border-radius:99px;box-shadow:0 2px 5px rgba(180,120,0,.35);pointer-events:none;animation:nyPulse 2.4s ease-in-out infinite}
+.ny-conf{position:absolute;inset:-10px -10px -4px -10px;pointer-events:none;z-index:2}
+.ny-conf i{position:absolute;width:6px;height:6px;border-radius:2px;animation:nyTwinkle 2.2s ease-in-out infinite}
+.ny-conf i:nth-child(1){left:2%;top:8%;background:#ffd34d;animation-delay:0s}
+.ny-conf i:nth-child(2){left:30%;top:-4%;background:#ff7fae;animation-delay:.4s;border-radius:50%}
+.ny-conf i:nth-child(3){left:58%;top:4%;background:#5ec2ff;animation-delay:.9s}
+.ny-conf i:nth-child(4){left:84%;top:70%;background:#ffd34d;animation-delay:1.3s;border-radius:50%}
+.ny-conf i:nth-child(5){left:10%;top:82%;background:#b77bff;animation-delay:1.7s}
+.ny-conf i:nth-child(6){left:46%;top:92%;background:#ff7fae;animation-delay:.6s;border-radius:50%}
+@keyframes nyTwinkle{0%,100%{opacity:.15;transform:scale(.5) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(90deg)}}
+@keyframes nyPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@media(prefers-reduced-motion:reduce){.ny-conf i,.ny-year{animation:none}.ny-conf i{opacity:.8}}
