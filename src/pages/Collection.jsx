@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useParams, useSearchParams } from 'react-router-dom'
 import ProductCard from '../components/ProductCard.jsx'
 import DropSelect from '../components/DropSelect.jsx'
@@ -210,6 +211,7 @@ export function Listing({ title, list, desc, empty }) {
         </nav>
       )}
 
+      {createPortal(<>
       <div className={`overlay ${fopen ? 'show' : ''}`} onClick={() => setFopen(false)} />
       <aside className={`fdrawer fdrawer2 ${fopen ? 'open' : ''}`} aria-hidden={!fopen} aria-label="Product filters">
         <div className="fd2-head">
@@ -317,6 +319,7 @@ export function Listing({ title, list, desc, empty }) {
           </button>
         </div>
       </aside>
+      </>, document.body)}
     </div>
   )
 }
