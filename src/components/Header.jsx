@@ -222,12 +222,6 @@ export default function Header() {
         <div className="topbar">
           <div className="container tb-in">
             <span className="tb-promo"><Icon n="gift" size={18} /><b>{(settings.announcementOn && settings.promoText) || `Free Shipping on orders above ₹${FREE_SHIP}!`}</b></span>
-            <span className="tb-links">
-              <Icon n="headphones" size={17} />
-              {user && <><Link to="/track-order">Track Order</Link><i>|</i></>}
-              {user ? <Link to="/account">My Account</Link> : <button type="button" onClick={() => openAuth('login')}>My Account</button>}
-              <i>|</i><Link to="/faq">Help</Link>
-            </span>
           </div>
         </div>
       )}

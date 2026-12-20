@@ -1,6 +1,6 @@
 /* ===== Layout: top bar, header, nav, mobile bar, search, drawer menu, footer ===== */
 .topbar{background:#fde1ec;color:var(--ink);font-size:.86rem;font-weight:600}
-.tb-in{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:40px}
+.tb-in{display:flex;align-items:center;justify-content:center;gap:16px;min-height:40px}
 .tb-promo{display:flex;align-items:center;gap:8px;color:var(--pink)}.tb-promo b{font-weight:600;color:var(--ink)}
 .tb-links{display:flex;align-items:center;gap:10px;color:var(--pink)}
 .tb-links a,.tb-links button{color:var(--ink);font-weight:600;font-size:.86rem;background:none;border:0;padding:0;cursor:pointer;font-family:inherit}
