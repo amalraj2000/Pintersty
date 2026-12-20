@@ -329,3 +329,10 @@ label.fld>input:-webkit-autofill,label.fld>input:-webkit-autofill:focus{-webkit-
 .dash-hello h1 em{font-style:normal;background:linear-gradient(90deg,var(--pink),#ff7ab0);-webkit-background-clip:text;background-clip:text;color:transparent}
 .dash-hello p{margin:8px 0 0;font-size:.95rem;max-width:60ch}
 @media(max-width:767px){.dash-hello{padding-bottom:14px}.dash-hello p{font-size:.88rem}}
+
+/* phones: no flip when switching between log in / sign up, just swap */
+@media(max-width:767px){
+  .modal:has(.auth-modal){perspective:none}
+  .auth-modal.flip-out,.auth-form.flip-out{transform:none;opacity:1;transition:none}
+  .auth-modal.flip-in,.auth-form.flip-in{animation:none!important}
+}

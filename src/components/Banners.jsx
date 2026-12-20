@@ -1,3 +1,4 @@
+import { safeHref } from '../data/safeUrl.js'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Reveal } from './hooks.jsx'
@@ -60,7 +61,7 @@ export function Hero() {
                 <div className="hero-glass-panel">
                   <h1>{b.title}</h1>
                   {b.subtitle && <p>{b.subtitle}</p>}
-                  <Link to={b.ctaLink || '/collections/new-arrivals'} className="shopnow">
+                  <Link to={/^\/(?!\/)/.test(b.ctaLink || '') ? b.ctaLink : '/collections/new-arrivals'} className="shopnow">
                     {b.ctaText || 'Explore New Arrivals'}
                     <Icon n="arrow" size={17} sw={2.2} style={{ transform: 'rotate(45deg)' }} />
                   </Link>
@@ -101,7 +102,7 @@ export function Hero() {
 function PhotoBanner({ to, imgKey, title, subtitle, cta = 'Shop Now', badge, cls = '' }) {
   const external = /^https?:\/\//.test(to || '')
   const Wrap = external ? 'a' : Link
-  const wrapProps = external ? { href: to, target: '_blank', rel: 'noopener noreferrer' } : { to: to || '/' }
+  const wrapProps = external ? { href: safeHref(to, '/'), target: '_blank', rel: 'noopener noreferrer' } : { to: to || '/' }
   const [err, setErr] = useState(false)
   const src = !err ? bannerImg(imgKey) : ''
   return (

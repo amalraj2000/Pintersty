@@ -1,3 +1,4 @@
+import { safeHref } from '../data/safeUrl.js'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useInView } from './hooks.jsx'
@@ -39,10 +40,10 @@ export default function Footer() {
             <Logo size="sm" tone="white" />
             <p>{settings.storeName} brings kawaii stationery, dreamy night lamps, soft plushies and cosy gifts together, wrapped with a story.</p>
             <div className="ft-social">
-              <a href={settings.pinterest} target="_blank" rel="noopener noreferrer" aria-label="Pinterest">{Social.Pinterest}</a>
-              <a href={settings.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram">{Social.Instagram}</a>
-              <a href={settings.youtube} target="_blank" rel="noopener noreferrer" aria-label="YouTube">{Social.YouTube}</a>
-              <a href={settings.facebook} target="_blank" rel="noopener noreferrer" aria-label="Facebook">{Social.Facebook}</a>
+              <a href={safeHref(settings.pinterest)} target="_blank" rel="noopener noreferrer" aria-label="Pinterest">{Social.Pinterest}</a>
+              <a href={safeHref(settings.instagram)} target="_blank" rel="noopener noreferrer" aria-label="Instagram">{Social.Instagram}</a>
+              <a href={safeHref(settings.youtube)} target="_blank" rel="noopener noreferrer" aria-label="YouTube">{Social.YouTube}</a>
+              <a href={safeHref(settings.facebook)} target="_blank" rel="noopener noreferrer" aria-label="Facebook">{Social.Facebook}</a>
             </div>
           </div>
           <div className="ft-col"><h4>Shop & Explore</h4>

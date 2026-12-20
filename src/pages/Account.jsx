@@ -135,7 +135,7 @@ function ProfileCard() {
 export function Account() {
   const { user, logout, orders, wishlist } = useStore()
   const [params, setParams] = useSearchParams()
-  if (!user) return <Navigate to="/login" />
+  if (!user) return <Navigate to="/" replace />
   const tab = TABS.some(([k]) => k === params.get('tab')) ? params.get('tab') : 'overview'
   const go = (k) => setParams(k === 'overview' ? {} : { tab: k })
   const saved = products.filter((p) => wishlist.includes(p.id))

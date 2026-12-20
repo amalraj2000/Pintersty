@@ -1,10 +1,17 @@
 import crypto from 'node:crypto'
 import { db, ensure, checkPassword, hashPassword, insProduct, insCategory, insReview, mapProduct, mapCategory, mapOrder, mapReview, mapAdmin, mapCustomer, PERMS } from './db.js'
 import { defaultSettings } from '../src/data/seed.js'
+import { okImage, okLink, weakPassword, fingerprint, throttled, noteFail, clearFails } from './security.js'
 import { validateCheckout, validateAddress, rules, cleanPhone } from '../src/data/validate.js'
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
-const secret = () => process.env.SESSION_SECRET || process.env.TURSO_AUTH_TOKEN || 'dev-secret'
+const secret = () => {
+  const s = process.env.SESSION_SECRET || process.env.TURSO_AUTH_TOKEN
+  if (s) return s
+  if (process.env.VERCEL || process.env.NODE_ENV === 'production') throw new Error('SESSION_SECRET is not configured')
+  return 'dev-secret' // local development only
+}
+const ip = (req) => String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim()
 const sign = (payload) => { const body = b64(payload); return `${body}.${crypto.createHmac('sha256', secret()).update(body).digest('base64url')}` }
 function verify(token) {
   const [body, sig] = String(token || '').split('.')
@@ -14,15 +21,21 @@ function verify(token) {
   try { const p = JSON.parse(Buffer.from(body, 'base64url').toString()); return p.exp > Date.now() ? p : null } catch { return null }
 }
 
-const send = (res, code, data) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify(data)) }
+const send = (res, code, data) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json'); res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify(data)) }
 const sendCached = (res, data, cc, store) => { const body = JSON.stringify(data); if (store) store(body); res.statusCode = 200; res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', cc); res.end(body) }
 // Inline base64 images bloat the catalog: swap them for small cacheable /api/media URLs.
 const isData = (v) => typeof v === 'string' && v.startsWith('data:')
 const vhash = (v) => crypto.createHash('md5').update(v).digest('hex').slice(0, 8)
+// List queries never pull the heavy base64 photos out of the database: a photo is swapped in SQL for a tiny '__d:<length>:<tail>' marker
+// (it changes whenever the photo changes), which slimProduct/slimCategory turn into a cacheable /api/media URL.
+const MARK = (col) => `CASE WHEN ${col} LIKE 'data:%' THEN '__d:'||length(${col})||':'||substr(${col},-24) ELSE ${col} END`
+const PRODUCT_COLS = `id,handle,name,category,price,mrp,stock,emoji,${MARK('image')} AS image,(SELECT json_group_array(${MARK('value')}) FROM json_each(CASE WHEN json_valid(images) THEN images ELSE '[]' END)) AS images,colors,description,is_new,popular,gift,status,bg,rating,reviews`
+const CATEGORY_COLS = `slug,name,emoji,color,${MARK('image')} AS image,subs,status,position`
+const isMark = (v) => typeof v === 'string' && v.startsWith('__d:')
 const slimProduct = (p) => {
   const out = { ...p }
-  if (isData(out.image)) out.image = `/api/media/p/${p.id}/i?v=${vhash(out.image)}`
-  if (Array.isArray(out.images)) out.images = out.images.map((v, n) => (isData(v) ? `/api/media/p/${p.id}/${n}?v=${vhash(v)}` : v))
+  if (isData(out.image) || isMark(out.image)) out.image = `/api/media/p/${p.id}/i?v=${vhash(out.image)}`
+  if (Array.isArray(out.images)) out.images = out.images.map((v, n) => (isData(v) || isMark(v) ? `/api/media/p/${p.id}/${n}?v=${vhash(v)}` : v))
   return out
 }
 // admin lists carry /api/media/… URLs instead of the base64 photos; when the admin saves them back, swap the URLs for the stored photos
@@ -44,18 +57,20 @@ async function restoreCategoryImage(c, slug, body) {
   const r = await c.execute({ sql: 'SELECT image FROM categories WHERE slug=?', args: [slug] })
   return { ...body, image: r.rows[0]?.image || '' }
 }
-const slimCategory = (c) => (isData(c.image) ? { ...c, image: `/api/media/c/${c.slug}?v=${vhash(c.image)}` } : c)
+const slimCategory = (c) => (isData(c.image) || isMark(c.image) ? { ...c, image: `/api/media/c/${c.slug}?v=${vhash(c.image)}` } : c)
 const _mem = (globalThis.__ptMem ??= { cat: null, media: new Map(), bytes: 0 })
 const memClear = () => { _mem.cat = null; _mem.media.clear(); _mem.bytes = 0 }
+const hardenMedia = (res) => { res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox"); res.setHeader('Content-Disposition', 'inline; filename="image"'); res.setHeader('Cross-Origin-Resource-Policy', 'same-site') }
 function sendDataUri(res, uri, key) {
   const hit = key && _mem.media.get(key)
-  if (hit) { res.statusCode = 200; res.setHeader('Content-Type', hit.type); res.setHeader('Cache-Control', 'public, max-age=31536000, immutable'); return res.end(hit.buf) }
-  const m = /^data:([^;,]+)(;base64)?,(.*)$/s.exec(uri || '')
-  if (!m) { res.statusCode = 404; return res.end() }
+  if (hit) { res.statusCode = 200; res.setHeader('Content-Type', hit.type); res.setHeader('Cache-Control', 'public, max-age=31536000, immutable'); hardenMedia(res); return res.end(hit.buf) }
+  const m = /^data:(image\/(?:png|jpe?g|webp|gif|avif));base64,([A-Za-z0-9+/]+={0,2})$/.exec(uri || '')
+  if (!m) { res.statusCode = 404; return res.end() } // anything that is not a plain raster image is never served
   res.statusCode = 200
   res.setHeader('Content-Type', m[1])
   res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
-  const buf = m[2] ? Buffer.from(m[3], 'base64') : Buffer.from(decodeURIComponent(m[3]))
+  hardenMedia(res)
+  const buf = Buffer.from(m[2], 'base64')
   if (key && _mem.bytes + buf.length < 40e6) { _mem.media.set(key, { type: m[1], buf }); _mem.bytes += buf.length }
   res.end(buf)
 }
@@ -77,7 +92,7 @@ async function requireAdmin(req, perm) {
   if (!p || p.cid) fail(401, 'Please log in again.')
   const r = await db().execute({ sql: 'SELECT * FROM admins WHERE id=?', args: [p.id] })
   const a = r.rows[0] && mapAdmin(r.rows[0])
-  if (!a || a.status !== 'active') fail(401, 'This account is not active.')
+  if (!a || a.status !== 'active' || p.k !== fingerprint(r.rows[0].password_hash)) fail(401, 'Please log in again.')
   if (perm === 'super' ? a.role !== 'super' : perm && a.role !== 'super' && !a.perms.includes(perm)) fail(403, 'You do not have permission for this.')
   return a
 }
@@ -87,7 +102,7 @@ async function requireCustomer(req) {
   if (!p || !p.cid) fail(401, 'Please log in again.')
   const r = await db().execute({ sql: 'SELECT * FROM customers WHERE id=?', args: [p.cid] })
   const u = r.rows[0] && mapCustomer(r.rows[0])
-  if (!u || u.status !== 'active') fail(401, 'This account is not active.')
+  if (!u || u.status !== 'active' || p.k !== fingerprint(r.rows[0].password_hash)) fail(401, 'Please log in again.')
   return u
 }
 
@@ -114,7 +129,8 @@ async function rememberAddress(c, customerId, addressId, a) {
   await c.batch([{ sql: 'UPDATE addresses SET is_default=0 WHERE customer_id=?', args: [customerId] }, { sql: 'UPDATE addresses SET is_default=1 WHERE id=?', args: [id] }], 'write')
   return id
 }
-const customerToken = (id) => sign({ cid: Number(id), exp: Date.now() + 30 * 864e5 })
+const customerToken = (id, hash) => sign({ cid: Number(id), k: fingerprint(hash), exp: Date.now() + 14 * 864e5 })
+const adminToken = (id, hash) => sign({ id: Number(id), k: fingerprint(hash), exp: Date.now() + 864e5 })
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 const ORDER_STATUSES = ['Processing', 'Packed', 'Shipped', 'Delivered', 'Cancelled']
@@ -139,7 +155,7 @@ export default async function handler(req, res) {
     if (m === 'GET' && key === 'health') return send(res, 200, { ok: true })
     if (m === 'GET' && key === 'catalog') {
       if (_mem.cat && Date.now() - _mem.cat.t < 15000) { res.statusCode = 200; res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=5, stale-while-revalidate=30'); return res.end(_mem.cat.body) }
-      const [cats, prods, revs, settings] = await Promise.all([c.execute("SELECT * FROM categories WHERE status='active' ORDER BY position"), c.execute("SELECT * FROM products WHERE status='active'"), c.execute("SELECT * FROM reviews WHERE status='approved' ORDER BY date DESC"), getSettings()])
+      const [cats, prods, revs, settings] = await Promise.all([c.execute(`SELECT ${CATEGORY_COLS} FROM categories WHERE status='active' ORDER BY position`), c.execute(`SELECT ${PRODUCT_COLS} FROM products WHERE status='active'`), c.execute("SELECT * FROM reviews WHERE status='approved' ORDER BY date DESC"), getSettings()])
       return sendCached(res, { categories: cats.rows.map(mapCategory).map(slimCategory), products: prods.rows.map(mapProduct).map(slimProduct), reviews: revs.rows.map(mapReview), settings }, 'public, max-age=0, s-maxage=5, stale-while-revalidate=30', (b) => { globalThis.__ptMem.cat = { t: Date.now(), body: b } })
     }
     if (m === 'GET' && seg[0] === 'media' && seg.length >= 3) {
@@ -234,18 +250,22 @@ export default async function handler(req, res) {
       const name = String(body.name || '').trim().slice(0, 80), email = String(body.email || '').trim().toLowerCase(), password = String(body.password || '')
       if (!name) fail(400, 'Please enter your name.')
       if (!EMAIL_RE.test(email)) fail(400, 'Please enter a valid email address.')
-      if (password.length < 6) fail(400, 'Password needs 6+ characters.')
+      { const w = weakPassword(password, 6); if (w) fail(400, w) }
       const id = Date.now()
       try { await c.execute({ sql: 'INSERT INTO customers (id,name,email,phone,password_hash,status,created) VALUES (?,?,?,?,?,?,?)', args: [id, name, email, String(body.phone || '').slice(0, 20), hashPassword(password), 'active', new Date().toISOString()] }) } catch (e) { if (/UNIQUE|constraint/i.test(String(e?.message))) fail(409, 'An account with this email already exists. Please log in.'); throw e }
       const row = (await c.execute({ sql: 'SELECT * FROM customers WHERE id=?', args: [id] })).rows[0]
-      return send(res, 201, { token: customerToken(id), customer: mapCustomer(row) })
+      return send(res, 201, { token: customerToken(id, row.password_hash), customer: mapCustomer(row) })
     }
     if (m === 'POST' && key === 'customer/login') {
-      const r = await c.execute({ sql: 'SELECT * FROM customers WHERE email=?', args: [String(body.email || '').trim().toLowerCase()] })
+      const em = String(body.email || '').trim().toLowerCase()
+      const tk = 'c:' + em, ipk = 'ci:' + ip(req)
+      if (throttled(tk) || throttled(ipk)) fail(429, 'Too many attempts. Please wait a few minutes and try again.')
+      const r = await c.execute({ sql: 'SELECT * FROM customers WHERE email=?', args: [em] })
       const row = r.rows[0]
-      if (!row || !checkPassword(String(body.password || ''), row.password_hash)) fail(401, 'Wrong email or password.')
+      if (!row || !checkPassword(String(body.password || ''), row.password_hash)) { noteFail(tk); noteFail(ipk); fail(401, 'Wrong email or password.') }
       if (row.status !== 'active') fail(403, 'This account is disabled. Please contact support.')
-      return send(res, 200, { token: customerToken(row.id), customer: mapCustomer(row) })
+      clearFails(tk)
+      return send(res, 200, { token: customerToken(row.id, row.password_hash), customer: mapCustomer(row) })
     }
     if (key === 'customer/addresses' || /^customer\/addresses\/\d+$/.test(key)) {
       const me = await requireCustomer(req)
@@ -306,21 +326,25 @@ export default async function handler(req, res) {
       const email = String(body.email || '').trim().toLowerCase()
       const password = String(body.password || '')
       if (!EMAIL_RE.test(email)) fail(400, 'Please enter a valid email address.')
-      if (password.length < 6) fail(400, 'Password needs 6+ characters.')
+      { const w = weakPassword(password); if (w) fail(400, w) }
       const id = Date.now()
       await c.execute({
         sql: "INSERT INTO admins (id,name,email,phone,password_hash,role,perms,status,created) VALUES (?,?,?,'',?,'super',?,'active',?)",
         args: [id, name, email, hashPassword(password), JSON.stringify(PERMS), new Date().toISOString()],
       })
       const row = (await c.execute({ sql: 'SELECT * FROM admins WHERE id=?', args: [id] })).rows[0]
-      return send(res, 201, { token: sign({ id: Number(row.id), exp: Date.now() + 7 * 864e5 }), admin: mapAdmin(row) })
+      return send(res, 201, { token: adminToken(row.id, row.password_hash), admin: mapAdmin(row) })
     }
     if (m === 'POST' && key === 'admin/login') {
-      const r = await c.execute({ sql: 'SELECT * FROM admins WHERE email=?', args: [String(body.email || '').trim().toLowerCase()] })
+      const em = String(body.email || '').trim().toLowerCase()
+      const tk = 'a:' + em, ipk = 'ai:' + ip(req)
+      if (throttled(tk) || throttled(ipk)) fail(429, 'Too many attempts. Please wait a few minutes and try again.')
+      const r = await c.execute({ sql: 'SELECT * FROM admins WHERE email=?', args: [em] })
       const row = r.rows[0]
-      if (!row || !checkPassword(String(body.password || ''), row.password_hash)) fail(401, 'Wrong email or password.')
+      if (!row || !checkPassword(String(body.password || ''), row.password_hash)) { noteFail(tk); noteFail(ipk); fail(401, 'Wrong email or password.') }
       if (row.status !== 'active') fail(403, 'This account is disabled. Ask the super admin.')
-      return send(res, 200, { token: sign({ id: Number(row.id), exp: Date.now() + 7 * 864e5 }), admin: mapAdmin(row) })
+      clearFails(tk)
+      return send(res, 200, { token: adminToken(row.id, row.password_hash), admin: mapAdmin(row) })
     }
 
     // ---------- admin (token required)
@@ -330,7 +354,7 @@ export default async function handler(req, res) {
       const need = async (p) => { if (!can(p)) fail(403, 'You do not have permission for this.') }
 
       if (m === 'GET' && key === 'admin/data') {
-        const [prods, cats, ords, revs, adms, settings, custs] = await Promise.all([c.execute('SELECT * FROM products ORDER BY id'), c.execute('SELECT * FROM categories ORDER BY position'), c.execute('SELECT * FROM orders ORDER BY date DESC'), c.execute('SELECT * FROM reviews ORDER BY date DESC'), me.role === 'super' ? c.execute('SELECT * FROM admins ORDER BY id') : { rows: [] }, getSettings(), can('orders') ? c.execute('SELECT * FROM customers ORDER BY id DESC') : { rows: [] }])
+        const [prods, cats, ords, revs, adms, settings, custs] = await Promise.all([c.execute(`SELECT ${PRODUCT_COLS} FROM products ORDER BY id`), c.execute(`SELECT ${CATEGORY_COLS} FROM categories ORDER BY position`), c.execute('SELECT * FROM orders ORDER BY date DESC'), c.execute('SELECT * FROM reviews ORDER BY date DESC'), me.role === 'super' ? c.execute('SELECT * FROM admins ORDER BY id') : { rows: [] }, getSettings(), can('orders') ? c.execute('SELECT * FROM customers ORDER BY id DESC') : { rows: [] }])
         return send(res, 200, { me, customers: custs.rows.map(mapCustomer), products: prods.rows.map(mapProduct).map(slimProduct), categories: cats.rows.map(mapCategory).map(slimCategory), orders: can('orders') ? ords.rows.map(mapOrder) : [], reviews: can('reviews') ? revs.rows.map(mapReview) : [], admins: adms.rows.map(mapAdmin), settings })
       }
       if (m === 'PUT' && seg[1] === 'products' && seg[2]) {
@@ -343,6 +367,7 @@ export default async function handler(req, res) {
         if (!Number.isFinite(stock) || stock < 0) fail(400, 'Stock must be 0 or greater.')
         if (!Number.isFinite(mrp) || mrp < 0) fail(400, 'MRP must be 0 or greater.')
         body = await restoreProductMedia(c, Number(seg[2]), body)
+        if (!okImage(body.image) || (Array.isArray(body.images) ? body.images : []).some((v) => !okImage(v))) fail(400, 'Only PNG, JPG, WebP, GIF or AVIF photos can be used.')
         const p = { ...body, id: Number(seg[2]), name, category: String(body.category || '').trim(), price, mrp: mrp < price ? price : mrp, stock: Math.floor(stock) }
         await c.execute(insProduct(p)); return send(res, 200, { ok: true })
       }
@@ -354,6 +379,7 @@ export default async function handler(req, res) {
         const old = await c.execute({ sql: 'SELECT position FROM categories WHERE slug=?', args: [seg[2]] })
         const cnt = await c.execute('SELECT COUNT(*) n FROM categories')
         body = await restoreCategoryImage(c, seg[2], body)
+        if (!okImage(body.image)) fail(400, 'Only PNG, JPG, WebP, GIF or AVIF photos can be used.')
         await c.execute(insCategory({ ...body, name, slug: seg[2], position: old.rows[0] ? Number(old.rows[0].position) : Number(cnt.rows[0].n) })); return send(res, 200, { ok: true })
       }
       if (m === 'DELETE' && seg[1] === 'categories' && seg[2]) {
@@ -416,6 +442,11 @@ export default async function handler(req, res) {
       if (m === 'PUT' && key === 'admin/settings') {
         await need('settings')
         const nextSettings = { ...defaultSettings, ...body }
+        for (const k of ['instagram', 'pinterest', 'youtube', 'facebook']) if (!okLink(nextSettings[k])) fail(400, `The ${k} link must start with https://`)
+        for (const list of [nextSettings.banners, nextSettings.promos]) for (const b of Array.isArray(list) ? list : []) {
+          if (!okLink(b?.ctaLink)) fail(400, 'Banner button links must start with https:// or / (for a page on this site).')
+          if (!okImage(b?.image)) fail(400, 'Banner images must be PNG, JPG, WebP, GIF or AVIF photos.')
+        }
         const freeShip = Number(nextSettings.freeShip)
         const shipFee = Number(nextSettings.shipFee)
         if (!Number.isFinite(freeShip) || freeShip < 0) fail(400, 'Free shipping threshold must be 0 or greater.')
@@ -436,9 +467,11 @@ export default async function handler(req, res) {
       }
       if (m === 'POST' && key === 'admin/password') {
         const r = await c.execute({ sql: 'SELECT password_hash FROM admins WHERE id=?', args: [me.id] })
-        if (!checkPassword(String(body.current || ''), r.rows[0].password_hash)) fail(400, 'Current password is wrong.')
-        if (String(body.next || '').length < 6) fail(400, 'New password needs 6+ characters.')
-        await c.execute({ sql: 'UPDATE admins SET password_hash=? WHERE id=?', args: [hashPassword(body.next), me.id] }); return send(res, 200, { ok: true })
+        if (throttled('p:' + me.id)) fail(429, 'Too many attempts. Please wait a few minutes and try again.')
+        if (!checkPassword(String(body.current || ''), r.rows[0].password_hash)) { noteFail('p:' + me.id); fail(400, 'Current password is wrong.') }
+        { const w = weakPassword(body.next); if (w) fail(400, w) }
+        const nh = hashPassword(String(body.next))
+        await c.execute({ sql: 'UPDATE admins SET password_hash=? WHERE id=?', args: [nh, me.id] }); return send(res, 200, { ok: true, token: adminToken(me.id, nh) }) // old sessions stop working; this one gets a fresh token
       }
 
       // admins management (super only)
@@ -448,7 +481,8 @@ export default async function handler(req, res) {
           const name = String(body.name || '').trim().slice(0, 80)
           const email = String(body.email || '').trim().toLowerCase()
           const password = String(body.password || '')
-          if (!name || !email || password.length < 6) fail(400, 'Name, email and a 6+ character password are required.')
+          if (!name || !email) fail(400, 'Name and email are required.')
+          { const w = weakPassword(password); if (w) fail(400, w) }
           if (!EMAIL_RE.test(email)) fail(400, 'Please enter a valid email address.')
           try { await c.execute({ sql: "INSERT INTO admins (id,name,email,phone,password_hash,role,perms,status,created) VALUES (?,?,?,?,?,'sub',?,?,?)", args: [nextId(), name, email, String(body.phone || '').trim().slice(0, 30), hashPassword(password), JSON.stringify((body.perms || []).filter((p) => PERMS.includes(p))), body.status === 'disabled' ? 'disabled' : 'active', new Date().toISOString()] }) } catch { fail(409, 'That email is already an admin.') }
           return send(res, 201, { ok: true })
@@ -457,7 +491,7 @@ export default async function handler(req, res) {
           const id = Number(seg[2]); const t = await c.execute({ sql: 'SELECT role FROM admins WHERE id=?', args: [id] })
           if (!t.rows[0]) fail(404, 'Admin not found.'); if (t.rows[0].role === 'super') fail(400, 'The super admin cannot be changed here.')
           if (body.email !== undefined && !EMAIL_RE.test(String(body.email).trim().toLowerCase())) fail(400, 'Please enter a valid email address.')
-          if (body.password && String(body.password).length < 6) fail(400, 'New password needs 6+ characters.')
+          if (body.password) { const w = weakPassword(body.password); if (w) fail(400, w) }
           const sets = [], args = []
           for (const [k, col, f] of [['name', 'name', (v) => String(v).trim().slice(0, 80)], ['email', 'email', (v) => String(v).trim().toLowerCase()], ['phone', 'phone', (v) => String(v).trim().slice(0, 30)], ['status', 'status', (v) => v === 'disabled' ? 'disabled' : 'active'], ['perms', 'perms', (v) => JSON.stringify((Array.isArray(v) ? v : []).filter((p) => PERMS.includes(p)))]]) if (body[k] !== undefined) { sets.push(`${col}=?`); args.push(f(body[k])) }
           if (body.password) { sets.push('password_hash=?'); args.push(hashPassword(String(body.password))) }

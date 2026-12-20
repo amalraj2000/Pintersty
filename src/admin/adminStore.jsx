@@ -102,7 +102,7 @@ export function AdminProvider({ children }) {
     saveAdmin: (a) => run(async () => { a.id ? await api(`/api/admin/admins/${a.id}`, { method: 'PATCH', admin: true, body: a }) : await api('/api/admin/admins', { method: 'POST', admin: true, body: a }); await load() }),
     deleteAdmin: (id) => run(async () => { await api(`/api/admin/admins/${id}`, { method: 'DELETE', admin: true }); await load() }),
     saveProfile: (f) => run(async () => { await api('/api/admin/profile', { method: 'PATCH', admin: true, body: f }); await load() }, 'Profile updated'),
-    changePassword: (current, next) => run(() => api('/api/admin/password', { method: 'POST', admin: true, body: { current, next } }), 'Password changed'),
+    changePassword: (current, next) => run(async () => { const r = await api('/api/admin/password', { method: 'POST', admin: true, body: { current, next } }); if (r?.token) setToken(r.token) }, 'Password changed'),
     saveProducts: (list) => { const old = ref.current.products; patch({ products: list }); return run(() => syncList('products', old, list, 'id')) },
     saveCategories: (list) => { const old = ref.current.categories; patch({ categories: list }); return run(() => syncList('categories', old, list, 'slug')) },
     setReviews: (list) => { const old = ref.current.reviews; patch({ reviews: list }); return run(() => syncList('reviews', old, list, 'id')) },

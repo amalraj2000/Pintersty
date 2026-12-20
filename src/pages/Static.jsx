@@ -75,7 +75,7 @@ export function Contact() {
   const cards = [
     showPhone && { ic: <Icon n="headphones" size={24} sw={1.8} />, t: 'Phone', d: settings.phone, href: `tel:${settings.phone}` },
     { ic: <Icon n="mail" size={24} sw={1.8} />, t: 'Email', d: mail, href: `mailto:${mail}` },
-    wa && { ic: <Icon n="chat" size={24} sw={1.8} />, t: 'WhatsApp', d: `+${wa}`, href: `https://wa.me/${wa}` },
+    wa && { ic: <Icon n="chat" size={24} sw={1.8} />, t: 'WhatsApp', d: `+${wa}`, href: `https://wa.me/${wa}?text=${encodeURIComponent(`Hi ${store()}! 👋 I'd like some help.`)}` },
     settings.instagram && { ic: Social.Instagram, t: 'Instagram', d: 'Follow us', href: settings.instagram },
   ].filter(Boolean)
   return (
