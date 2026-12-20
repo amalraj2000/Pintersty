@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { byId, variantComplete } from '../data/products.js'
+import { clearAddrsCache, fetchAddrs } from '../data/addresses.js'
 import ConfirmLogout from '../components/ConfirmLogout.jsx'
 import { api, getCustomerToken, setCustomerToken } from '../api.js'
 
@@ -38,6 +39,7 @@ export function StoreProvider({ children }) {
   // verify the saved customer session and pull their orders from the database
   useEffect(() => {
     if (!getCustomerToken()) { if (user) setUser(null); return }
+    if (user?.email) fetchAddrs(user.email).catch(() => {}) // warm the saved-address cache so checkout opens instantly
     api('/api/customer/me', { customer: true }).then((r) => setUser((u) => ({ ...u, ...r.customer }))).catch((e) => { if (e.status === 401 || e.status === 403) { setCustomerToken(null); setUser(null) } })
   }, [])
   useEffect(() => {
@@ -102,6 +104,6 @@ export function StoreProvider({ children }) {
     }
   }, [cart, wishlist, user, orders, drawer, toast, auth])
 
-  const doLogout = () => { setAskOut(false); setCustomerToken(null); setUser(null); setOrders([]); setCart([]); setWishlist([]); setDrawer(false); navigate('/', { replace: true }); window.scrollTo(0, 0) }
+  const doLogout = () => { setAskOut(false); setCustomerToken(null); clearAddrsCache(); setUser(null); setOrders([]); setCart([]); setWishlist([]); setDrawer(false); navigate('/', { replace: true }); window.scrollTo(0, 0) }
   return <Ctx.Provider value={value}>{children}<ConfirmLogout open={askOut} onCancel={() => setAskOut(false)} onConfirm={doLogout} /></Ctx.Provider>
 }

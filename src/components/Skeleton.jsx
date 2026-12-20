@@ -1,9 +1,26 @@
 import { useEffect, useRef, useState } from 'react'
 
-export function PageLoader({ full = false }) {
+import '../css/loader.css'
+
+// one cute loader for the whole site (storefront + admin): a bouncing gift box with a heart and sparkles
+export function PageLoader({ full = false, label = 'Loading' }) {
   return (
-    <div className={`pg-loader ${full ? 'full' : ''}`} role="status" aria-live="polite" aria-label="Loading">
-      <span className="pg-loader-spin" aria-hidden="true" />
+    <div className={`cl ${full ? 'full' : ''}`} role="status" aria-live="polite" aria-label={label}>
+      <div className="cl-stage" aria-hidden="true">
+        <i className="cl-spark s1" /><i className="cl-spark s2" /><i className="cl-spark s3" />
+        <svg className="cl-heart" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.4 5c2 0 3.7 1.1 5.6 3.1C13.9 6.1 15.6 5 17.6 5 21 5 23.1 8.4 21.6 11.8 19.5 16.4 12 21 12 21z" /></svg>
+        <svg className="cl-box" viewBox="0 0 80 80">
+          <rect x="12" y="34" width="56" height="38" rx="9" fill="#ff7eb3" />
+          <rect x="34" y="34" width="12" height="38" fill="#fff3f8" />
+          <g className="cl-lid"><rect x="8" y="24" width="64" height="16" rx="8" fill="#ee2761" /><rect x="34" y="24" width="12" height="16" fill="#fff3f8" />
+            <path d="M40 24c-6-12-18-10-16-3 1.4 4.6 10 3.4 16 3zM40 24c6-12 18-10 16-3-1.4 4.6-10 3.4-16 3z" fill="none" stroke="#ee2761" strokeWidth="4" strokeLinecap="round" /></g>
+          <circle cx="29" cy="54" r="2.6" fill="#3a1830" /><circle cx="51" cy="54" r="2.6" fill="#3a1830" />
+          <path d="M35 59q5 4.5 10 0" fill="none" stroke="#3a1830" strokeWidth="2.4" strokeLinecap="round" />
+          <circle cx="23" cy="59" r="3.2" fill="#ffb3d1" opacity=".8" /><circle cx="57" cy="59" r="3.2" fill="#ffb3d1" opacity=".8" />
+        </svg>
+        <span className="cl-shadow" />
+      </div>
+      <p className="cl-txt">{label}<b>.</b><b>.</b><b>.</b></p>
     </div>
   )
 }

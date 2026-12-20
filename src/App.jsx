@@ -111,8 +111,8 @@ export default function App({ ready = true }) {
       <RouteProgress pathname={pathname} />
       {!bare && <Header />}
       <main key={pathname} className="page-in">
-        <Suspense fallback={<PageSkeleton variant={skeletonFor(pathname)} />}>
-        {!ready ? <PageSkeleton variant={skeletonFor(pathname)} /> : (
+        <Suspense fallback={<PageLoader />}>
+        {!ready ? <PageLoader /> : (
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/collections/:slug" element={<Collection />} />

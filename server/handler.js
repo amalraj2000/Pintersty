@@ -185,7 +185,8 @@ export default async function handler(req, res) {
       let hit = null
       for (const [mm, re, name, max, win] of RULES) { if ((mm === '*' || mm === m) && re.test(key) && !(name === 'cust' && ['signup', 'login'].some((x) => key.endsWith(x)))) { hit = [name, max, win]; break } }
       if (!hit && seg[0] === 'admin' && m !== 'GET') hit = ['awrite', 300, 600]
-      let rl = hit ? await sharedLimit(c, `${hit[0]}:${who}`, hit[1], hit[2]) : null
+      // cheap reads of your own account use the in-memory counter (no database round trip); writes use the shared limiter
+      let rl = hit ? (hit[0] === 'cust' && m === 'GET' ? softLimit(`cust:${who}`, 300, 600) : await sharedLimit(c, `${hit[0]}:${who}`, hit[1], hit[2])) : null
       if (rl?.ok !== false && m === 'GET' && (key === 'products' || key === 'catalog' || key === 'posts')) rl = softLimit(`read:${who}`, key === 'products' ? 120 : 240, 60)
       if (rl && !rl.ok) { res.setHeader('Retry-After', String(rl.retry)); return send(res, 429, { error: 'Too many requests. Please wait a moment and try again.' }) }
     }

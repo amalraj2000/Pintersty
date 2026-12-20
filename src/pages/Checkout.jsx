@@ -7,6 +7,7 @@ import { useStore } from '../context/Store.jsx'
 import { FREE_SHIP, SHIP_FEE, money } from '../data/products.js'
 import { rules, validateCheckout } from '../data/validate.js'
 import { api } from '../api.js'
+import { cachedAddrs, fetchAddrs } from '../data/addresses.js'
 
 export default function Checkout() {
   const { lines, subtotal, placeOrder, user } = useStore()
@@ -19,12 +20,17 @@ export default function Checkout() {
   const formRef = useRef(null)
   const idemRef = useRef(null) // one key per checkout attempt, so a double-click or retry can never create two orders
   // saved delivery addresses (logged-in customers): sel = a saved address id, or 'new'
-  const [addrs, setAddrs] = useState([])
-  const [sel, setSel] = useState('new')
+  const warm = user ? cachedAddrs(user.email) : null // last known list: shown instantly, refreshed below
+  const [addrs, setAddrs] = useState(warm || [])
+  const [sel, setSel] = useState(warm?.length ? warm[0].id : 'new')
+  const touched = useRef(false) // the customer chose 'Add a new address' themselves
   const [editing, setEditing] = useState(false)
+  const [loadingAddrs, setLoadingAddrs] = useState(!!user && !warm)
   useEffect(() => {
-    if (!user) { setAddrs([]); setSel('new'); return }
-    api('/api/customer/addresses', { customer: true }).then((r) => { setAddrs(r.addresses || []); if (r.addresses?.length) setSel(r.addresses[0].id) }).catch(() => {})
+    if (!user) { setAddrs([]); setSel('new'); setLoadingAddrs(false); return }
+    let on = true
+    fetchAddrs(user.email).then((l) => { if (!on) return; setAddrs(l); setSel((cur) => (cur === 'new' && !touched.current && l.length ? l[0].id : l.some((x) => x.id === cur) ? cur : l.length ? l[0].id : 'new')) }).catch(() => {}).finally(() => on && setLoadingAddrs(false))
+    return () => { on = false }
   }, [user?.email])
   const discount = code.trim().toUpperCase() === 'CUTE10' ? Math.round(subtotal * 0.1) : 0 // same rule the server applies
   const shipping = subtotal === 0 || subtotal >= FREE_SHIP ? 0 : SHIP_FEE
@@ -97,6 +103,7 @@ export default function Checkout() {
       <form className="two" onSubmit={submit} noValidate ref={formRef}>
         <div>
           <fieldset><legend>Contact and delivery</legend>
+            {loadingAddrs && <div className="addr-skel" aria-hidden="true"><i /><i /></div>}
             {addrs.length > 0 && (
               <div className="addr-list" role="radiogroup" aria-label="Saved addresses">
                 {addrs.map((x) => (
@@ -108,10 +115,10 @@ export default function Checkout() {
                     <button type="button" className="addr-edit" onClick={() => { setSel(x.id); setEditing(!(sel === x.id && editing)); setErrs({}) }}><Icon n="edit" size={15} /> {sel === x.id && editing ? 'Cancel' : 'Edit'}</button>
                   </div>
                 ))}
-                <button type="button" className={`addr-new${sel === 'new' ? ' on' : ''}`} onClick={() => { setSel('new'); setEditing(false); setErrs({}) }}><Icon n="plus" size={16} sw={2.4} /> Add a new address</button>
+                <button type="button" className={`addr-new${sel === 'new' ? ' on' : ''}`} onClick={() => { touched.current = true; setSel('new'); setEditing(false); setErrs({}) }}><Icon n="plus" size={16} sw={2.4} /> Add a new address</button>
               </div>
             )}
-            <div className="stack" key={`${sel}-${editing}`} style={sel !== 'new' && !editing ? { display: 'none' } : undefined}>
+            <div className="stack" key={`${sel}-${editing}`} style={(sel !== 'new' && !editing) || loadingAddrs ? { display: 'none' } : undefined}>
               {(() => { const c = addrs.find((x) => x.id === sel); return (<>
               <label>Name<input name="name" required maxLength={60} defaultValue={c ? c.name : user?.name || ''} autoComplete="name" {...fp('name')} /><Err f="name" /></label>
               <label>Email<input name="email" type="email" required maxLength={120} defaultValue={user?.email || ''} autoComplete="email" inputMode="email" autoCapitalize="none" spellCheck="false" {...fp('email')} /><Err f="email" /></label>

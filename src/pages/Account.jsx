@@ -7,6 +7,7 @@ import { Art } from '../components/ProductCard.jsx'
 import { Icon } from '../components/Icons.jsx'
 import AuthForm from '../components/AuthForm.jsx'
 import { api } from '../api.js'
+import { fetchAddrs } from '../data/addresses.js'
 import { rules, cleanPhone } from '../data/validate.js'
 import { products, byId, money } from '../data/products.js'
 
@@ -225,7 +226,7 @@ function AddressesCard() {
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   const [del, setDel] = useState(null)
-  const load = () => api('/api/customer/addresses', { customer: true }).then((r) => setList(r.addresses || [])).catch(() => setList([]))
+  const load = () => fetchAddrs(user.email).then((l) => setList(l)).catch(() => setList([]))
   useEffect(() => { load() }, [])
   const set = (k, v) => { setF((x) => ({ ...x, [k]: k === 'phone' ? v.replace(/[^\d+\s-]/g, '') : k === 'pincode' ? v.replace(/\D/g, '').slice(0, 6) : v })); setErr((e) => ({ ...e, [k]: '' })) }
   const save = async (e) => {

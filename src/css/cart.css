@@ -211,3 +211,9 @@ label input.bad,label textarea.bad,.summary input.bad{border-color:#e5484d!impor
 @media(prefers-reduced-motion:reduce){.oks-c,.oks-t{animation-duration:.01s;animation-delay:0s}.oks-ring i{display:none}}
 
 .co-logo{display:flex;justify-content:center;margin:0 0 14px}.co-logo .logo-img{height:40px;width:auto}
+
+/* checkout: placeholder while saved addresses load */
+.addr-skel{display:grid;gap:10px;margin-bottom:10px}
+.addr-skel i{height:74px;border-radius:18px;background:linear-gradient(90deg,#fde7f0 25%,#fff4f8 50%,#fde7f0 75%);background-size:200% 100%;animation:addr-sh 1.1s linear infinite}
+.addr-skel i+i{height:54px;opacity:.6}
+@keyframes addr-sh{to{background-position:-200% 0}}
