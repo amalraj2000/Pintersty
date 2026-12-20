@@ -127,7 +127,7 @@ export default function CartDrawer() {
           ) : (
             <div className="p2-top">
               <p className="p2-msg">
-                Add <b>{money(remaining)}</b> more for <b>Free Shipping</b> ✨
+                Add <b className="pr">{money(remaining)}</b> more for <b>Free Shipping</b> ✨
               </p>
               <span className="p2-pct tabular-nums">{pct}%</span>
             </div>
@@ -170,7 +170,7 @@ export default function CartDrawer() {
               <div className="line-art"><Art p={p} /></div>
               <div className="line-info">
                 <Link to={`/products/${p.handle}`} onClick={closeDrawer}>{p.name}</Link>
-                <b>{money(p.price)}</b>
+                <b className="pr">{money(p.price)}</b>
                 <div className="qty">
                   <div className="qpill">
                     <button onClick={() => setQty(p.id, qty - 1)} aria-label="Decrease quantity">−</button>
@@ -186,7 +186,7 @@ export default function CartDrawer() {
 
         {lines.length > 0 && (
           <div className="drawer-f">
-            <div className="row"><span>Total <small>(Taxes included)</small></span><b className="tabular-nums">{money(subtotal)}</b></div>
+            <div className="row"><span>Total <small>(Taxes included)</small></span><b className="tabular-nums pr">{money(subtotal)}</b></div>
             <div className="drawer-btns">
               <Link to="/cart" className="dbtn dbtn-soft" onClick={closeDrawer} aria-label="View full pouch"><Icon n="bag" size={18} /> View pouch</Link>
               <Link to="/checkout" className="dbtn dbtn-main" onClick={closeDrawer}>Check out <Icon n="chevR" size={18} sw={2.6} /></Link>

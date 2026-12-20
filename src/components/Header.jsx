@@ -52,7 +52,7 @@ export function SearchBox({ onDone, autoFocus }) {
           {list.map((p, i) => (
             <Link key={p.id} to={`/products/${p.handle}`} className={cur === i ? 'cur' : ''} onMouseEnter={() => setCur(i)} onClick={finish}>
               <img loading="lazy" decoding="async" className="sug-thumb" src={p.image || productImg(p)} alt="" />
-              <span className="sug-name">{mark(p.name)}</span><b>{money(p.price)}</b>
+              <span className="sug-name">{mark(p.name)}</span><b className="pr">{money(p.price)}</b>
             </Link>
           ))}
           {words.length > 0 && !hits.length && !catHits.length && (
@@ -100,20 +100,20 @@ function SearchOverlay({ onClose }) {
               {hits.length > 0 ? (
                 <>
                   <div className="msx-h">Products</div>
-                  {hits.map((p) => <Link key={p.id} className="msx-hit" to={`/products/${p.handle}`} onClick={onClose}><img loading="lazy" decoding="async" src={p.image || productImg(p)} alt="" /><span>{p.name}</span><b>{money(p.price)}</b></Link>)}
+                  {hits.map((p) => <Link key={p.id} className="msx-hit" to={`/products/${p.handle}`} onClick={onClose}><img loading="lazy" decoding="async" src={p.image || productImg(p)} alt="" /><span>{p.name}</span><b className="pr">{money(p.price)}</b></Link>)}
                   <Link className="msx-all" to={`/search?q=${encodeURIComponent(term)}`} onClick={onClose}>See all results for “{term}” <Icon n="chevR" size={14} sw={2.4} /></Link>
                 </>
               ) : !catHits.length && (
                 <>
                   <p className="msx-none">No matches for “{term}”. Try another word, or see what's trending:</p>
-                  {trending.slice(0, 3).map((p) => <Link key={p.id} className="msx-hit" to={`/products/${p.handle}`} onClick={onClose}><img loading="lazy" decoding="async" src={p.image || productImg(p)} alt="" /><span>{p.name}</span><b>{money(p.price)}</b></Link>)}
+                  {trending.slice(0, 3).map((p) => <Link key={p.id} className="msx-hit" to={`/products/${p.handle}`} onClick={onClose}><img loading="lazy" decoding="async" src={p.image || productImg(p)} alt="" /><span>{p.name}</span><b className="pr">{money(p.price)}</b></Link>)}
                 </>
               )}
             </>
           ) : (
             <>
               <div className="msx-h">Trending now</div>
-              {trending.map((p) => <Link key={p.id} className="msx-hit" to={`/products/${p.handle}`} onClick={onClose}><img loading="lazy" decoding="async" src={p.image || productImg(p)} alt="" /><span>{p.name}</span><b>{money(p.price)}</b></Link>)}
+              {trending.map((p) => <Link key={p.id} className="msx-hit" to={`/products/${p.handle}`} onClick={onClose}><img loading="lazy" decoding="async" src={p.image || productImg(p)} alt="" /><span>{p.name}</span><b className="pr">{money(p.price)}</b></Link>)}
               <div className="msx-h">Popular categories</div>
               <div className="msx-chips">
                 {categories.map((c) => <Link key={c.slug} to={`/collections/${c.slug}`} onClick={onClose}><img loading="lazy" decoding="async" src={c.image || categoryImg(c.slug)} alt="" />{c.name}</Link>)}

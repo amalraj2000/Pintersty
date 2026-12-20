@@ -19,15 +19,15 @@ export default function Cart() {
               <div className="line-art"><Art p={p} /></div>
               <div className="line-info"><Link to={`/products/${p.handle}`}>{p.name}</Link><span className="muted">{money(p.price)}</span>
                 <div className="qty"><div className="qpill"><button onClick={() => setQty(p.id, qty - 1)} aria-label="Decrease quantity">−</button><span>{qty}</span><button onClick={() => setQty(p.id, qty + 1)} aria-label="Increase quantity">+</button></div><button className="rm-ic" onClick={() => removeFromCart(p.id)} aria-label="Remove item" title="Remove"><Icon n="trash" size={19} /></button></div></div>
-              <b>{money(p.price * qty)}</b>
+              <b className="pr">{money(p.price * qty)}</b>
             </div>
           ))}
         </div>
         <aside className="summary">
           <h3>Order summary</h3>
-          <div className="row"><span>Subtotal</span><b>{money(subtotal)}</b></div>
-          <div className="row"><span>Shipping</span><b>{shipping(subtotal) ? money(shipping(subtotal)) : 'Free'}</b></div>
-          <div className="row total"><span>Total</span><b>{money(subtotal + shipping(subtotal))}</b></div>
+          <div className="row"><span>Subtotal</span><b className="pr">{money(subtotal)}</b></div>
+          <div className="row"><span>Shipping</span><b className="pr">{shipping(subtotal) ? money(shipping(subtotal)) : 'Free'}</b></div>
+          <div className="row total"><span>Total</span><b className="pr">{money(subtotal + shipping(subtotal))}</b></div>
           <Link to="/checkout" className="btn block">Check out</Link>
         </aside>
       </div>

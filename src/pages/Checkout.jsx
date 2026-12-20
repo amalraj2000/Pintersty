@@ -1,7 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Icon } from '../components/Icons.jsx'
 import { Link, useNavigate } from 'react-router-dom'
 import { useStore } from '../context/Store.jsx'
 import { FREE_SHIP, SHIP_FEE, money } from '../data/products.js'
+import { rules, validateCheckout } from '../data/validate.js'
+import { api } from '../api.js'
 
 export default function Checkout() {
   const { lines, subtotal, placeOrder, user } = useStore()
@@ -9,27 +12,54 @@ export default function Checkout() {
   const [busy, setBusy] = useState(false)
   const navigate = useNavigate()
   const [code, setCode] = useState('')
+  const [errs, setErrs] = useState({})
+  const formRef = useRef(null)
+  // saved delivery addresses (logged-in customers): sel = a saved address id, or 'new'
+  const [addrs, setAddrs] = useState([])
+  const [sel, setSel] = useState('new')
+  const [editing, setEditing] = useState(false)
+  useEffect(() => {
+    if (!user) { setAddrs([]); setSel('new'); return }
+    api('/api/customer/addresses', { customer: true }).then((r) => { setAddrs(r.addresses || []); if (r.addresses?.length) setSel(r.addresses[0].id) }).catch(() => {})
+  }, [user?.email])
   const discount = code.trim().toUpperCase() === 'CUTE10' ? Math.round(subtotal * 0.1) : 0 // same rule the server applies
   const shipping = subtotal === 0 || subtotal >= FREE_SHIP ? 0 : SHIP_FEE
 
   if (!lines.length) return <section className="container section center"><h1 className="page-h">Your cart is empty</h1><Link className="btn" to="/collections/all">Continue shopping</Link></section>
 
+  function showErrors(map, formEl) {
+    setErrs(map); setError(''); setEditing(true)
+    const first = ['name', 'email', 'phone', 'address', 'city', 'pincode', 'payment', 'code'].find((k) => map[k])
+    const el = first && formEl?.elements?.[first]
+    const target = el?.length && el[0] ? el[0] : el
+    target?.focus?.({ preventScroll: true }); target?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+  }
+  // validate one field as the user leaves it, clear its error as soon as it becomes valid
+  const check = (f) => (e) => { const m = rules[f](e.target.value); setErrs((x) => (m ? { ...x, [f]: m } : (({ [f]: _, ...r }) => r)(x))) }
+  const live = (f) => (e) => { if (errs[f] && !rules[f](e.target.value)) setErrs(({ [f]: _, ...r }) => r) }
+  const fp = (f) => ({ onBlur: check(f), onChange: live(f), 'aria-invalid': errs[f] ? 'true' : undefined, 'aria-describedby': errs[f] ? `e-${f}` : undefined, className: errs[f] ? 'bad' : undefined })
+  const Err = ({ f }) => (errs[f] ? <small className="fld-err" id={`e-${f}`} role="alert">{errs[f]}</small> : null)
+
   async function submit(e) {
     e.preventDefault()
     if (busy) return
-    setBusy(true)
-    setError('')
     const form = new FormData(e.currentTarget)
     const details = {
       customer: { name: form.get('name'), email: form.get('email'), phone: form.get('phone'), address: form.get('address'), city: form.get('city'), pincode: form.get('pincode') },
       payment: form.get('payment'),
       code: form.get('code'),
     }
+    const v = validateCheckout(details)
+    if (!v.ok) { showErrors(v.errors, e.currentTarget); return }
+    setErrs({})
+    setBusy(true)
+    setError('')
     try {
-      const order = await placeOrder(details)
+      const order = await placeOrder({ customer: v.customer, payment: v.payment, code: v.code, addressId: typeof sel === 'number' ? sel : null })
       navigate('/account', { state: { orderId: order.id } })
     } catch (err) {
-      setError(err.message || 'We couldn’t place your order. Please try again.')
+      if (err.fields) showErrors(err.fields, formRef.current)
+      else setError(err.message || 'We couldn’t place your order. Please try again.')
     } finally {
       setBusy(false)
     }
@@ -37,21 +67,37 @@ export default function Checkout() {
 
   return (
     <section className="container section">
-      <h1 className="page-h">Checkout</h1>
-      <form className="two" onSubmit={submit}>
+      <div className="co-head"><h1 className="page-h">Checkout</h1><Link className="co-back" to="/cart"><Icon n="chevL" size={16} sw={2.6} /> Return to cart</Link></div>
+      <form className="two" onSubmit={submit} noValidate ref={formRef}>
         <div>
           <fieldset><legend>Contact and delivery</legend>
-            <div className="stack">
-              <label>Name<input name="name" required defaultValue={user?.name || ''} autoComplete="name" /></label>
-              <label>Email<input name="email" type="email" required defaultValue={user?.email || ''} autoComplete="email" /></label>
-              <label>Phone<input name="phone" type="tel" required autoComplete="tel" /></label>
-              <label>Address<textarea name="address" required autoComplete="street-address" rows="3" /></label>
-              <div className="two-in"><label>City<input name="city" required autoComplete="address-level2" /></label><label>PIN code<input name="pincode" inputMode="numeric" required autoComplete="postal-code" /></label></div>
+            {addrs.length > 0 && (
+              <div className="addr-list" role="radiogroup" aria-label="Saved addresses">
+                {addrs.map((x) => (
+                  <div key={x.id} className={`addr-card${sel === x.id ? ' on' : ''}`}>
+                    <button type="button" className="addr-pick" role="radio" aria-checked={sel === x.id} onClick={() => { setSel(x.id); setEditing(false); setErrs({}) }}>
+                      <i className="addr-dot" aria-hidden="true" />
+                      <span><b>{x.name}</b> · {x.phone}<small>{x.address}, {x.city} – {x.pincode}</small></span>
+                    </button>
+                    <button type="button" className="addr-edit" onClick={() => { setSel(x.id); setEditing(!(sel === x.id && editing)); setErrs({}) }}><Icon n="edit" size={15} /> {sel === x.id && editing ? 'Cancel' : 'Edit'}</button>
+                  </div>
+                ))}
+                <button type="button" className={`addr-new${sel === 'new' ? ' on' : ''}`} onClick={() => { setSel('new'); setEditing(false); setErrs({}) }}><Icon n="plus" size={16} sw={2.4} /> Add a new address</button>
+              </div>
+            )}
+            <div className="stack" key={`${sel}-${editing}`} style={sel !== 'new' && !editing ? { display: 'none' } : undefined}>
+              {(() => { const c = addrs.find((x) => x.id === sel); return (<>
+              <label>Name<input name="name" required maxLength={60} defaultValue={c ? c.name : user?.name || ''} autoComplete="name" {...fp('name')} /><Err f="name" /></label>
+              <label>Email<input name="email" type="email" required maxLength={120} defaultValue={user?.email || ''} autoComplete="email" inputMode="email" autoCapitalize="none" spellCheck="false" {...fp('email')} /><Err f="email" /></label>
+              <label>Phone<input name="phone" type="tel" required maxLength={10} pattern="[0-9]*" placeholder="10-digit mobile number" defaultValue={c ? c.phone : ''} autoComplete="tel-national" inputMode="numeric" {...fp('phone')} onInput={(e) => { let d = e.target.value.replace(/\D/g, ''); if (d.length > 10 && d.startsWith('91')) d = d.slice(2); if (d.length > 10 && d.startsWith('0')) d = d.slice(1); e.target.value = d.slice(0, 10) }} /><Err f="phone" /></label>
+              <label>Address<textarea name="address" required maxLength={250} placeholder="House no., street, area" defaultValue={c ? c.address : ''} autoComplete="street-address" rows="3" {...fp('address')} /><Err f="address" /></label>
+              <div className="two-in"><label>City<input name="city" required maxLength={60} defaultValue={c ? c.city : ''} autoComplete="address-level2" {...fp('city')} /><Err f="city" /></label><label>PIN code<input name="pincode" inputMode="numeric" required maxLength={6} pattern="[0-9]*" placeholder="6 digits" defaultValue={c ? c.pincode : ''} autoComplete="postal-code" {...fp('pincode')} onInput={(e) => { e.target.value = e.target.value.replace(/\D/g, '') }} /><Err f="pincode" /></label></div>
+              </>) })()}
             </div>
           </fieldset>
           <fieldset><legend>Payment</legend><label className="radio"><input type="radio" name="payment" value="cod" defaultChecked /> Cash on delivery</label><label className="radio"><input type="radio" name="payment" value="online" /> Pay online</label></fieldset>
         </div>
-        <aside className="summary"><h2>Order summary</h2>{lines.map(({ product, qty }) => <div className="row" key={product.id}><span>{product.name} × {qty}</span><b>{money(product.price * qty)}</b></div>)}<div className="row"><span>Subtotal</span><b>{money(subtotal)}</b></div><div className="row"><span>Shipping</span><b>{shipping ? money(shipping) : 'Free'}</b></div>{discount > 0 && <div className="row"><span>Discount (CUTE10)</span><b>−{money(discount)}</b></div>}<div className="row total"><span>Total</span><b>{money(subtotal - discount + shipping)}</b></div><label>Discount code<input name="code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Optional" /></label>{error && <p role="alert" className="error">{error}</p>}<div className="co-btns"><Link className="btn ghost" to="/cart">← Return to cart</Link><button className="btn" disabled={busy}>{busy ? 'Placing order…' : 'Place order'}</button></div></aside>
+        <aside className="summary"><h2>Order summary</h2>{lines.map(({ product, qty }) => <div className="row" key={product.id}><span>{product.name} × {qty}</span><b className="pr">{money(product.price * qty)}</b></div>)}<div className="row"><span>Subtotal</span><b className="pr">{money(subtotal)}</b></div><div className="row"><span>Shipping</span><b className="pr">{shipping ? money(shipping) : 'Free'}</b></div>{discount > 0 && <div className="row"><span>Discount (CUTE10)</span><b className="pr">−{money(discount)}</b></div>}<div className="row total"><span>Total</span><b className="pr">{money(subtotal - discount + shipping)}</b></div><label>Discount code<input name="code" value={code} maxLength={20} onChange={(e) => { setCode(e.target.value); live('code')(e) }} onBlur={check('code')} aria-invalid={errs.code ? 'true' : undefined} className={errs.code ? 'bad' : undefined} placeholder="Optional" /><Err f="code" /></label>{error && <p role="alert" className="error">{error}</p>}<div className="co-btns"><Link className="btn ghost co-ret" to="/cart">← Return to cart</Link><button type="button" className="co-total" onClick={() => document.querySelector('.summary h2')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><b className="tabular-nums pr">{money(subtotal - discount + shipping)}</b><span>{discount > 0 ? `${money(discount)} off · ` : ''}View price details</span></button><button className="btn" disabled={busy}>{busy ? 'Placing order…' : 'Place order'}</button></div></aside>
       </form>
     </section>
   )

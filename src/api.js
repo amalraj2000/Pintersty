@@ -16,7 +16,7 @@ export async function api(path, { method = 'GET', body, admin, customer, timeout
       body: body ? JSON.stringify(body) : undefined,
     })
     const data = await res.json().catch(() => ({}))
-    if (!res.ok) { const e = new Error(data.error || `Request failed (${res.status})`); e.status = res.status; throw e }
+    if (!res.ok) { const e = new Error(data.error || `Request failed (${res.status})`); e.status = res.status; if (data.fields) e.fields = data.fields; throw e }
     return data
   } finally { clearTimeout(t) }
 }

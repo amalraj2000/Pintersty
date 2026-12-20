@@ -65,7 +65,7 @@ export default function Product() {
         <div className="pdp-info">
           <Link className="muted" to={`/collections/${product.category}`}>{product.category.replaceAll('-', ' ')}</Link>
           <h1>{product.name}</h1>
-          <div className="pprice"><b>{money(product.price)}</b>{product.mrp > product.price && <s>{money(product.mrp)}</s>}</div>
+          <div className="pprice"><b className="pr">{money(product.price)}</b>{product.mrp > product.price && <s>{money(product.mrp)}</s>}</div>
           <p>{product.description || 'A lovely little find, picked to make your everyday a bit brighter.'}</p>
 
           {colors.length > 0 && (

@@ -218,3 +218,17 @@
 .msx-hit span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .msx-hit b{color:var(--pink);font-family:var(--font-head);font-weight:600;flex:none}
 .msx-body{display:grid;gap:2px}
+
+/* compact footer (shorter height) */
+.ft{margin-top:44px;padding:30px 0 14px}
+.ft::before{height:clamp(34px,5vw,64px)}
+.ft-news{padding:16px 24px;margin-bottom:24px}
+.ft-news h3{font-size:1.2rem;margin-bottom:2px}
+.ft-grid{gap:24px}
+.ft-brand .logo-img{height:36px;margin-bottom:8px}
+.ft-brand p{font-size:.88rem;line-height:1.5}
+.ft-social{margin-top:12px;gap:8px}.ft-social a{width:34px;height:34px}
+.ft-col h4{font-size:1rem;margin-bottom:10px}
+.ft-col a{padding:3px 0;font-size:.9rem}
+.ft-bottom{margin-top:18px;padding-top:12px;font-size:.84rem}
+@media(max-width:1023px){.ft{margin-top:36px;padding-top:26px}.ft-grid{gap:18px 22px}.ft-col a{padding:4px 0}}

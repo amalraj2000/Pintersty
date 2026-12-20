@@ -45,7 +45,7 @@ function QuickView({ p, onClose }) {
         <Art p={p} big eager />
         <div className="qv-info">
           <h3>{p.name}</h3>
-          <div className="pprice"><b>{money(p.price)}</b>{p.mrp > p.price && <s>{money(p.mrp)}</s>}</div>
+          <div className="pprice"><b className="pr">{money(p.price)}</b>{p.mrp > p.price && <s>{money(p.mrp)}</s>}</div>
           <p>{p.description || 'A lovely little find, picked to make your everyday a bit brighter.'}</p>
           <button type="button" className="btn block" disabled={p.soldOut} onClick={() => { addToCart(p.id); onClose() }}>{p.soldOut ? 'Sold out' : 'Add to Cart'}</button>
           <Link to={`/products/${p.handle}`} onClick={onClose} className="link">View full details</Link>
@@ -81,7 +81,7 @@ export default function ProductCard({ p, delay = 0, eager = false }) {
         {sw && <span className="sw">{sw.map((c) => <i key={c} style={{ background: c }} />)}<small>+{p.id % 7 + 1}</small></span>}
       </div>
       <div className="pc-foot">
-        <div className="pprice"><b>{money(p.price)}</b>{p.mrp > p.price && <s>{money(p.mrp)}</s>}</div>
+        <div className="pprice"><b className="pr">{money(p.price)}</b>{p.mrp > p.price && <s>{money(p.mrp)}</s>}</div>
         <button className={`pc-add ${added ? 'added' : ''}`} disabled={p.soldOut} onClick={onAdd}>
           {p.soldOut ? 'Sold out' : added ? <><Icon n="check" size={16} sw={2.6} /> Added</> : <>Add to Cart</>}
         </button>
@@ -111,7 +111,7 @@ export function FCard({ p, delay = 0, eager = false }) {
       <div className="fc-info">
         <Link to={`/products/${p.handle}`} className="fc-name">{p.name}</Link>
         <span className="fc-rate"><Icon n="star" size={14} sw={1.6} style={{ fill: '#ffb400', stroke: '#ffb400' }} /> {p.rating} <small>({p.reviews})</small></span>
-        <div className="fc-price"><b>{rs(p.price)}</b>{p.mrp > p.price && <s>{rs(p.mrp)}</s>}</div>
+        <div className="fc-price"><b className="pr">{rs(p.price)}</b>{p.mrp > p.price && <s>{rs(p.mrp)}</s>}</div>
         <button className={`fc-add ${added ? 'added' : ''}`} disabled={p.soldOut} onClick={onAdd}>
           {p.soldOut ? 'Sold out' : added ? <><Icon n="check" size={15} sw={2.6} /> Added</> : 'Add to Cart'}
         </button>

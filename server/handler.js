@@ -1,6 +1,7 @@
 import crypto from 'node:crypto'
 import { db, ensure, checkPassword, hashPassword, insProduct, insCategory, insReview, mapProduct, mapCategory, mapOrder, mapReview, mapAdmin, mapCustomer, PERMS } from './db.js'
 import { defaultSettings } from '../src/data/seed.js'
+import { validateCheckout, validateAddress } from '../src/data/validate.js'
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
 const secret = () => process.env.SESSION_SECRET || process.env.TURSO_AUTH_TOKEN || 'dev-secret'
@@ -39,8 +40,8 @@ function sendDataUri(res, uri, key) {
   if (key && _mem.bytes + buf.length < 40e6) { _mem.media.set(key, { type: m[1], buf }); _mem.bytes += buf.length }
   res.end(buf)
 }
-class HttpError extends Error { constructor(code, msg) { super(msg); this.code = code } }
-const fail = (code, msg) => { throw new HttpError(code, msg) }
+class HttpError extends Error { constructor(code, msg, fields) { super(msg); this.code = code; this.fields = fields } }
+const fail = (code, msg, fields) => { throw new HttpError(code, msg, fields) }
 
 async function readBody(req) {
   if (req.body && typeof req.body === 'object') return req.body
@@ -69,6 +70,30 @@ async function requireCustomer(req) {
   const u = r.rows[0] && mapCustomer(r.rows[0])
   if (!u || u.status !== 'active') fail(401, 'This account is not active.')
   return u
+}
+
+const mapAddress = (r) => ({ id: Number(r.id), name: r.name, phone: r.phone, address: r.address, city: r.city, pincode: r.pincode, isDefault: !!Number(r.is_default) })
+const MAX_ADDRESSES = 10
+// keep one address per customer in sync with an order: update the one they edited, reuse an identical one, or add a new one. It becomes the default.
+async function rememberAddress(c, customerId, addressId, a) {
+  const now = new Date().toISOString()
+  let id = null
+  if (addressId) {
+    const own = await c.execute({ sql: 'SELECT id FROM addresses WHERE id=? AND customer_id=?', args: [Number(addressId), customerId] })
+    if (own.rows[0]) { id = Number(own.rows[0].id); await c.execute({ sql: 'UPDATE addresses SET name=?,phone=?,address=?,city=?,pincode=?,updated=? WHERE id=?', args: [a.name, a.phone, a.address, a.city, a.pincode, now, id] }) }
+  }
+  if (!id) {
+    const same = await c.execute({ sql: 'SELECT id FROM addresses WHERE customer_id=? AND lower(address)=lower(?) AND pincode=? AND phone=?', args: [customerId, a.address, a.pincode, a.phone] })
+    if (same.rows[0]) id = Number(same.rows[0].id)
+  }
+  if (!id) {
+    const n = Number((await c.execute({ sql: 'SELECT COUNT(*) n FROM addresses WHERE customer_id=?', args: [customerId] })).rows[0].n)
+    if (n >= MAX_ADDRESSES) await c.execute({ sql: 'DELETE FROM addresses WHERE id=(SELECT id FROM addresses WHERE customer_id=? AND is_default=0 ORDER BY id ASC LIMIT 1)', args: [customerId] })
+    id = nextId()
+    await c.execute({ sql: 'INSERT INTO addresses (id,customer_id,name,phone,address,city,pincode,is_default,created,updated) VALUES (?,?,?,?,?,?,?,0,?,?)', args: [id, customerId, a.name, a.phone, a.address, a.city, a.pincode, now, now] })
+  }
+  await c.batch([{ sql: 'UPDATE addresses SET is_default=0 WHERE customer_id=?', args: [customerId] }, { sql: 'UPDATE addresses SET is_default=1 WHERE id=?', args: [id] }], 'write')
+  return id
 }
 const customerToken = (id) => sign({ cid: Number(id), exp: Date.now() + 30 * 864e5 })
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -121,16 +146,23 @@ export default async function handler(req, res) {
       return send(res, 201, { ok: true })
     }
     if (m === 'POST' && key === 'orders') {
-      const { items = [], payment = 'online', code = '' } = body
-      let customer = body.customer || {}
+      if (!body || typeof body !== 'object' || Array.isArray(body)) fail(400, 'Invalid order.')
+      const { payment = '', code = '' } = body
+      const items = Array.isArray(body.items) ? body.items : []
+      // never trust the browser: re-validate every field and keep only the whitelisted, cleaned values
+      const v = validateCheckout({ customer: body.customer && typeof body.customer === 'object' ? body.customer : {}, payment, code })
+      if (!v.ok) fail(422, Object.values(v.errors)[0], v.errors)
+      let customer = v.customer
       if (/^Bearer\s+\S/i.test(req.headers.authorization || '')) { try { customer = { ...customer, customerId: (await requireCustomer(req)).id } } catch { /* guest order */ } }
+      if (items.length > 50) fail(400, 'Too many items in one order.')
       if (!items.length) fail(400, 'Your cart is empty.')
       const settings = await getSettings()
       if (payment === 'cod' && !settings.codEnabled) fail(400, 'Cash on delivery is not available.')
       const merged = new Map()
       for (const i of items) {
-        const pid = Number(i.id)
-        const qty = Math.max(1, Math.floor(Number(i.qty) || 1))
+        const pid = Number(i?.id)
+        const qty = Math.floor(Number(i?.qty))
+        if (!Number.isFinite(qty) || qty < 1 || qty > 99) fail(400, 'Each item quantity must be between 1 and 99.')
         if (!Number.isFinite(pid)) fail(400, 'Some items are no longer available.')
         merged.set(pid, (merged.get(pid) || 0) + qty)
       }
@@ -147,6 +179,10 @@ export default async function handler(req, res) {
       const shipFee = Math.max(0, Number(settings.shipFee) || 0)
       const ship = subtotal >= freeShip ? 0 : shipFee
       const order = { id: orderId(), date: new Date().toISOString(), status: 'Processing', payment, total: subtotal - discount + ship, discount, customer, items: lines.map((l) => ({ id: l.p.id, name: l.p.name, qty: l.qty, price: l.p.price })), tracking: {} }
+      // the full name they gave at checkout becomes their account name
+      if (customer.customerId) { try { await c.execute({ sql: 'UPDATE customers SET name=? WHERE id=? AND name<>?', args: [customer.name, customer.customerId, customer.name] }) } catch (e) { console.error('name update failed', e) } }
+      let savedAddressId = null
+      if (customer.customerId) { try { savedAddressId = await rememberAddress(c, customer.customerId, body.addressId, { name: customer.name, phone: customer.phone, address: customer.address, city: customer.city, pincode: customer.pincode }) } catch (e) { console.error('address save failed', e) } }
       await c.batch([
         { sql: 'INSERT INTO orders (id,date,status,payment,total,discount,customer,items,tracking) VALUES (?,?,?,?,?,?,?,?,?)', args: [order.id, order.date, order.status, order.payment, order.total, order.discount, JSON.stringify(customer), JSON.stringify(order.items), '{}'] },
         ...lines.map((l) => ({ sql: 'UPDATE products SET stock = MAX(0, stock - ?) WHERE id=?', args: [l.qty, l.p.id] })),
@@ -181,6 +217,34 @@ export default async function handler(req, res) {
       if (!row || !checkPassword(String(body.password || ''), row.password_hash)) fail(401, 'Wrong email or password.')
       if (row.status !== 'active') fail(403, 'This account is disabled. Please contact support.')
       return send(res, 200, { token: customerToken(row.id), customer: mapCustomer(row) })
+    }
+    if (key === 'customer/addresses' || /^customer\/addresses\/\d+$/.test(key)) {
+      const me = await requireCustomer(req)
+      const aid = seg[2] ? Number(seg[2]) : null
+      if (m === 'GET' && !aid) {
+        const r = await c.execute({ sql: 'SELECT * FROM addresses WHERE customer_id=? ORDER BY is_default DESC, id DESC', args: [me.id] })
+        return send(res, 200, { addresses: r.rows.map(mapAddress) })
+      }
+      if (m === 'POST' && !aid) {
+        const v = validateAddress(body); if (!v.ok) fail(422, Object.values(v.errors)[0], v.errors)
+        const id = await rememberAddress(c, me.id, null, v.address)
+        const r = await c.execute({ sql: 'SELECT * FROM addresses WHERE id=?', args: [id] })
+        return send(res, 201, { address: mapAddress(r.rows[0]) })
+      }
+      if (aid && (m === 'PATCH' || m === 'PUT')) {
+        const own = await c.execute({ sql: 'SELECT * FROM addresses WHERE id=? AND customer_id=?', args: [aid, me.id] })
+        if (!own.rows[0]) fail(404, 'Address not found.')
+        const v = validateAddress({ ...mapAddress(own.rows[0]), ...body }); if (!v.ok) fail(422, Object.values(v.errors)[0], v.errors)
+        const a = v.address
+        await c.execute({ sql: 'UPDATE addresses SET name=?,phone=?,address=?,city=?,pincode=?,updated=? WHERE id=?', args: [a.name, a.phone, a.address, a.city, a.pincode, new Date().toISOString(), aid] })
+        const r = await c.execute({ sql: 'SELECT * FROM addresses WHERE id=?', args: [aid] })
+        return send(res, 200, { address: mapAddress(r.rows[0]) })
+      }
+      if (aid && m === 'DELETE') {
+        await c.execute({ sql: 'DELETE FROM addresses WHERE id=? AND customer_id=?', args: [aid, me.id] })
+        return send(res, 200, { ok: true })
+      }
+      fail(405, 'Method not allowed.')
     }
     if (m === 'GET' && key === 'customer/me') return send(res, 200, { customer: await requireCustomer(req) })
     if (m === 'GET' && key === 'customer/orders') {
@@ -362,7 +426,7 @@ export default async function handler(req, res) {
     }
     return send(res, 404, { error: 'Not found' })
   } catch (e) {
-    if (e instanceof HttpError) return send(res, e.code, { error: e.message })
+    if (e instanceof HttpError) return send(res, e.code, { error: e.message, ...(e.fields ? { fields: e.fields } : {}) })
     console.error(e)
     return send(res, 500, { error: 'Server error. Check the database connection.' })
   }

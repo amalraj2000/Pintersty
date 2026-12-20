@@ -34,7 +34,7 @@ export function OrderCard({ o, track }) {
           <div className="oc-item" key={i.id}>{i.p && <div className="oc-thumb"><Art p={i.p} /></div>}<div><span>{i.name}</span><small>Qty {i.qty} · {money(i.price)}</small></div></div>
         ))}
       </div>
-      <div className="oc-foot"><span>Arriving by <b>{eta(o.date)}</b></span><span>Total <b>{money(o.total)}</b></span></div>
+      <div className="oc-foot"><span>Arriving by <b>{eta(o.date)}</b></span><span>Total <b className="pr">{money(o.total)}</b></span></div>
       {!track && <Link to="/track-order" className="oc-link">Track this order <Icon n="chevR" size={14} sw={2.2} /></Link>}
     </div>
   )
@@ -67,7 +67,7 @@ function OrderRow({ o }) {
       <div className="do-thumbs">{items.slice(0, 3).map((i) => <span key={i.id}>{i.p && <Art p={i.p} />}</span>)}{items.length > 3 && <em>+{items.length - 3}</em>}</div>
       <div className="do-main"><b>Order #{o.id}</b><small>{fmtDate(o.date, true)} · {items.reduce((n, i) => n + i.qty, 0)} item{items.reduce((n, i) => n + i.qty, 0) > 1 ? 's' : ''}</small></div>
       <span className={`pill st-${o.status.toLowerCase()}`}>{o.status}</span>
-      <b className="do-total">{money(o.total)}</b>
+      <b className="do-total pr">{money(o.total)}</b>
       <Link to="/track-order" className="do-link" aria-label={`Track order ${o.id}`}>Track <Icon n="chevR" size={14} sw={2.2} /></Link>
     </div>
   )
@@ -111,7 +111,7 @@ export function Account() {
               <button onClick={() => go('orders')}><span className="ds-ic"><Icon n="package" size={22} /></span><b>{orders.length}</b><small>Total orders</small></button>
               <button onClick={() => go('orders')}><span className="ds-ic"><Icon n="truck" size={22} /></span><b>{active.length}</b><small>On the way</small></button>
               <button onClick={() => go('wishlist')}><span className="ds-ic"><Icon n="heart" size={22} /></span><b>{wishlist.length}</b><small>Saved items</small></button>
-              <div><span className="ds-ic"><Icon n="bag" size={22} /></span><b>{money(spent)}</b><small>Total spent</small></div>
+              <div><span className="ds-ic"><Icon n="bag" size={22} /></span><b className="pr">{money(spent)}</b><small>Total spent</small></div>
             </div>
             <div className="dash-card">
               <div className="dc-h"><h2>Recent orders</h2>{orders.length > 3 && <button className="link" onClick={() => go('orders')}>View all</button>}</div>
