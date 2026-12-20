@@ -298,5 +298,12 @@
 
 /* Santa hat on the header logo */
 .hdr-logo .logo{position:relative;display:inline-block}
-.logo-cap{position:absolute;left:-9px;top:-17px;width:34px;height:auto;transform:rotate(-16deg);transform-origin:70% 90%;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(120,10,40,.25));z-index:2}
-@media(max-width:1023px){.logo-cap{left:-8px;top:-15px;width:29px}}
+.logo-cap{position:absolute;left:2px;top:-17px;width:31px;height:auto;transform:rotate(-10deg);transform-origin:50% 90%;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(120,10,40,.25));z-index:2}
+@media(max-width:1023px){.logo-cap{left:2px;top:-14px;width:26px}}
+/* animated hat: the whole hat sways on the brim, the pompom swings and bobs, with a tiny twinkle on hover */
+.logo-cap{animation:capSway 3.6s ease-in-out infinite}
+.cap-pom{transform-box:fill-box;transform-origin:30% 100%;animation:capPom 1.8s ease-in-out infinite}
+.logo:hover .logo-cap{animation-duration:1.2s}
+@keyframes capSway{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(-5deg) translateY(-1px)}}
+@keyframes capPom{0%,100%{transform:rotate(-14deg) translateY(0)}50%{transform:rotate(16deg) translateY(1.5px)}}
+@media(prefers-reduced-motion:reduce){.logo-cap,.cap-pom{animation:none}}

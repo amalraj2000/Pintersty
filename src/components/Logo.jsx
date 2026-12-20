@@ -10,8 +10,10 @@ function SantaCap() {
       <path d="M12 30c8-6 18-8 28-6" stroke="#fff" strokeOpacity=".28" strokeWidth="3" strokeLinecap="round" fill="none" />
       <rect x="3" y="36" width="44" height="14" rx="7" fill="#fff" />
       <rect x="3" y="44" width="44" height="6" rx="3" fill="#f1e3ea" opacity=".7" />
-      <circle cx="54" cy="12" r="7" fill="#fff" />
-      <circle cx="52" cy="14" r="3" fill="#f1e3ea" opacity=".7" />
+      <g className="cap-pom">
+        <circle cx="54" cy="12" r="7" fill="#fff" />
+        <circle cx="52" cy="14" r="3" fill="#f1e3ea" opacity=".7" />
+      </g>
     </svg>
   )
 }
