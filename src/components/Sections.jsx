@@ -55,6 +55,7 @@ export function TrustStrip() {
 }
 
 export function Budget() {
+  if (!products.length) return null
   const items = priceBands.map((n) => ({ n, p: [...products].filter((p) => p.price <= n).sort((a, b) => b.price - a.price)[0] || products[0] }))
   return (
     <section className="container hs-budget">
