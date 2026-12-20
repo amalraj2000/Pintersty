@@ -191,3 +191,21 @@ label input.bad,label textarea.bad,.summary input.bad{border-color:#e5484d!impor
 .addr-new:hover,.addr-new.on{background:var(--blush);border-color:var(--pink)}
 @media(max-width:480px){.addr-edit{margin:10px 10px 0 0;padding:0 10px;height:34px;min-height:0}.addr-pick{padding-left:12px;gap:10px}}
 .line-color{display:block;font-size:13px;color:var(--muted);margin:1px 0 2px}
+
+/* order placed animation */
+.oks{position:fixed;inset:0;z-index:3000;display:grid;place-items:center;padding:20px;background:rgba(255,240,246,.92);backdrop-filter:blur(8px);animation:oksFade .35s ease both}
+.oks-card{text-align:center;max-width:380px;width:100%;background:#fff;border-radius:28px;padding:34px 26px 28px;box-shadow:0 24px 70px rgba(230,40,124,.22);animation:oksPop .6s cubic-bezier(.34,1.56,.64,1) both}
+.oks-card h2{margin:18px 0 6px;font-size:1.7rem}
+.oks-card p{margin:0;color:var(--muted)}.oks-card p b{color:var(--ink)}
+.oks-sub{display:block;margin-top:14px;font-size:.82rem;color:var(--pink);font-weight:600}
+.oks-ring{position:relative;width:120px;height:120px;margin:0 auto}
+.oks-ring svg{width:100%;height:100%;overflow:visible}
+.oks-c{fill:#fff0f6;stroke:var(--pink);stroke-width:6;stroke-linecap:round;stroke-dasharray:327;stroke-dashoffset:327;transform:rotate(-90deg);transform-origin:center;animation:oksDraw .8s .2s cubic-bezier(.65,0,.35,1) forwards}
+.oks-t{fill:none;stroke:var(--pink);stroke-width:8;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:80;stroke-dashoffset:80;animation:oksDraw .45s .95s ease-out forwards}
+.oks-ring i{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:hsl(var(--h) 85% 62%);opacity:0;animation:oksBurst .9s calc(.95s + var(--d)) ease-out forwards}
+.oks-ring i:nth-child(odd){border-radius:2px;width:6px;height:10px}
+@keyframes oksDraw{to{stroke-dashoffset:0}}
+@keyframes oksBurst{0%{opacity:1;transform:rotate(var(--a)) translateY(-56px) scale(.4)}100%{opacity:0;transform:rotate(var(--a)) translateY(-104px) scale(1)}}
+@keyframes oksPop{from{opacity:0;transform:translateY(30px) scale(.85)}}
+@keyframes oksFade{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){.oks-c,.oks-t{animation-duration:.01s;animation-delay:0s}.oks-ring i{display:none}}

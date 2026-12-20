@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../components/Icons.jsx'
+import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
 import { useStore } from '../context/Store.jsx'
 import { FREE_SHIP, SHIP_FEE, money } from '../data/products.js'
@@ -10,6 +11,7 @@ export default function Checkout() {
   const { lines, subtotal, placeOrder, user } = useStore()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [placed, setPlaced] = useState(null)
   const navigate = useNavigate()
   const [code, setCode] = useState('')
   const [errs, setErrs] = useState({})
@@ -25,7 +27,7 @@ export default function Checkout() {
   const discount = code.trim().toUpperCase() === 'CUTE10' ? Math.round(subtotal * 0.1) : 0 // same rule the server applies
   const shipping = subtotal === 0 || subtotal >= FREE_SHIP ? 0 : SHIP_FEE
 
-  if (!lines.length) return <section className="container section center"><h1 className="page-h">Your cart is empty</h1><Link className="btn" to="/collections/all">Continue shopping</Link></section>
+
 
   function showErrors(map, formEl) {
     setErrs(map); setError(''); setEditing(true)
@@ -56,7 +58,8 @@ export default function Checkout() {
     setError('')
     try {
       const order = await placeOrder({ customer: v.customer, payment: v.payment, code: v.code, addressId: typeof sel === 'number' ? sel : null })
-      navigate('/account', { state: { orderId: order.id } })
+      setPlaced(order)
+      setTimeout(() => navigate('/account', { state: { orderId: order.id } }), 2600)
     } catch (err) {
       if (err.fields) showErrors(err.fields, formRef.current)
       else setError(err.message || 'We couldn’t place your order. Please try again.')
@@ -65,8 +68,26 @@ export default function Checkout() {
     }
   }
 
+  const done = placed && createPortal(
+    <div className="oks" role="status" aria-live="polite">
+      <div className="oks-card">
+        <div className="oks-ring">
+          <svg viewBox="0 0 120 120" aria-hidden="true"><circle className="oks-c" cx="60" cy="60" r="52" /><path className="oks-t" d="M36 62l16 16 32-34" /></svg>
+          {Array.from({ length: 14 }, (_, i) => <i key={i} style={{ '--a': `${i * (360 / 14)}deg`, '--d': `${(i % 4) * 40}ms`, '--h': `${(i * 47) % 360}` }} />)}
+        </div>
+        <h2>Order placed!</h2>
+        <p>Thank you{user?.name ? `, ${user.name.split(' ')[0]}` : ''}. Your order <b>#{placed.id}</b> is confirmed.</p>
+        <span className="oks-sub">Taking you to your orders…</span>
+      </div>
+    </div>,
+    document.body
+  )
+
+  if (!lines.length) return <>{done}<section className="container section center"><h1 className="page-h">Your cart is empty</h1><Link className="btn" to="/collections/all">Continue shopping</Link></section></>
+
   return (
     <section className="container section">
+      {done}
       <div className="co-head"><h1 className="page-h">Checkout</h1><Link className="co-back" to="/cart"><Icon n="chevL" size={16} sw={2.6} /> Return to cart</Link></div>
       <form className="two" onSubmit={submit} noValidate ref={formRef}>
         <div>
