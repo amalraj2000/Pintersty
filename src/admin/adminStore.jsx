@@ -7,7 +7,7 @@ import { setApproved } from '../data/reviews.js'
 
 const Ctx = createContext(null)
 export const useAdmin = () => useContext(Ctx)
-export const PERMS = [['orders', 'Orders'], ['products', 'Products'], ['categories', 'Categories'], ['reviews', 'Reviews'], ['blog', 'Blog'], ['settings', 'Site settings']]
+export const PERMS = [['orders', 'Orders'], ['products', 'Products'], ['categories', 'Categories'], ['reviews', 'Reviews'], ['blog', 'Blog'], ['subscribers', 'Sweet drops'], ['settings', 'Site settings']]
 
 const clean = (x) => { const { soldOut, visible, ...r } = x; return r }
 const same = (a, b) => JSON.stringify(clean(a)) === JSON.stringify(clean(b))

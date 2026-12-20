@@ -1,5 +1,5 @@
 import EmptyWishlist from '../components/EmptyWishlist.jsx'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../context/Store.jsx'
 import ProductCard from '../components/ProductCard.jsx'
@@ -21,7 +21,34 @@ export function Timeline({ status }) {
   )
 }
 
+function ReviewBox({ o, item, onDone }) {
+  const { reviewItem } = useStore()
+  const [rating, setRating] = useState(5)
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const submit = async (e) => {
+    e.preventDefault()
+    if (!text.trim()) return setErr('Please write a few words.')
+    setBusy(true); setErr('')
+    try { await reviewItem(o.id, item.id, rating, text.trim()); onDone(true) } catch (x) { setErr(x.message || 'Could not send your review.'); setBusy(false) }
+  }
+  return (
+    <form className="rv-form" onSubmit={submit}>
+      <div className="rv-stars" role="radiogroup" aria-label="Rating">
+        {[1, 2, 3, 4, 5].map((n) => <button type="button" key={n} role="radio" aria-checked={rating === n} aria-label={`${n} star${n > 1 ? 's' : ''}`} className={n <= rating ? 'on' : ''} onClick={() => setRating(n)}>★</button>)}
+      </div>
+      <textarea rows={3} maxLength={1000} value={text} onChange={(e) => { setText(e.target.value); setErr('') }} placeholder="How did you like it?" />
+      {err && <p className="error">{err}</p>}
+      <div className="rv-act"><button type="button" className="btn ghost sm" onClick={() => onDone(false)} disabled={busy}>Cancel</button><button className="btn sm" disabled={busy}>{busy ? 'Sending…' : 'Submit review'}</button></div>
+    </form>
+  )
+}
+
 export function OrderCard({ o, track }) {
+  const [rvFor, setRvFor] = useState(null)
+  const [thanks, setThanks] = useState(false)
+  const canReview = !track && o.status === 'Delivered'
   const items = o.items.map((i) => ({ ...i, p: byId(i.id) }))
   return (
     <div className="ocard">
@@ -33,9 +60,17 @@ export function OrderCard({ o, track }) {
       {o.tracking?.number && <div className="oc-track"><Icon n="truck" size={16} /> {o.tracking.courier || 'Courier'} · Tracking no. <b>{o.tracking.number}</b>{o.tracking.note ? ` · ${o.tracking.note}` : ''}</div>}
       <div className="oc-items">
         {items.map((i) => (
-          <div className="oc-item" key={i.id + (i.color || "")}>{i.p && <div className="oc-thumb"><Art p={i.p} /></div>}<div><span>{i.name}{i.color ? ` · ${i.color}` : ''}</span><small>Qty {i.qty} · {money(i.price)}</small></div></div>
+          <div className="oc-itemwrap" key={i.id + (i.color || "")}>
+            <div className="oc-item">{i.p && <div className="oc-thumb"><Art p={i.p} /></div>}<div><span>{i.name}{i.color ? ` · ${i.color}` : ''}</span><small>Qty {i.qty} · {money(i.price)}</small></div>
+              {canReview && ((o.reviewed || []).includes(Number(i.id))
+                ? <span className="rv-done"><Icon n="check" size={14} sw={2.4} /> Reviewed</span>
+                : rvFor !== i.id && <button type="button" className="rv-btn" onClick={() => setRvFor(i.id)}><Icon n="star" size={14} /> Write a review</button>)}
+            </div>
+            {rvFor === i.id && <ReviewBox o={o} item={i} onDone={(ok) => { if (ok) setThanks(true); setRvFor(null) }} />}
+          </div>
         ))}
       </div>
+      {thanks && <p className="rv-thanks"><Icon n="check" size={15} sw={2.4} /> Thanks! Your review will appear once approved.</p>}
       <div className="oc-foot"><span>Arriving by <b>{eta(o.date)}</b></span><span>Total <b className="pr">{money(o.total)}</b></span></div>
       {!track && <Link to="/track-order" className="oc-link">Track this order <Icon n="chevR" size={14} sw={2.2} /></Link>}
     </div>
@@ -75,6 +110,54 @@ function OrderRow({ o }) {
   )
 }
 
+function squarePhoto(file) {
+  return new Promise((resolve, reject) => {
+    if (!file?.type?.startsWith('image/')) return reject(new Error('Please choose an image.'))
+    const r = new FileReader()
+    r.onerror = () => reject(new Error('Could not read that photo.'))
+    r.onload = () => {
+      const im = new Image()
+      im.onerror = () => reject(new Error('Could not open that photo.'))
+      im.onload = () => {
+        const S = 256, side = Math.min(im.width, im.height)
+        const c = document.createElement('canvas'); c.width = c.height = S
+        c.getContext('2d').drawImage(im, (im.width - side) / 2, (im.height - side) / 2, side, side, 0, 0, S, S)
+        let out = c.toDataURL('image/webp', 0.8)
+        if (!out.startsWith('data:image/webp')) out = c.toDataURL('image/jpeg', 0.8)
+        resolve(out)
+      }
+      im.src = r.result
+    }
+    r.readAsDataURL(file)
+  })
+}
+
+function PhotoPicker({ editable }) {
+  const { user, setPhoto } = useStore()
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const pick = async (file) => {
+    if (!file) return
+    setBusy(true); setErr('')
+    try { await setPhoto(await squarePhoto(file)) } catch (x) { setErr(x.message || 'Could not save the photo.') }
+    setBusy(false)
+  }
+  const remove = async () => { setBusy(true); setErr(''); try { await setPhoto('') } catch (x) { setErr(x.message) } setBusy(false) }
+  const face = user.photo ? <img src={user.photo} alt="Your profile photo" /> : <span>{(user.name || '?').trim()[0]?.toUpperCase()}</span>
+  if (!editable) return <div className="pf-photo"><div className="pf-av" aria-hidden="true">{face}</div></div>
+  return (
+    <div className="pf-photo">
+      <label className={`pf-av${busy ? ' busy' : ''}`} title="Change photo">
+        {face}
+        <i className="pf-cam" aria-hidden="true"><Icon n="edit" size={13} /></i>
+        <input type="file" accept="image/*" hidden disabled={busy} onChange={(e) => { pick(e.target.files?.[0]); e.target.value = '' }} />
+      </label>
+      {user.photo && !busy && <button type="button" className="pf-rm" onClick={remove}>Remove</button>}
+      {err && <small className="error">{err}</small>}
+    </div>
+  )
+}
+
 function ProfileCard() {
   const { user, updateProfile } = useStore()
   const [edit, setEdit] = useState(false)
@@ -97,7 +180,7 @@ function ProfileCard() {
     <div className="pf">
       <div className="pf-card">
         <div className="pf-top">
-          <h2>Your details</h2>
+          <div className="pf-id"><PhotoPicker editable={edit} /><div><h2>Your details</h2><small>{user.email}</small></div></div>
           {!edit && <button type="button" className="btn sm ghost pf-edit" onClick={open}><Icon n="edit" size={15} /> Edit</button>}
         </div>
         {msg && !edit && <p className="pf-msg" role="status"><Icon n="check" size={16} sw={2.4} /> {msg}</p>}
@@ -128,6 +211,83 @@ function ProfileCard() {
           </dl>
         )}
       </div>
+      <AddressesCard />
+    </div>
+  )
+}
+
+const blankAddr = { name: '', phone: '', address: '', city: '', pincode: '' }
+function AddressesCard() {
+  const { user } = useStore()
+  const [list, setList] = useState(null)
+  const [f, setF] = useState(null)        // address being added/edited (null = closed)
+  const [err, setErr] = useState({})
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const [del, setDel] = useState(null)
+  const load = () => api('/api/customer/addresses', { customer: true }).then((r) => setList(r.addresses || [])).catch(() => setList([]))
+  useEffect(() => { load() }, [])
+  const set = (k, v) => { setF((x) => ({ ...x, [k]: k === 'phone' ? v.replace(/[^\d+\s-]/g, '') : k === 'pincode' ? v.replace(/\D/g, '').slice(0, 6) : v })); setErr((e) => ({ ...e, [k]: '' })) }
+  const save = async (e) => {
+    e.preventDefault()
+    const er = {}
+    for (const k of ['name', 'phone', 'address', 'city', 'pincode']) { const m = rules[k](f[k]); if (m) er[k] = m }
+    if (Object.keys(er).length) return setErr(er)
+    setBusy(true); setMsg('')
+    try {
+      const body = { name: f.name, phone: cleanPhone(f.phone), address: f.address, city: f.city, pincode: f.pincode }
+      if (f.id) await api(`/api/customer/addresses/${f.id}`, { method: 'PATCH', customer: true, body })
+      else await api('/api/customer/addresses', { method: 'POST', customer: true, body })
+      await load(); setF(null); setMsg(f.id ? 'Address updated' : 'Address added')
+    } catch (x) { setErr(x.fields || {}); if (!x.fields) setMsg(x.message || 'Could not save the address.') }
+    setBusy(false)
+  }
+  const makeDefault = async (a) => { try { await api(`/api/customer/addresses/${a.id}`, { method: 'PATCH', customer: true, body: { isDefault: true } }); await load(); setMsg('Default address changed') } catch (x) { setMsg(x.message || 'Could not update.') } }
+  const remove = async () => { setBusy(true); try { await api(`/api/customer/addresses/${del.id}`, { method: 'DELETE', customer: true }); await load(); setMsg('Address removed') } catch (x) { setMsg(x.message || 'Could not remove.') } setBusy(false); setDel(null) }
+  const openNew = () => { setErr({}); setMsg(''); setF({ ...blankAddr, name: user.name || '', phone: user.phone || '' }) }
+  return (
+    <div className="pf-card pf-addrs">
+      <div className="pf-top">
+        <h2>Saved addresses</h2>
+        {!f && (list?.length || 0) < 10 && <button type="button" className="btn sm ghost pf-edit" onClick={openNew}><Icon n="plus" size={15} /> Add address</button>}
+      </div>
+      {msg && !f && <p className="pf-msg" role="status"><Icon n="check" size={16} sw={2.4} /> {msg}</p>}
+      {f && (
+        <form className="pf-form adr-form" onSubmit={save} noValidate>
+          <label className="pf-f">Full name<input value={f.name} onChange={(e) => set('name', e.target.value)} maxLength={60} autoComplete="name" aria-invalid={!!err.name} />{err.name && <span className="fld-err">{err.name}</span>}</label>
+          <label className="pf-f">Mobile number<input value={f.phone} onChange={(e) => set('phone', e.target.value)} inputMode="numeric" maxLength={16} autoComplete="tel" aria-invalid={!!err.phone} />{err.phone && <span className="fld-err">{err.phone}</span>}</label>
+          <label className="pf-f adr-wide">Address<textarea rows={2} value={f.address} onChange={(e) => set('address', e.target.value)} maxLength={200} placeholder="House no., street, area" autoComplete="street-address" aria-invalid={!!err.address} />{err.address && <span className="fld-err">{err.address}</span>}</label>
+          <label className="pf-f">City<input value={f.city} onChange={(e) => set('city', e.target.value)} maxLength={60} autoComplete="address-level2" aria-invalid={!!err.city} />{err.city && <span className="fld-err">{err.city}</span>}</label>
+          <label className="pf-f">Pincode<input value={f.pincode} onChange={(e) => set('pincode', e.target.value)} inputMode="numeric" maxLength={6} autoComplete="postal-code" aria-invalid={!!err.pincode} />{err.pincode && <span className="fld-err">{err.pincode}</span>}</label>
+          {msg && <p className="error adr-wide">{msg}</p>}
+          <div className="pf-acts adr-wide"><button type="button" className="btn ghost" onClick={() => setF(null)} disabled={busy}>Cancel</button><button type="submit" className="btn" disabled={busy}>{busy ? 'Saving…' : f.id ? 'Save address' : 'Add address'}</button></div>
+        </form>
+      )}
+      {list === null ? <p className="muted">Loading…</p>
+        : !list.length && !f ? <div className="adr-empty"><Icon n="home" size={34} /><p>No saved addresses yet. Add one for faster checkout.</p></div>
+        : <ul className="adr-list">{list.map((a) => (
+            <li key={a.id} className="adr-item">
+              <div className="adr-body">
+                <b>{a.name}{a.isDefault && <span className="adr-tag">Default</span>}</b>
+                <span>{a.address}, {a.city} - {a.pincode}</span>
+                <small>{a.phone}</small>
+              </div>
+              <div className="adr-acts">
+                <button type="button" onClick={() => { setErr({}); setMsg(''); setF({ ...a }) }}><Icon n="edit" size={14} /> Edit</button>
+                {!a.isDefault && <button type="button" onClick={() => makeDefault(a)}><Icon n="check" size={14} sw={2.4} /> Make default</button>}
+                <button type="button" className="danger" onClick={() => setDel(a)}><Icon n="trash" size={14} /> Remove</button>
+              </div>
+            </li>
+          ))}</ul>}
+      {del && (
+        <div className="lo-back" onMouseDown={(e) => e.target === e.currentTarget && !busy && setDel(null)}>
+          <div className="lo-box" role="alertdialog" aria-modal="true">
+            <h3>Remove this address?</h3>
+            <p>{del.address}, {del.city} - {del.pincode}</p>
+            <div className="lo-act"><button type="button" className="lo-no" onClick={() => setDel(null)} disabled={busy}>Cancel</button><button type="button" className="lo-yes" onClick={remove} disabled={busy}>{busy ? 'Removing…' : 'Remove'}</button></div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -227,7 +387,7 @@ export function TrackOrder() {
   }
   return (
     <div className="container section narrow">
-      <div className="track-hero"><Icon n="package" size={44} /><h1>Track your order</h1><p>Enter your order number to see where your parcel is.</p></div>
+      <div className="dash-hello track-hello"><div><span className="dash-eyebrow">Order tracking</span><h1>Track your <em>order</em></h1><p>Enter your order number to see where your parcel is.</p></div></div>
       <form className="track-form" onSubmit={track}>
         <label className="fld"><Icon n="search" size={20} /><input value={id} onChange={(e) => setId(e.target.value)} placeholder="Order number, e.g. PT1234567" required /></label>
         <button className="btn" disabled={loading}>

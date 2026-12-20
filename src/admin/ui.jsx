@@ -7,7 +7,7 @@ export const fmt = (n) => '₹' + Number(n || 0).toLocaleString('en-IN')
 export const fdate = (value) => value ? new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'
 
 // menu / UI icons: real line icons (the glyph map below is only a fallback for names without one)
-const ICO = { dashboard: 'dashboard', orders: 'orders', products: 'box', categories: 'layers', reviews: 'star', blog: 'blog', admins: 'users', settings: 'settings', profile: 'user', menu: 'menu', lock: 'lock', close: 'close', check: 'check', edit: 'edit', trash: 'trash', view: 'eye', ban: 'ban', revenue: 'rupee' }
+const ICO = { dashboard: 'dashboard', orders: 'orders', products: 'box', categories: 'layers', reviews: 'star', blog: 'blog', subscribers: 'mail', admins: 'users', settings: 'settings', profile: 'user', menu: 'menu', lock: 'lock', close: 'close', check: 'check', edit: 'edit', trash: 'trash', view: 'eye', ban: 'ban', revenue: 'rupee' }
 export function Ico({ n, size = 18 }) {
   if (ICO[n]) return <Svg n={ICO[n]} size={size} sw={1.8} />
   return <span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', width: size, height: size, fontSize: size * 0.9, lineHeight: 1 }}>•</span>
@@ -26,6 +26,7 @@ export function Svg({ n, size = 16, sw = 1.9, className = '' }) {
     image: <><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></>,
     plus: <><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></>,
     trash: <><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /><path d="M10 11v6M14 11v6" /><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" /></>,
+    mail: <><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="m4 7 8 6 8-6" /></>,
     blog: <><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><polyline points="14 3 14 8 19 8" /><line x1="9" y1="13" x2="15" y2="13" /><line x1="9" y1="17" x2="13" y2="17" /></>,
     edit: <><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></>,
     copy: <><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></>,

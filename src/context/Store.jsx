@@ -82,6 +82,14 @@ export function StoreProvider({ children }) {
         } else setToast(`Welcome, ${customer.name} 💗`)
       },
       logout: () => setAskOut(true),
+      setPhoto: async (photo) => {
+        const r = await api('/api/customer/photo', { method: 'PUT', customer: true, body: { photo } })
+        setUser((u) => ({ ...u, photo: r.photo }))
+      },
+      reviewItem: async (orderId, productId, rating, text) => {
+        await api('/api/customer/reviews', { method: 'POST', customer: true, body: { orderId, productId, rating, text } })
+        setOrders((cur) => cur.map((o) => (o.id === orderId ? { ...o, reviewed: [...(o.reviewed || []), Number(productId)] } : o)))
+      },
       updateProfile: async (d) => {
         const r = await api('/api/customer/me', { method: 'PATCH', customer: true, body: d })
         setUser((u) => ({ ...u, ...r.customer })); return r.customer

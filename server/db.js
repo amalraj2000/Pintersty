@@ -49,7 +49,7 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS idx_addresses_customer ON addresses(customer_id)`,
   `CREATE TABLE IF NOT EXISTS admins (id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL, phone TEXT DEFAULT '', password_hash TEXT NOT NULL, role TEXT DEFAULT 'sub', perms TEXT DEFAULT '[]', status TEXT DEFAULT 'active', created TEXT)`,
 ]
-export const PERMS = ['orders', 'products', 'categories', 'reviews', 'blog', 'settings']
+export const PERMS = ['orders', 'products', 'categories', 'reviews', 'blog', 'subscribers', 'settings']
 
 const parseJsonArr = (v) => {
   if (Array.isArray(v)) return v
@@ -92,6 +92,8 @@ const MIGRATIONS = [
   `ALTER TABLE categories ADD COLUMN image TEXT DEFAULT ''`,
   `ALTER TABLE products ADD COLUMN images TEXT DEFAULT '[]'`,
   `ALTER TABLE products ADD COLUMN colors TEXT DEFAULT '[]'`,
+  `ALTER TABLE reviews ADD COLUMN order_id TEXT DEFAULT ''`,
+  `ALTER TABLE customers ADD COLUMN photo TEXT DEFAULT ''`,
 ]
 
 export function ensure() {

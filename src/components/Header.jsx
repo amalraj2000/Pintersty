@@ -171,10 +171,10 @@ function AccountMenu() {
   const items = [['/account', 'Overview', 'home'], ['/account?tab=orders', 'My orders', 'package'], ['/account?tab=wishlist', 'Wishlist', 'heart'], ['/account?tab=profile', 'Profile', 'user']]
   return (
     <div className="hd-acct" ref={ref}>
-      <button className={`hd-ic ${open ? 'open' : ''}`} onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label="Account menu"><Icon n="user" size={26} /><span>Account</span></button>
+      <button className={`hd-ic ${open ? 'open' : ''}`} onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label="Account menu">{user?.photo ? <img className="hd-photo" src={user.photo} alt="" /> : <b className="hd-letter">{(user?.name || '?').trim()[0]?.toUpperCase()}</b>}<span>Account</span></button>
       {open && (
         <div className="acct-pop" role="menu">
-          <div className="ap-me"><span className="avatar">{user.name.trim()[0]?.toUpperCase()}</span><div><b>{user.name}</b><small>{user.email}</small></div></div>
+          <div className="ap-me"><span className="avatar">{user.photo ? <img src={user.photo} alt="" /> : user.name.trim()[0]?.toUpperCase()}</span><div><b>{user.name}</b><small>{user.email}</small></div></div>
           {items.map(([to, label, icon]) => <Link key={to} to={to} role="menuitem"><Icon n={icon} size={18} /><span>{label}</span>{label === 'My orders' && orders.length > 0 && <em>{orders.length}</em>}</Link>)}
           <button className="ap-out" role="menuitem" onClick={() => { setOpen(false); logout() }}><Icon n="logout" size={18} /><span>Log out</span></button>
         </div>
@@ -234,8 +234,8 @@ export default function Header() {
   const [menu, setMenu] = useState(false)
   const [search, setSearch] = useState(false)
   const { pathname, search: qs } = useLocation()
-  const onAccount = /^\/account/.test(pathname) && !!user
-  const acctTab = new URLSearchParams(qs).get('tab') || 'overview'
+  const onAccount = /^\/(account|track-order)/.test(pathname) && !!user
+  const acctTab = /^\/track-order/.test(pathname) ? 'orders' : new URLSearchParams(qs).get('tab') || 'overview'
   useEffect(() => { setMenu(false); setSearch(false) }, [pathname])
   useEffect(() => { document.body.style.overflow = menu ? 'hidden' : '' }, [menu])
   const wish = user
@@ -296,10 +296,10 @@ export default function Header() {
 export function MobileBar() {
   const { wishlist, count, openDrawer, user, openAuth, orders, logout } = useStore()
   const { pathname, search: qs } = useLocation()
-  const onAccount = /^\/account/.test(pathname) && !!user
-  const acctTab = new URLSearchParams(qs).get('tab') || 'overview'
-  const T = ({ to, icon, label, badge, on, onClick }) => {
-    const inner = <><span className="ico"><Icon n={icon} size={24} />{badge > 0 && <i>{badge}</i>}</span><em>{label}</em></>
+  const onAccount = /^\/(account|track-order)/.test(pathname) && !!user
+  const acctTab = /^\/track-order/.test(pathname) ? 'orders' : new URLSearchParams(qs).get('tab') || 'overview'
+  const T = ({ to, icon, label, badge, on, onClick, photo, letter }) => {
+    const inner = <><span className="ico">{photo ? <img className="hd-photo" src={photo} alt="" /> : letter ? <b className="hd-letter">{letter}</b> : <Icon n={icon} size={24} />}{badge > 0 && <i>{badge}</i>}</span><em>{label}</em></>
     return to ? <Link to={to} className={on ? 'on' : ''}>{inner}</Link> : <button type="button" onClick={onClick} className={on ? 'on' : ''}>{inner}</button>
   }
   return (
@@ -310,7 +310,7 @@ export function MobileBar() {
         <T to="/account" icon="home" label="Overview" on={acctTab === 'overview'} />
         <T to="/account?tab=orders" icon="package" label="My orders" badge={orders.length} on={acctTab === 'orders'} />
         <T to="/account?tab=wishlist" icon="heart" label="Wishlist" badge={wishlist.length} on={acctTab === 'wishlist'} />
-        <T to="/account?tab=profile" icon="user" label="Profile" on={acctTab === 'profile'} />
+        <T to="/account?tab=profile" icon="user" photo={user.photo} letter={(user.name || '?').trim()[0]?.toUpperCase()} label="Profile" on={acctTab === 'profile'} />
         <T icon="logout" label="Log out" onClick={logout} />
       </nav>
     )}
@@ -319,7 +319,7 @@ export function MobileBar() {
       <T to="/collections/all" icon="grid" label="Shop" on={pathname.startsWith('/collections')} />
       {user ? <T to="/wishlist" icon="heart" label="Wishlist" badge={wishlist.length} on={pathname === '/wishlist'} /> : <T icon="heart" label="Wishlist" onClick={() => openAuth('login')} />}
       <T icon="bag" label="Cart" badge={count} onClick={openDrawer} />
-      {user ? <T to="/account" icon="user" label="Account" on={pathname.startsWith('/account')} /> : <T icon="user" label="Account" onClick={() => openAuth('login')} />}
+      {user ? <T to="/account" icon="user" photo={user.photo} letter={(user.name || '?').trim()[0]?.toUpperCase()} label="Account" on={pathname.startsWith('/account')} /> : <T icon="user" label="Account" onClick={() => openAuth('login')} />}
     </nav>
     </>
   )

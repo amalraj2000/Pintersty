@@ -103,7 +103,7 @@ async function requireCustomer(req) {
   const p = verify((req.headers.authorization || '').replace(/^Bearer\s+/i, ''))
   if (!p || !p.cid) fail(401, 'Please log in again.')
   const r = await db().execute({ sql: 'SELECT * FROM customers WHERE id=?', args: [p.cid] })
-  const u = r.rows[0] && mapCustomer(r.rows[0])
+  const u = r.rows[0] && { ...mapCustomer(r.rows[0]), photo: r.rows[0].photo || '' }
   if (!u || u.status !== 'active' || p.k !== fingerprint(r.rows[0].password_hash)) fail(401, 'Please log in again.')
   return u
 }
@@ -272,7 +272,7 @@ export default async function handler(req, res) {
       if (!row || !checkPassword(String(body.password || ''), row.password_hash)) { noteFail(tk); noteFail(ipk); fail(401, 'Wrong email or password.') }
       if (row.status !== 'active') fail(403, 'This account is disabled. Please contact support.')
       clearFails(tk)
-      return send(res, 200, { token: customerToken(row.id, row.password_hash), customer: mapCustomer(row) })
+      return send(res, 200, { token: customerToken(row.id, row.password_hash), customer: { ...mapCustomer(row), photo: row.photo || '' } })
     }
     if (key === 'customer/addresses' || /^customer\/addresses\/\d+$/.test(key)) {
       const me = await requireCustomer(req)
@@ -293,6 +293,7 @@ export default async function handler(req, res) {
         const v = validateAddress({ ...mapAddress(own.rows[0]), ...body }); if (!v.ok) fail(422, Object.values(v.errors)[0], v.errors)
         const a = v.address
         await c.execute({ sql: 'UPDATE addresses SET name=?,phone=?,address=?,city=?,pincode=?,updated=? WHERE id=?', args: [a.name, a.phone, a.address, a.city, a.pincode, new Date().toISOString(), aid] })
+        if (body.isDefault === true) { await c.execute({ sql: 'UPDATE addresses SET is_default=0 WHERE customer_id=?', args: [me.id] }); await c.execute({ sql: 'UPDATE addresses SET is_default=1 WHERE id=?', args: [aid] }) }
         const r = await c.execute({ sql: 'SELECT * FROM addresses WHERE id=?', args: [aid] })
         return send(res, 200, { address: mapAddress(r.rows[0]) })
       }
@@ -312,13 +313,38 @@ export default async function handler(req, res) {
       const name = String(b.name).replace(/\s+/g, ' ').trim(), phone = cleanPhone(b.phone)
       await c.execute({ sql: 'UPDATE customers SET name=?, phone=? WHERE id=?', args: [name, phone, me.id] })
       const r = await c.execute({ sql: 'SELECT * FROM customers WHERE id=?', args: [me.id] })
-      return send(res, 200, { customer: mapCustomer(r.rows[0]) })
+      return send(res, 200, { customer: { ...mapCustomer(r.rows[0]), photo: r.rows[0].photo || '' } })
+    }
+    if (m === 'PUT' && key === 'customer/photo') {
+      const me = await requireCustomer(req)
+      const photo = String(body?.photo || '')
+      if (photo && (!/^data:image\/(png|jpe?g|webp|gif|avif);base64,/.test(photo) || !okImage(photo) || photo.length > 150000)) fail(400, 'Please choose a smaller PNG, JPG or WebP photo.')
+      await c.execute({ sql: 'UPDATE customers SET photo=? WHERE id=?', args: [photo, me.id] })
+      return send(res, 200, { photo })
     }
     if (m === 'GET' && key === 'customer/me') return send(res, 200, { customer: await requireCustomer(req) })
     if (m === 'GET' && key === 'customer/orders') {
       const me = await requireCustomer(req)
       const r = await c.execute({ sql: "SELECT * FROM orders WHERE json_extract(customer,'$.customerId')=? OR lower(json_extract(customer,'$.email'))=? ORDER BY date DESC LIMIT 100", args: [me.id, me.email] })
-      return send(res, 200, { orders: r.rows.map((x) => ({ ...publicOrder(mapOrder(x)), customer: mapOrder(x).customer })) })
+      const ids = r.rows.map((x) => x.id)
+      const done = ids.length ? await c.execute({ sql: `SELECT order_id, product_id FROM reviews WHERE order_id IN (${ids.map(() => '?').join(',')})`, args: ids }) : { rows: [] }
+      const rv = {}; done.rows.forEach((d) => { (rv[d.order_id] ||= []).push(Number(d.product_id)) })
+      return send(res, 200, { orders: r.rows.map((x) => ({ ...publicOrder(mapOrder(x)), customer: mapOrder(x).customer, reviewed: rv[x.id] || [] })) })
+    }
+    if (m === 'POST' && key === 'customer/reviews') {
+      const me = await requireCustomer(req)
+      const orderId = String(body.orderId || ''), productId = Number(body.productId)
+      const text = String(body.text || '').trim().slice(0, 1000)
+      if (!orderId || !productId || !text) fail(400, 'Please write a few words about the product.')
+      const o = await c.execute({ sql: 'SELECT * FROM orders WHERE id=?', args: [orderId] })
+      const ord = o.rows[0] && mapOrder(o.rows[0])
+      if (!ord || !(ord.customer?.customerId === me.id || String(ord.customer?.email || '').toLowerCase() === me.email.toLowerCase())) fail(404, 'Order not found.')
+      if (ord.status !== 'Delivered') fail(400, 'You can review a product once the order is delivered.')
+      if (!ord.items.some((i) => Number(i.id) === productId)) fail(400, 'That product is not in this order.')
+      const dup = await c.execute({ sql: 'SELECT 1 FROM reviews WHERE order_id=? AND product_id=?', args: [orderId, productId] })
+      if (dup.rows.length) fail(409, 'You have already reviewed this product.')
+      await c.execute({ sql: 'INSERT INTO reviews (id,product_id,name,rating,text,date,status,order_id) VALUES (?,?,?,?,?,?,?,?)', args: [nextId(), productId, me.name.slice(0, 60), Math.min(5, Math.max(1, Math.round(Number(body.rating) || 5))), text, new Date().toISOString(), 'pending', orderId] })
+      return send(res, 201, { ok: true })
     }
 
     // ---------- admin auth
@@ -379,6 +405,16 @@ export default async function handler(req, res) {
         await c.execute(insProduct(p)); return send(res, 200, { ok: true })
       }
       if (m === 'DELETE' && seg[1] === 'products' && seg[2]) { await need('products'); await c.execute({ sql: 'DELETE FROM products WHERE id=?', args: [Number(seg[2])] }); return send(res, 200, { ok: true }) }
+      if (m === 'GET' && key === 'admin/subscribers') {
+        await need('subscribers')
+        const r = await c.execute('SELECT email, date, source FROM subscribers ORDER BY date DESC')
+        return send(res, 200, { subscribers: r.rows.map((x) => ({ email: x.email, date: x.date, source: x.source || 'footer' })) })
+      }
+      if (m === 'DELETE' && seg[1] === 'subscribers' && seg[2]) {
+        await need('subscribers')
+        await c.execute({ sql: 'DELETE FROM subscribers WHERE email=?', args: [decodeURIComponent(seg.slice(2).join('/'))] })
+        return send(res, 200, { ok: true })
+      }
       if (m === 'PUT' && seg[1] === 'posts' && seg[2]) {
         await need('blog')
         const id = Number(seg[2])
