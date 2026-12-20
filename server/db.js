@@ -118,6 +118,8 @@ const MIGRATIONS = [
   `CREATE INDEX IF NOT EXISTS idx_products_status_cat ON products(status, category)`,
   `CREATE INDEX IF NOT EXISTS idx_products_status_price ON products(status, price)`,
   `CREATE INDEX IF NOT EXISTS idx_products_name ON products(name COLLATE NOCASE)`,
+  `CREATE INDEX IF NOT EXISTS idx_products_status_id ON products(status, id DESC)`,
+  `CREATE INDEX IF NOT EXISTS idx_products_cat_price ON products(status, category, price, id)`,
   `CREATE INDEX IF NOT EXISTS idx_reviews_product ON reviews(product_id, status)`,
   `CREATE INDEX IF NOT EXISTS idx_reviews_order ON reviews(order_id)`,
   `CREATE INDEX IF NOT EXISTS idx_posts_status_date ON posts(status, date DESC)`,
