@@ -80,7 +80,7 @@ export function StoreProvider({ children }) {
           const pc = pending.color || ''
           setCart((c) => c.some((l) => l.id === pending.id && (l.color || '') === pc) ? c.map((l) => l.id === pending.id && (l.color || '') === pc ? { ...l, qty: l.qty + pending.qty } : l) : [...c, { id: pending.id, qty: pending.qty, color: pc }])
           if (pending.open) setDrawer(true)
-        } else setToast(`Welcome, ${customer.name} 💗`)
+        }
       },
       logout: () => setAskOut(true),
       setPhoto: async (photo) => {

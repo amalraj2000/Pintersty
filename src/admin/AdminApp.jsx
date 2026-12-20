@@ -7,6 +7,7 @@ const Orders = lazy(() => import('./pages/Orders.jsx'))
 const Categories = lazy(() => import('./pages/Categories.jsx'))
 const Products = lazy(() => import('./pages/Products.jsx'))
 const Reviews = lazy(() => import('./pages/Reviews.jsx'))
+const Customers = lazy(() => import('./pages/Customers.jsx'))
 const Subscribers = lazy(() => import('./pages/Subscribers.jsx'))
 const Blog = lazy(() => import('./pages/Blog.jsx'))
 const Admins = lazy(() => import('./pages/Admins.jsx'))
@@ -17,7 +18,7 @@ import { PageLoader } from '../components/Skeleton.jsx'
 import './admin.css'
 
 const NAV = [
-  { group: 'Workspace', links: [['/admin', 'dashboard', 'Overview', null, true], ['/admin/orders', 'orders', 'Orders', 'orders']] },
+  { group: 'Workspace', links: [['/admin', 'dashboard', 'Overview', null, true], ['/admin/orders', 'orders', 'Orders', 'orders'], ['/admin/customers', 'customers', 'Customers', 'orders']] },
   { group: 'Catalog', links: [['/admin/products', 'products', 'Products', 'products'], ['/admin/categories', 'categories', 'Categories', 'categories'], ['/admin/reviews', 'reviews', 'Reviews', 'reviews'], ['/admin/blog', 'blog', 'Blog', 'blog'], ['/admin/subscribers', 'subscribers', 'Sweet drops', 'subscribers']] },
   { group: 'Manage', links: [['/admin/admins', 'admins', 'Team access', 'super'], ['/admin/settings', 'settings', 'Site settings', 'settings'], ['/admin/profile', 'profile', 'My profile']] },
 ]
@@ -72,6 +73,7 @@ function Shell() {
           <Routes>
             <Route path="/admin" element={<Dashboard />} />
             <Route path="/admin/orders" element={<Guard perm="orders"><Orders /></Guard>} />
+            <Route path="/admin/customers" element={<Guard perm="orders"><Customers /></Guard>} />
             <Route path="/admin/products" element={<Guard perm="products"><Products /></Guard>} />
             <Route path="/admin/categories" element={<Guard perm="categories"><Categories /></Guard>} />
             <Route path="/admin/reviews" element={<Guard perm="reviews"><Reviews /></Guard>} />

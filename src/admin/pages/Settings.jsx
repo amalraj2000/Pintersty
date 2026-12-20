@@ -127,9 +127,9 @@ function BannerSlideCard({
   onNotify,
   label,
 }) {
+  const { notify } = useAdmin()
   const [drag, setDrag] = useState(false)
   const [uploading, setUploading] = useState(false)
-  const [uploadErr, setUploadErr] = useState('')
   const [imgFailed, setImgFailed] = useState(false)
 
   const previewSrc = !imgFailed ? bannerImg(banner.image) : ''
@@ -143,14 +143,13 @@ function BannerSlideCard({
 
   const handleFile = async (file) => {
     if (!file) return
-    setUploadErr('')
     setUploading(true)
     try {
       const { url, width, height } = await compressBanner(file)
       onChange({ image: url })
       onNotify(`Banner image uploaded (${width}×${height}). Save settings to publish.`)
     } catch (e) {
-      setUploadErr(e.message)
+      notify(e.message, 'error')
     } finally {
       setUploading(false)
     }
@@ -262,7 +261,6 @@ function BannerSlideCard({
                   type="button"
                   className="abtn ghost sm"
                   onClick={() => {
-                    setUploadErr('')
                     onChange({ image: defaultKey })
                     onNotify(`Slide ${idx + 1} reset to default banner.`)
                   }}
@@ -273,8 +271,6 @@ function BannerSlideCard({
             </div>
           </div>
 
-          {uploadErr && <div className="bn-err">{uploadErr}</div>}
-
           <div className="bn-presets-wrap">
             <span className="bn-presets-label">Or pick a built-in banner</span>
             <div className="bn-presets">
@@ -284,7 +280,6 @@ function BannerSlideCard({
                   type="button"
                   className={`bn-preset${banner.image === key ? ' on' : ''}`}
                   onClick={() => {
-                    setUploadErr('')
                     onChange({ image: key })
                   }}
                 >

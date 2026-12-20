@@ -7,7 +7,7 @@ export const fmt = (n) => '₹' + Number(n || 0).toLocaleString('en-IN')
 export const fdate = (value) => value ? new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'
 
 // menu / UI icons: real line icons (the glyph map below is only a fallback for names without one)
-const ICO = { dashboard: 'dashboard', orders: 'orders', products: 'box', categories: 'layers', reviews: 'star', blog: 'blog', subscribers: 'mail', admins: 'users', settings: 'settings', profile: 'user', menu: 'menu', lock: 'lock', close: 'close', check: 'check', edit: 'edit', trash: 'trash', view: 'eye', ban: 'ban', revenue: 'rupee' }
+const ICO = { dashboard: 'dashboard', orders: 'orders', customers: 'users', products: 'box', categories: 'layers', reviews: 'star', blog: 'blog', subscribers: 'mail', admins: 'users', settings: 'settings', profile: 'user', menu: 'menu', lock: 'lock', close: 'close', check: 'check', edit: 'edit', trash: 'trash', view: 'eye', ban: 'ban', revenue: 'rupee' }
 export function Ico({ n, size = 18 }) {
   if (ICO[n]) return <Svg n={ICO[n]} size={size} sw={1.8} />
   return <span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', width: size, height: size, fontSize: size * 0.9, lineHeight: 1 }}>•</span>

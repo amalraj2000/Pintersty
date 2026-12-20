@@ -387,7 +387,7 @@ async function route(req, res) {
       const r = await c.execute({ sql: 'SELECT * FROM customers WHERE email=?', args: [em] })
       const row = r.rows[0]
       if (!row || !checkPassword(String(body.password || ''), row.password_hash)) { noteFail(tk); noteFail(ipk); fail(401, 'Wrong email or password.') }
-      if (row.status !== 'active') fail(403, 'This account is disabled. Please contact support.')
+      if (row.status !== 'active') fail(403, 'This account is inactive. Please contact support.')
       clearFails(tk)
       return send(res, 200, { token: customerToken(row.id, row.password_hash), customer: { ...mapCustomer(row), photo: row.photo || '' } })
     }
@@ -551,6 +551,21 @@ async function route(req, res) {
           else if (/^(javascript|vbscript):/i.test(x.head)) issues.push({ id: Number(x.id), name: x.name, problem: 'Photo link is not allowed' })
         }
         return send(res, 200, { checked: r.rows.length, issues })
+      }
+      if (m === 'GET' && key === 'admin/customers') {
+        await need('orders')
+        const [cu, ad] = await Promise.all([c.execute('SELECT id,name,email,phone,status,created FROM customers ORDER BY id DESC'), c.execute('SELECT customer_id,name,phone,address,city,pincode,is_default FROM addresses ORDER BY is_default DESC, id DESC')])
+        const by = new Map()
+        for (const r of ad.rows) { const k = Number(r.customer_id); if (!by.has(k)) by.set(k, []); by.get(k).push(mapAddress(r)) }
+        return send(res, 200, { customers: cu.rows.map((r) => ({ ...mapCustomer(r), addresses: by.get(Number(r.id)) || [] })) })
+      }
+      if (m === 'PUT' && seg[1] === 'customers' && seg[2] && seg[3] === 'status') {
+        await need('orders')
+        const id = Number(seg[2]); const st = body.status
+        if (!Number.isFinite(id) || !['active', 'inactive'].includes(st)) fail(400, 'Status must be active or inactive.')
+        const r = await c.execute({ sql: 'UPDATE customers SET status=? WHERE id=?', args: [st, id] })
+        if (!r.rowsAffected) fail(404, 'Customer not found.')
+        return send(res, 200, { ok: true, status: st })
       }
       if (m === 'GET' && key === 'admin/subscribers') {
         await need('subscribers')
