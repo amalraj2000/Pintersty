@@ -206,3 +206,10 @@ html,body{overflow-x:clip}
 .lo-act button{flex:1;height:42px;border-radius:10px;font:600 14px inherit;font-family:inherit;cursor:pointer;border:1px solid #e9dce2;background:#fff;color:#2d2228}
 .lo-act .lo-yes{background:#e6287c;border-color:#e6287c;color:#fff}
 .maint::-webkit-scrollbar{display:none}
+
+/* No auto-zoom on phones: iOS Safari zooms into any text field whose rendered font is under 16px. The page itself is scaled .92 on phones,
+   so fields use 17.5px (renders at ~16.1px). Double-tap zoom is switched off too. */
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+@media(max-width:1023px){
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea{font-size:17.5px!important}
+}

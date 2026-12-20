@@ -25,8 +25,8 @@ export default function Footer() {
       <div className="container">
         {settings.newsletterOn !== false && (
           <div className="ft-news">
-            <div><h3>Sweet drops in your inbox 🎀</h3><p>First look at kawaii restocks, seasonal gift sets and cosy desk inspo.</p></div>
-            {done ? <div className="ft-thanks"><Icon n="check" size={18} sw={2.6} /> Welcome to the Pouch Club! 💗</div> : (
+            <div><h3>Sweet drops in your inbox</h3><p>First look at kawaii restocks, seasonal gift sets and cosy desk inspo.</p></div>
+            {done ? <div className="ft-thanks"><Icon n="check" size={18} sw={2.6} /> Welcome to the Pouch Club!</div> : (
               <form onSubmit={sub}>
                 <input type="email" required value={email} onChange={(e) => { setEmail(e.target.value); setErr('') }} placeholder="Your email address" aria-label="Email address" />
                 <button type="submit">Join</button>

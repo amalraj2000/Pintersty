@@ -292,3 +292,10 @@
 /* long product lists: off-screen cards cost nothing to render, and never fade in (no empty cards while scrolling fast) */
 .pgrid>.pcard{content-visibility:auto;contain-intrinsic-size:auto 340px;transition:box-shadow .3s,transform .5s var(--ease)}
 .pgrid>.pcard .lazy-img{transition:none}
+
+/* collection header teddy */
+.coll-teddy{position:absolute;right:22px;top:10px;width:104px;height:104px;z-index:1;opacity:.95;pointer-events:none;filter:drop-shadow(0 6px 10px rgba(238,39,97,.12));animation:teddyBob 4.5s ease-in-out infinite}
+@keyframes teddyBob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-4px) rotate(2deg)}}
+.coll-h p{max-width:min(640px,calc(100% - 130px))}
+@media(max-width:700px){.coll-teddy{width:56px;height:56px;right:14px;top:6px}.coll-h p{max-width:100%}.coll-h h1{padding-right:76px}}
+@media(prefers-reduced-motion:reduce){.coll-teddy{animation:none}}

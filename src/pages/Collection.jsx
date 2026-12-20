@@ -14,10 +14,29 @@ const CATEGORY_ICONS = {
   'home-room-decor': 'home2', 'toys-fun': 'star', 'beauty-fashion': 'sparkles', 'tech-accessories': 'headphones',
 }
 const DESC = {
-  popular: 'Loved by everyone, picked just for you 💗 Shop our cutest must-have favourites and best-loved picks! ✨',
-  'new-arrivals': 'Fresh off the shelf — the newest cuties just landed. ✨',
-  'gift-picks': 'Presents that say “I get you”. Hand-picked gifts for every budget 🎁',
+  popular: 'Loved by everyone, picked just for you. Shop our cutest must-have favourites and best-loved picks!',
+  'new-arrivals': 'Fresh off the shelf — the newest cuties just landed.',
+  'gift-picks': 'Presents that say “I get you”. Hand-picked gifts for every budget.',
   all: 'Everything cute, in one place.',
+}
+
+// a soft, pale teddy that sits in the top-right corner of the collection header (decorative)
+function Teddy() {
+  return (
+    <svg className="coll-teddy" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+      <circle cx="30" cy="34" r="15" fill="#f6d2c4" /><circle cx="30" cy="34" r="8" fill="#f9b9c9" />
+      <circle cx="90" cy="34" r="15" fill="#f6d2c4" /><circle cx="90" cy="34" r="8" fill="#f9b9c9" />
+      <ellipse cx="60" cy="98" rx="30" ry="22" fill="#f6d2c4" /><ellipse cx="60" cy="102" rx="17" ry="13" fill="#fdeee6" />
+      <circle cx="33" cy="92" r="9" fill="#f6d2c4" /><circle cx="87" cy="92" r="9" fill="#f6d2c4" />
+      <circle cx="60" cy="58" r="34" fill="#f6d2c4" />
+      <ellipse cx="60" cy="70" rx="15" ry="12" fill="#fdeee6" />
+      <circle cx="48" cy="55" r="3.4" fill="#6b4a4f" /><circle cx="72" cy="55" r="3.4" fill="#6b4a4f" />
+      <ellipse cx="60" cy="65" rx="4.6" ry="3.2" fill="#8a5a62" />
+      <path d="M60 68.5v3.2m-5.5 1q5.5 4 11 0" fill="none" stroke="#8a5a62" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="40" cy="66" r="5" fill="#f9b9c9" opacity=".65" /><circle cx="80" cy="66" r="5" fill="#f9b9c9" opacity=".65" />
+      <path d="M60 84 L46 78 Q44 86 46 92 Z M60 84 L74 78 Q76 86 74 92 Z" fill="#f48fb1" /><circle cx="60" cy="84" r="4.4" fill="#ee6c9a" />
+    </svg>
+  )
 }
 
 export function resolve(slug) {
@@ -113,7 +132,7 @@ export function Listing({ title, list, desc, empty }) {
 
   return (
     <div className="container section">
-      <div className="coll-h"><h1>{title}</h1>{desc && <p>{desc}</p>}</div>
+      <div className="coll-h"><Teddy /><h1>{title}</h1>{desc && <p>{desc}</p>}</div>
 
       <div className="ctool2">
         <div className="ctool2-row">

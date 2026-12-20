@@ -984,3 +984,8 @@ a.side-logo:hover .adm-brand-meta strong{color:var(--adm-pink)}
 .tp-go{display:flex;align-items:center;gap:6px;font-size:12px}
 .tp-go input{width:64px;height:36px;border:1px solid var(--adm-line);border-radius:10px;padding:0 8px;text-align:center;font-family:inherit;font-size:13px}
 @media(max-width:700px){.table-paging{justify-content:center}.tp-info{flex-basis:100%;text-align:center}.tp-btn{min-width:34px;height:34px;padding:0 8px}.tp-nums{gap:4px}}
+
+/* admin on phones/tablets: same no-auto-zoom rule for fields */
+@media(max-width:1023px){
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),select,textarea{font-size:17.5px!important}
+}

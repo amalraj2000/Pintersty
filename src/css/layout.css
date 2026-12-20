@@ -292,3 +292,6 @@
 .cat-panel{position:absolute}
 .cat-panel .cp-foot{position:relative;box-shadow:0 -14px 16px -8px rgba(255,255,255,.95)}
 .hn-drop.shut .cat-panel{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transform:translateY(8px)!important}
+
+/* phones only: lift the bottom tab bar content a little */
+@media(max-width:767px){.mbar{padding-bottom:calc(16px + env(safe-area-inset-bottom))}body{padding-bottom:80px}.wa{bottom:94px!important}}
