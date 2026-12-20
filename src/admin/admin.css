@@ -989,3 +989,20 @@ a.side-logo:hover .adm-brand-meta strong{color:var(--adm-pink)}
 @media(max-width:1023px){
   input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),select,textarea{font-size:17.5px!important}
 }
+
+/* hero-slide preview = a miniature of the desktop storefront slider (pale scrim, pink headline, photo on the right, burst badge) */
+.bn-preview.hero{aspect-ratio:3/1.25;background:linear-gradient(115deg,#fde1ec,#fcd0e1 60%,#fbc0d8);align-items:center}
+.bn-preview.hero img{left:38%;width:62%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 35%);mask-image:linear-gradient(90deg,transparent,#000 35%)}
+.bn-preview.hero .bn-preview-scrim{background:linear-gradient(90deg,rgba(253,225,236,.97) 0,rgba(253,225,236,.72) 38%,transparent 62%)}
+.bn-preview.hero .bn-preview-copy{position:absolute;left:0;top:0;bottom:0;z-index:2;max-width:62%;padding:0 0 0 6%;align-content:center;color:#2a1020;gap:5px}
+.bn-preview.hero .bn-preview-kicker{display:none}
+.bn-preview.hero .bn-preview-copy h4{color:#e8267b;font-size:clamp(15px,2.1vw,26px);line-height:1.08;letter-spacing:-.01em}
+.bn-preview.hero .bn-preview-copy p{color:#2a1020;font-weight:500;font-size:clamp(10.5px,1vw,12.5px)}
+.bn-preview.hero .bn-preview-cta{background:#e8267b;color:#fff;border-radius:99px;padding:6px 14px;box-shadow:0 5px 12px rgba(236,36,96,.3)}
+.bn-burst{position:absolute;z-index:3;right:5%;top:9%;width:clamp(56px,9vw,84px);aspect-ratio:1;display:grid;place-items:center;text-align:center;background:#e8267b;color:#fff;padding:7px;transform:rotate(8deg);clip-path:polygon(50% 0,60% 12%,74% 6%,77% 21%,92% 22%,88% 37%,100% 47%,89% 58%,95% 73%,80% 76%,76% 91%,62% 86%,50% 100%,38% 86%,24% 91%,20% 76%,5% 73%,11% 58%,0 47%,12% 37%,8% 22%,23% 21%,26% 6%,40% 12%)}
+.bn-burst b{font-size:clamp(8.5px,.9vw,10.5px);line-height:1.15;font-weight:600}
+.bn-preview.xmas .bn-burst{background:#2f8f5f}
+.bn-preview.xmas.hero .bn-preview-copy h4{color:#c8213f}
+.bn-preview.xmas img{left:30%;width:70%;object-fit:contain;object-position:right bottom;-webkit-mask-image:linear-gradient(90deg,transparent,#000 30%);mask-image:linear-gradient(90deg,transparent,#000 30%)}
+.bn-snow{position:absolute;inset:0;z-index:3;pointer-events:none;background-image:radial-gradient(circle,#fff 0 1.6px,transparent 2px),radial-gradient(circle,#fff 0 1.2px,transparent 1.7px);background-size:90px 100px,130px 120px;background-position:0 0,40px 50px;opacity:.85}
+@media(max-width:700px){.bn-preview.hero{aspect-ratio:3/1.7}}
