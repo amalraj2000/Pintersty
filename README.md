@@ -19,3 +19,15 @@ Catalog, orders, reviews, admins and site settings are stored in a Turso (libSQL
 4. On Vercel add the same variables under Project > Settings > Environment Variables, then redeploy.
 
 Never commit `.env` (it is git-ignored).
+
+## Cloudflare R2 image storage (optional)
+
+Off by default (photos stay in the database). To switch on, create an R2 bucket, make it public through a custom domain
+(e.g. `img.yourdomain.com`), create an R2 API token with *Object Read & Write* for that bucket, and set these environment
+variables in Vercel (and `.env` locally):
+
+`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_URL`
+
+New product/category photos are then uploaded to R2 automatically when saved. To move the existing ones:
+`node scripts/migrate-images-to-r2.mjs` (dry run) then `node scripts/migrate-images-to-r2.mjs --apply`.
+Turning R2 off later is safe: photos already on R2 keep working through their URLs.

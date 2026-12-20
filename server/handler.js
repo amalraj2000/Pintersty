@@ -2,6 +2,7 @@ import crypto from 'node:crypto'
 import zlib from 'node:zlib'
 import { db, ensure, checkPassword, hashPassword, insProduct, insCategory, insReview, mapProduct, mapCategory, mapOrder, mapReview, mapAdmin, mapCustomer, cleanOptions, mapPost, insPost, PERMS } from './db.js'
 import { defaultSettings } from '../src/data/seed.js'
+import { offload } from './r2.js'
 import { okImage, okLink, weakPassword, fingerprint, throttled, noteFail, clearFails, clientIp, sharedLimit, softLimit } from './security.js'
 import { validateCheckout, validateAddress, rules, cleanPhone } from '../src/data/validate.js'
 
@@ -533,6 +534,9 @@ async function route(req, res) {
         body.handle = handle
         body = await restoreProductMedia(c, Number(seg[2]), body)
         if (!okImage(body.image) || (Array.isArray(body.images) ? body.images : []).some((v) => !okImage(v))) fail(400, 'Only PNG, JPG, WebP, GIF or AVIF photos can be used.')
+        // with Cloudflare R2 switched on, new photos are stored there and only their short public URLs go in the database
+        body.image = await offload(body.image, `products/${Number(seg[2])}`)
+        if (Array.isArray(body.images)) body.images = await offload(body.images, `products/${Number(seg[2])}`)
         const p = { ...body, id: Number(seg[2]), name, category: catSlug, price, mrp: mrp < price ? price : mrp, stock: Math.floor(stock) }
         await c.execute(insProduct(p)); return send(res, 200, { ok: true })
       }
@@ -586,6 +590,7 @@ async function route(req, res) {
         const cnt = await c.execute('SELECT COUNT(*) n FROM categories')
         body = await restoreCategoryImage(c, seg[2], body)
         if (!okImage(body.image)) fail(400, 'Only PNG, JPG, WebP, GIF or AVIF photos can be used.')
+        body.image = await offload(body.image, `categories/${seg[2]}`)
         await c.execute(insCategory({ ...body, name, slug: seg[2], position: old.rows[0] ? Number(old.rows[0].position) : Number(cnt.rows[0].n) })); return send(res, 200, { ok: true })
       }
       if (m === 'DELETE' && seg[1] === 'categories' && seg[2]) {
