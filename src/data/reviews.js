@@ -2,6 +2,7 @@ import { api } from '../api.js'
 
 let approved = []
 export const setApproved = (list) => { approved = list || [] }
+export const allApproved = () => approved
 export const approvedFor = (productId) => approved.filter((r) => r.productId === productId)
 // the real numbers for one product, from its approved reviews only
 export const reviewStats = (productId) => {

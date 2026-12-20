@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Slider from './Slider.jsx'
+import { allApproved } from '../data/reviews.js'
 import { Art, FCard } from './ProductCard.jsx'
 import { Reveal } from './hooks.jsx'
 import { Icon, Quote } from './Icons.jsx'
@@ -77,7 +78,10 @@ export function Reviews() {
   const [idx, setIdx] = useState(0)
   const [pv, setPv] = useState(3) // cards visible at once: 3 desktop, 2 tablet, 1 phone
   const hold = useRef(false)
-  const n = testimonials.length
+  // every approved review from the admin (newest first, capped at 100 so the page stays light); the built-in quotes only show until the first review is approved
+  const real = [...allApproved()].sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0)).slice(0, 100)
+  const list = real.length ? real.map((r) => [r.name || 'Customer', Math.min(5, Math.max(1, Number(r.rating) || 5)), r.text]) : testimonials.map(([nm, , t]) => [nm, 5, t])
+  const n = list.length
   const stops = Math.max(1, n - pv + 1)
   const measure = () => {
     const t = track.current
@@ -112,17 +116,18 @@ export function Reviews() {
       <div className="rev-wrap" onMouseEnter={() => { hold.current = true }} onMouseLeave={() => { hold.current = false }} onTouchStart={() => { hold.current = true }} onTouchEnd={() => { setTimeout(() => { hold.current = false }, 4000) }}>
         {stops > 1 && <button type="button" className="rev-arrow l" onClick={() => go(cur - 1)} aria-label="Previous review"><Icon n="chevR" size={20} style={{ transform: 'scaleX(-1)' }} /></button>}
         <div className="rev-row" ref={track}>
-          {testimonials.map(([nm, c, t]) => (
-            <article key={nm + t} className="rv">
+          {list.map(([nm, k, t], i) => (
+            <article key={i + nm + t} className="rv">
               <span className="rv-q"><Quote /></span>
               <p>{t}</p>
-              <div className="rv-by"><span className="rv-av">{nm[0]}</span><div><b>{nm}</b><span className="rv-stars">★★★★★</span></div></div>
+              <div className="rv-by"><span className="rv-av">{nm[0]}</span><div><b>{nm}</b><span className="rv-stars">{'★'.repeat(k)}{k < 5 && <i className="rv-off">{'★'.repeat(5 - k)}</i>}</span></div></div>
             </article>
           ))}
         </div>
         {stops > 1 && <button type="button" className="rev-arrow r" onClick={() => go(cur + 1)} aria-label="Next review"><Icon n="chevR" size={20} /></button>}
       </div>
-      {stops > 1 && (
+      {stops > 8 && <div className="rev-count" aria-live="polite">{cur + 1} / {stops}</div>}
+      {stops > 1 && stops <= 8 && (
         <div className="rev-dots" role="tablist" aria-label="Reviews">
           {Array.from({ length: stops }, (_, i) => <button key={i} type="button" role="tab" aria-selected={i === cur} aria-label={`Review ${i + 1}`} className={i === cur ? 'on' : ''} onClick={() => go(i)} />)}
         </div>

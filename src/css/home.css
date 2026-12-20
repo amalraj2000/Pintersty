@@ -131,3 +131,5 @@
 
 /* hero (phones only): the text block sits just above the slider dots with a small, even gap */
 @media(max-width:700px){.hero-carousel{min-height:min(400px,108vw)}.hero-glass-panel{justify-content:flex-end;padding:24px 22px 46px}.hero-dots2{bottom:16px}}
+.rev-count{text-align:center;margin:8px 0 34px;color:var(--muted);font:600 .85rem var(--font)}
+.rv-off{font-style:normal;color:#e6d3dc}

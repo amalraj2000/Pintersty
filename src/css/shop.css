@@ -299,3 +299,8 @@
 .coll-h p{max-width:min(640px,calc(100% - 130px))}
 @media(max-width:700px){.coll-teddy{width:56px;height:56px;right:14px;top:6px}.coll-h p{max-width:100%}.coll-h h1{padding-right:76px}}
 @media(prefers-reduced-motion:reduce){.coll-teddy{animation:none}}
+
+/* approved reviews on the product page: swipeable slider */
+.rvp-slider .slider-track{gap:14px}
+.rvp-slider .rvp{flex:0 0 min(340px,86%);scroll-snap-align:start;box-sizing:border-box}
+@media(min-width:1024px){.rvp-slider .rvp{flex-basis:calc((100% - 28px)/3)}}

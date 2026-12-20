@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import Slider from '../components/Slider.jsx'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import ProductCard from '../components/ProductCard.jsx'
@@ -217,7 +218,7 @@ export default function Product() {
       {reviews.length > 0 && <section className="container section" id="reviews">
         <h2 className="page-h">Reviews for {product.name}</h2>
         <div className="rvp-sum"><b>{stats.avg}</b><span><span className="stars">{'★'.repeat(Math.round(stats.avg))}{'☆'.repeat(5 - Math.round(stats.avg))}</span><small>Based on {stats.n} review{stats.n === 1 ? '' : 's'}</small></span></div>
-        <div className="rvp-list">
+        <Slider className="rvp-slider">
           {reviews.map((r) => {
             const k = Math.min(5, Math.max(1, Number(r.rating) || 5))
             return (
@@ -231,7 +232,7 @@ export default function Product() {
               </article>
             )
           })}
-        </div>
+        </Slider>
       </section>}
       {related.length > 0 && <section className="container section"><h2 className="page-h">You may also love</h2><div className="grid">{related.map((p) => <ProductCard key={p.id} p={p} />)}</div></section>}
     </>
