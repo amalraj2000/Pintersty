@@ -1,36 +1,12 @@
 import { useMemo, useState } from 'react'
+import { compressImage } from '../imgutil.js'
 import { useAdmin } from '../adminStore.jsx'
 import { AdmSelect, Badge, ConfirmModal, DataTable, Field, IconBtn, ImageThumb, Modal, Svg, Switch, Stats } from '../ui.jsx'
 
 const blank = { name: '', emoji: '', color: '#ffd6e8', image: '', subs: [], status: 'active' }
 export const slugify = (s) => s.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
-function compressCategoryImg(file) {
-  return new Promise((resolve, reject) => {
-    if (!file.type?.startsWith('image/')) {
-      reject(new Error('Please choose an image file.'))
-      return
-    }
-    const r = new FileReader()
-    r.onerror = () => reject(new Error('Could not read the image file.'))
-    r.onload = () => {
-      const im = new Image()
-      im.onerror = () => reject(new Error('Could not decode the image file.'))
-      im.onload = () => {
-        const s = Math.min(1, 640 / Math.max(im.width, im.height))
-        const c = document.createElement('canvas')
-        c.width = Math.max(1, Math.round(im.width * s))
-        c.height = Math.max(1, Math.round(im.height * s))
-        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height)
-        let out = c.toDataURL('image/webp', 0.82)
-        if (!out.startsWith('data:image/webp')) out = c.toDataURL('image/jpeg', 0.82)
-        resolve(out)
-      }
-      im.src = r.result
-    }
-    r.readAsDataURL(file)
-  })
-}
+const compressCategoryImg = (file) => compressImage(file, { max: 800 })
 
 export default function Categories() {
   const { categories, products, saveCategories, notify } = useAdmin()

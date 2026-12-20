@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { compressImage } from '../imgutil.js'
 import { useAdmin } from '../adminStore.jsx'
 import { productImg } from '../../data/images.js'
 import { AdmSelect, Badge, ConfirmModal, DataTable, Field, IconBtn, Modal, Svg, Switch, Thumb, fmt, Stats } from '../ui.jsx'
@@ -36,32 +37,7 @@ const COLOR_PRESETS = [
   { name: 'Charcoal', hex: '#342b31' },
 ]
 
-function compressProductImg(file) {
-  return new Promise((resolve, reject) => {
-    if (!file.type?.startsWith('image/')) {
-      reject(new Error('Please select valid image files (JPG, PNG, WebP, GIF).'))
-      return
-    }
-    const r = new FileReader()
-    r.onerror = () => reject(new Error('Could not read one of the selected images.'))
-    r.onload = () => {
-      const im = new Image()
-      im.onerror = () => reject(new Error('Could not decode one of the selected images.'))
-      im.onload = () => {
-        const s = Math.min(1, 900 / Math.max(im.width, im.height))
-        const c = document.createElement('canvas')
-        c.width = Math.max(1, Math.round(im.width * s))
-        c.height = Math.max(1, Math.round(im.height * s))
-        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height)
-        let url = c.toDataURL('image/webp', 0.82)
-        if (!url.startsWith('data:image/webp')) url = c.toDataURL('image/jpeg', 0.82)
-        resolve(url)
-      }
-      im.src = r.result
-    }
-    r.readAsDataURL(file)
-  })
-}
+const compressProductImg = (file) => compressImage(file, { max: 1200 })
 
 const normalizeColors = (colors) =>
   (Array.isArray(colors) ? colors : []).map((c) =>
