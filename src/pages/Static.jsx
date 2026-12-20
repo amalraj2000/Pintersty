@@ -214,11 +214,31 @@ export function BlogPost() {
 export function NotFound() {
   return (
     <section className="container section center st">
-      <div className="st-404 card">
-        <span className="st-404n">404</span>
-        <h1 className="page-h">Oops, we couldn’t find that page</h1>
-        <p className="muted">The page may have moved, or the link may be out of date.</p>
-        <Link className="btn big" to="/">Back to the shop</Link>
+      <div className="nf">
+        <i className="nf-sp s1">✦</i><i className="nf-sp s2">♥</i><i className="nf-sp s3">✦</i><i className="nf-sp s4">♥</i>
+        <div className="nf-stage" aria-hidden="true">
+          <span className="nf-num">4<b>0</b>4</span>
+          <div className="nf-cart">
+            <svg viewBox="0 0 240 170" width="100%" height="100%">
+              <g className="nf-box">
+                <rect x="96" y="40" width="46" height="40" rx="8" fill="#ffd1e6" stroke="#e6287c" strokeWidth="4" />
+                <path d="M119 40v40M96 58h46" stroke="#e6287c" strokeWidth="4" />
+                <path d="M119 40c-8-14-24-6-14 0M119 40c8-14 24-6 14 0" fill="none" stroke="#e6287c" strokeWidth="4" strokeLinecap="round" />
+                <text x="119" y="74" textAnchor="middle" fontSize="20" fontWeight="700" fill="#e6287c" fontFamily="Fredoka, sans-serif">?</text>
+              </g>
+              <path d="M18 24h30l22 92h112l22-64H58" fill="#fff0f6" stroke="#e6287c" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M96 52l6 64M124 52l3 64M152 52l-1 64M64 84h138M72 112h122" stroke="#f7b3d1" strokeWidth="4" strokeLinecap="round" />
+              <path d="M18 24h30l22 92h112l22-64H58" fill="none" stroke="#e6287c" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
+              <g className="nf-wheel" style={{ transformOrigin: '84px 142px' }}><circle cx="84" cy="142" r="13" fill="#fff" stroke="#e6287c" strokeWidth="7" /><path d="M84 132v20M74 142h20" stroke="#e6287c" strokeWidth="3.5" strokeLinecap="round" /></g>
+              <g className="nf-wheel" style={{ transformOrigin: '166px 142px' }}><circle cx="166" cy="142" r="13" fill="#fff" stroke="#e6287c" strokeWidth="7" /><path d="M166 132v20M156 142h20" stroke="#e6287c" strokeWidth="3.5" strokeLinecap="round" /></g>
+            </svg>
+          </div>
+          <span className="nf-shadow" />
+        </div>
+        <h1 className="nf-h">Oops, this cart came back empty!</h1>
+        <div className="nf-btns">
+          <Link className="btn big" to="/">Back to the shop</Link>
+        </div>
       </div>
     </section>
   )
