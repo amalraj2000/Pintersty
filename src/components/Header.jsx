@@ -184,6 +184,18 @@ function AccountMenu() {
 }
 
 // category dropdown panel, opened by CSS hover / keyboard focus on its wrapper
+// the menu opens on hover/focus; choosing a link closes it right away, and it re-opens the next time the pointer comes back
+function AllCats() {
+  const [shut, setShut] = useState(false)
+  return (
+    <div className={`hn-drop hn-all${shut ? ' shut' : ''}`} onMouseLeave={() => setShut(false)} onMouseEnter={() => {}}
+      onClick={(e) => { if (e.target.closest('a')) { setShut(true); document.activeElement?.blur?.() } }}>
+      <button type="button" className="hn-allbtn"><Icon n="sort" size={19} sw={2} />All Categories<Icon n="chevD" size={14} sw={2.4} /></button>
+      <CatPanel />
+    </div>
+  )
+}
+
 function CatPanel() {
   return (
     <div className="cat-panel">
@@ -273,10 +285,7 @@ export default function Header() {
         {!onAccount && (
         <nav className="hdr-nav d-only" aria-label="Main">
           <div className="container hn-in">
-            <div className="hn-drop hn-all">
-              <button type="button" className="hn-allbtn"><Icon n="sort" size={19} sw={2} />All Categories<Icon n="chevD" size={14} sw={2.4} /></button>
-              <CatPanel />
-            </div>
+            <AllCats />
             <div className="hn-links">
               <NavLink to="/" end><Icon n="home" size={18} />Home</NavLink>
               <NavLink to="/collections/all" end><Icon n="grid" size={18} />Shop</NavLink>

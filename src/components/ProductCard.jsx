@@ -26,13 +26,14 @@ export function Art({ p, big, eager = false }) {
 
 const SW = ['#f8b4c8', '#ffe14d', '#e53935', '#7ad0ff', '#7ed957']
 
-export default function ProductCard({ p, delay = 0, eager = false }) {
+export default function ProductCard({ p, delay = 0, eager = false, instant = false }) {
   const { addToCart, toggleWish, wishlist } = useStore()
   const [added, setAdded] = useState(false)
   const liked = wishlist.includes(p.id)
   const sw = Array.isArray(p.colors) && p.colors.length
     ? p.colors.slice(0, 4).map((c) => (typeof c === 'string' ? c : c.hex))
     : p.id % 4 === 0 ? SW.slice(0, 3) : null
+  const Wrap = instant ? 'div' : Reveal // long lists skip the fade-in so fast scrolling never shows empty cards
   const nav = useNavigate()
   const needsColor = colorNames(p).length > 0
   const onAdd = () => {
@@ -42,7 +43,7 @@ export default function ProductCard({ p, delay = 0, eager = false }) {
     setTimeout(() => setAdded(false), 1100)
   }
   return (
-    <Reveal className="pcard" delay={delay}>
+    <Wrap className="pcard" {...(instant ? {} : { delay })}>
       <div className="pcard-img">
         <Link to={`/products/${p.handle}`} aria-label={p.name}><Art p={p} eager={eager} /></Link>
         <button className={`pc-heart ${liked ? 'on' : ''}`} onClick={() => toggleWish(p.id)} aria-label="Wishlist"><Icon n="heart" size={19} fill={liked ? 'currentColor' : 'none'} /></button>
@@ -58,7 +59,7 @@ export default function ProductCard({ p, delay = 0, eager = false }) {
           {p.soldOut ? 'Sold out' : added ? <><Icon n="check" size={16} sw={2.6} /> Added</> : <><Icon n="bag" size={17} sw={2.2} /> Add to Cart</>}
         </button>
       </div>
-    </Reveal>
+    </Wrap>
   )
 }
 

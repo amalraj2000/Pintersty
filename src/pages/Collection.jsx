@@ -7,7 +7,7 @@ import { Icon } from '../components/Icons.jsx'
 import { categories, products, catBySlug, money } from '../data/products.js'
 import { NotFound } from './Static.jsx'
 
-const PAGE = 12
+const PAGE = 60 // divisible by 2, 3, 4 and 5 columns, so rows stay full
 const CATEGORY_ICONS = {
   'drinkware-kitchen': 'cup', 'charms-keychains': 'key', 'soft-toys-plushies': 'heart',
   'cute-stationery': 'edit', 'flowers-pots': 'flower', 'gifts-surprises': 'gift',
@@ -103,7 +103,7 @@ export function Listing({ title, list, desc, empty }) {
   useEffect(() => {
     const el = moreRef.current
     if (!el || !hasMore) return
-    const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) setCount((c) => c + PAGE) }, { rootMargin: '700px 0px' })
+    const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) setCount((c) => c + PAGE) }, { rootMargin: '2400px 0px' })
     io.observe(el)
     return () => io.disconnect()
   }, [hasMore, count])
@@ -180,7 +180,7 @@ export function Listing({ title, list, desc, empty }) {
       </div>
 
       {view.length ? (
-        <div className="pgrid" ref={gridRef}>{view.map((p) => <ProductCard key={p.id} p={p} />)}</div>
+        <div className="pgrid" ref={gridRef}>{view.map((p) => <ProductCard key={p.id} p={p} instant />)}</div>
       ) : (
         <div className="empty">
           <Icon n="sparkles" size={42} />

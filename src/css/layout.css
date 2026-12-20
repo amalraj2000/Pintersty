@@ -282,5 +282,13 @@
 
 /* the categories menu scrolls inside itself, so a long list never stretches the page (or leaves blank space under the footer) */
 .cat-panel{max-height:min(72vh,560px);display:flex;flex-direction:column}
-.cat-panel>.cp-grid{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#f3b6d0 transparent;min-height:0}
-.cat-panel:not(:hover):not(:focus-within){pointer-events:none}
+.cat-panel>.cp-grid{overflow-y:auto;overscroll-behavior:contain;min-height:0}
+.cat-panel{pointer-events:none}.hn-drop:hover .cat-panel,.hn-drop:focus-within .cat-panel{pointer-events:auto}
+.cat-panel>.cp-grid{padding-right:8px}
+.cat-panel>.cp-grid::-webkit-scrollbar{width:10px}
+.cat-panel>.cp-grid::-webkit-scrollbar-track{background:#ffe9f2;border-radius:99px;margin:10px 0}
+.cat-panel>.cp-grid::-webkit-scrollbar-thumb{background:#ee5c9a;border-radius:99px;border:2px solid #ffe9f2}
+.cat-panel>.cp-grid::-webkit-scrollbar-thumb:hover{background:#e6287c}
+.cat-panel{position:absolute}
+.cat-panel .cp-foot{position:relative;box-shadow:0 -14px 16px -8px rgba(255,255,255,.95)}
+.hn-drop.shut .cat-panel{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transform:translateY(8px)!important}

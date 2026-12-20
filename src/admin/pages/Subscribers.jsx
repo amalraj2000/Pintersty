@@ -72,7 +72,6 @@ export default function Subscribers() {
         columns={[
           { key: 'email', label: 'Email', render: (r) => <div className="cell2"><b>{r.email}</b></div> },
           { key: 'date', label: 'Joined', render: (r) => <span>{fmt(r.date)}</span> },
-          { key: 'source', label: 'From', render: (r) => <span className="chips2"><span>{r.source}</span></span> },
           { key: 'act', label: 'Actions', render: (r) => (
             <div className="acts">
               <IconBtn title={`Copy ${r.email}`} onClick={() => copy(r.email, 'Email copied')}><Svg n="copy" size={15} /></IconBtn>

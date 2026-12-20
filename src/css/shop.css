@@ -288,3 +288,7 @@
 .pdp-pill:hover{border-color:var(--pink)}
 .pdp-pill.on{border-color:var(--pink);background:var(--pink);color:#fff}
 .pdp-opt.err .pdp-pill{border-color:#e5484d}
+
+/* long product lists: off-screen cards cost nothing to render, and never fade in (no empty cards while scrolling fast) */
+.pgrid>.pcard{content-visibility:auto;contain-intrinsic-size:auto 340px;transition:box-shadow .3s,transform .5s var(--ease)}
+.pgrid>.pcard .lazy-img{transition:none}
