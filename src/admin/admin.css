@@ -970,3 +970,17 @@ a.side-logo:hover .adm-brand-meta strong{color:var(--adm-pink)}
 .opt-add .abtn{height:34px;font-size:13px}
 @media(max-width:700px){.opt-row{grid-template-columns:minmax(0,1fr) 36px}.opt-row input:nth-child(2){grid-column:1 / -1;grid-row:2}.opt-row .opt-x{grid-column:2;grid-row:1}}
 .desc-ta{min-height:200px;resize:vertical}
+
+/* numbered pagination */
+.table-paging{justify-content:space-between;gap:12px 16px}
+.tp-info{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tp-nums{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center}
+.tp-btn{min-width:36px;height:36px;padding:0 10px;border:1px solid var(--adm-line);border-radius:10px;background:#fff;color:var(--adm-text);font:600 13px inherit;font-family:inherit;cursor:pointer;font-variant-numeric:tabular-nums}
+.tp-btn:hover:not(:disabled){border-color:var(--adm-pink);color:var(--adm-pink)}
+.tp-btn.on{background:var(--adm-pink);border-color:var(--adm-pink);color:#fff}
+.tp-btn:disabled{opacity:.4;cursor:not-allowed}
+.tp-arrow{font-size:18px;line-height:1;padding:0 12px}
+.tp-dots{padding:0 2px;color:var(--adm-muted)}
+.tp-go{display:flex;align-items:center;gap:6px;font-size:12px}
+.tp-go input{width:64px;height:36px;border:1px solid var(--adm-line);border-radius:10px;padding:0 8px;text-align:center;font-family:inherit;font-size:13px}
+@media(max-width:700px){.table-paging{justify-content:center}.tp-info{flex-basis:100%;text-align:center}.tp-btn{min-width:34px;height:34px;padding:0 8px}.tp-nums{gap:4px}}

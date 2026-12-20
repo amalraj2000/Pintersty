@@ -644,6 +644,36 @@ export function ConfirmModal({
   )
 }
 
+// numbered pagination: Previous · 1 … 4 5 [6] 7 8 … 205 · Next, plus a "go to page" box when there are many pages
+function pageList(cur, pages) {
+  if (pages <= 7) return Array.from({ length: pages }, (_, i) => i)
+  const set = new Set([0, pages - 1, cur - 1, cur, cur + 1])
+  if (cur < 3) [1, 2, 3].forEach((n) => set.add(n))
+  if (cur > pages - 4) [pages - 2, pages - 3, pages - 4].forEach((n) => set.add(n))
+  const arr = [...set].filter((n) => n >= 0 && n < pages).sort((x, y) => x - y)
+  const out = []
+  arr.forEach((n, i) => { if (i && n - arr[i - 1] > 1) out.push('…' + n); out.push(n) })
+  return out
+}
+function Pager({ total, page, pages, pageSize, onPage }) {
+  const [jump, setJump] = useState('')
+  const from = page * pageSize + 1, to = Math.min(total, (page + 1) * pageSize)
+  const go = () => { const n = Math.floor(Number(jump)); if (n >= 1 && n <= pages) onPage(n - 1); setJump('') }
+  return (
+    <nav className="table-paging" aria-label="Pagination">
+      <span className="tp-info">{from}–{to} of {total.toLocaleString('en-IN')}</span>
+      <div className="tp-nums">
+        <button type="button" className="tp-btn tp-arrow" disabled={page === 0} onClick={() => onPage(page - 1)} aria-label="Previous page">‹</button>
+        {pageList(page, pages).map((n) => typeof n === 'string'
+          ? <span key={n} className="tp-dots">…</span>
+          : <button key={n} type="button" className={`tp-btn${n === page ? ' on' : ''}`} aria-current={n === page ? 'page' : undefined} onClick={() => onPage(n)}>{n + 1}</button>)}
+        <button type="button" className="tp-btn tp-arrow" disabled={page + 1 >= pages} onClick={() => onPage(page + 1)} aria-label="Next page">›</button>
+      </div>
+      {pages > 7 && <label className="tp-go">Go to<input type="number" min="1" max={pages} value={jump} placeholder={String(page + 1)} onChange={(e) => setJump(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && go()} /></label>}
+    </nav>
+  )
+}
+
 export function DataTable({ rows = [], columns = [], pageSize = 10, searchText, filters = [], empty = 'No records found.', rowKey }) {
   const [query, setQuery] = useState('')
   const [filterValues, setFilterValues] = useState({})
@@ -685,7 +715,7 @@ export function DataTable({ rows = [], columns = [], pageSize = 10, searchText, 
       </div>
     )}
     <div className="table-scroll"><table><thead><tr>{columns.map((c) => <th key={c.key}>{c.label}</th>)}</tr></thead><tbody>{visible.slice(current * pageSize, (current + 1) * pageSize).map((row, i) => <tr key={rowKey ? row[rowKey] : (row.id ?? row.slug ?? i)}>{columns.map((c) => <td key={c.key} className={c.cls || ''}>{c.render ? c.render(row) : c.key === 'name' && row.handle ? <Link to={`/products/${row.handle}`}>{row[c.key]}</Link> : row[c.key] ?? '—'}</td>)}</tr>)}</tbody></table></div>
-    {!visible.length ? <p className="table-empty">{empty}</p> : <div className="table-paging"><span>{visible.length} records</span><button type="button" className="abtn small" disabled={current === 0} onClick={() => setPage(current - 1)}>Previous</button><span>Page {current + 1} of {pages}</span><button type="button" className="abtn small" disabled={current + 1 >= pages} onClick={() => setPage(current + 1)}>Next</button></div>}
+    {!visible.length ? <p className="table-empty">{empty}</p> : <Pager total={visible.length} page={current} pages={pages} pageSize={pageSize} onPage={setPage} />}
   </div>
 }
 
