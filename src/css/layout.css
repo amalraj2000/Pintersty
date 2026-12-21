@@ -82,8 +82,8 @@
 .msx-chips a{background:var(--blush);border:1px solid var(--line);color:var(--ink);border-radius:var(--pill);padding:8px 14px;font-size:.88rem;font-weight:500}
 
 /* mobile drawer menu */
-.mnav-overlay{position:fixed;inset:0;z-index:350;background:rgba(74,18,48,.45);opacity:0;pointer-events:none;transition:opacity .25s}.mnav-overlay.show{opacity:1;pointer-events:auto}
-.mnav{position:fixed;top:0;bottom:0;left:0;width:min(86vw,360px);z-index:360;background:#fff;transform:translateX(-102%);transition:transform .32s var(--ease);display:flex;flex-direction:column;box-shadow:var(--shadow)}
+.mnav-overlay{position:fixed;inset:0;height:100vh;height:100dvh;z-index:350;background:rgba(74,18,48,.45);opacity:0;pointer-events:none;transition:opacity .25s}.mnav-overlay.show{opacity:1;pointer-events:auto}
+.mnav{position:fixed;top:0;bottom:0;left:0;height:100vh;height:100dvh;width:min(86vw,360px);z-index:360;background:#fff;transform:translateX(-102%);transition:transform .32s var(--ease);display:flex;flex-direction:column;box-shadow:var(--shadow)}
 .mnav.open{transform:none}
 .mnav-h{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line)}
 .mnav-h .logo-img{height:36px}
