@@ -246,8 +246,9 @@ export default function Header() {
   const [menu, setMenu] = useState(false)
   const [search, setSearch] = useState(false)
   const { pathname, search: qs } = useLocation()
-  const onAccount = /^\/(account|track-order)/.test(pathname) && !!user
-  const acctTab = /^\/track-order/.test(pathname) ? 'orders' : new URLSearchParams(qs).get('tab') || 'overview'
+  const onAccount = /^\/account/.test(pathname) && !!user
+  const acctTab = new URLSearchParams(qs).get('tab') || 'overview'
+  const deskTab = acctTab === 'overview' ? 'orders' : acctTab
   useEffect(() => { setMenu(false); setSearch(false) }, [pathname])
   useEffect(() => { document.body.style.overflow = menu ? 'hidden' : '' }, [menu])
   const wish = user
@@ -262,8 +263,8 @@ export default function Header() {
           <div className="hdr-logo"><Logo size="md" cap /></div>
           {onAccount ? (
             <nav className="hdr-search d-only hdr-acct" aria-label="Account">
-              {[['overview', 'Overview', 'home'], ['orders', 'My orders', 'package'], ['wishlist', 'Wishlist', 'heart'], ['profile', 'Profile', 'user']].map(([k, label, ic]) => (
-                <Link key={k} to={k === 'overview' ? '/account' : `/account?tab=${k}`} className={acctTab === k ? 'active' : ''} aria-current={acctTab === k ? 'page' : undefined}>
+              {[['orders', 'My orders', 'package'], ['wishlist', 'Wishlist', 'heart'], ['profile', 'Profile', 'user']].map(([k, label, ic]) => (
+                <Link key={k} to={`/account?tab=${k}`} className={deskTab === k ? 'active' : ''} aria-current={deskTab === k ? 'page' : undefined}>
                   <Icon n={ic} size={18} />{label}
                   {k === 'orders' && orders.length > 0 && <em className="hn-count">{orders.length}</em>}
                   {k === 'wishlist' && wishlist.length > 0 && <em className="hn-count">{wishlist.length}</em>}
@@ -305,8 +306,8 @@ export default function Header() {
 export function MobileBar() {
   const { wishlist, count, openDrawer, user, openAuth, orders, logout } = useStore()
   const { pathname, search: qs } = useLocation()
-  const onAccount = /^\/(account|track-order)/.test(pathname) && !!user
-  const acctTab = /^\/track-order/.test(pathname) ? 'orders' : new URLSearchParams(qs).get('tab') || 'overview'
+  const onAccount = /^\/account/.test(pathname) && !!user
+  const acctTab = new URLSearchParams(qs).get('tab') || 'overview'
   const T = ({ to, icon, label, badge, on, onClick, photo, letter }) => {
     const inner = <><span className="ico">{photo ? <img className="hd-photo" src={photo} alt="" /> : letter ? <b className="hd-letter">{letter}</b> : <Icon n={icon} size={24} />}{badge > 0 && <i>{badge}</i>}</span><em>{label}</em></>
     return to ? <Link to={to} className={on ? 'on' : ''}>{inner}</Link> : <button type="button" onClick={onClick} className={on ? 'on' : ''}>{inner}</button>
@@ -327,7 +328,6 @@ export function MobileBar() {
       <T to="/" icon="home" label="Home" on={pathname === '/'} />
       <T to="/collections/all" icon="grid" label="Shop" on={pathname.startsWith('/collections')} />
       {user ? <T to="/wishlist" icon="heart" label="Wishlist" badge={wishlist.length} on={pathname === '/wishlist'} /> : <T icon="heart" label="Wishlist" onClick={() => openAuth('login')} />}
-      <T icon="bag" label="Cart" badge={count} onClick={openDrawer} />
       {user ? <T to="/account" icon="user" photo={user.photo} letter={(user.name || '?').trim()[0]?.toUpperCase()} label="Account" on={pathname.startsWith('/account')} /> : <T icon="user" label="Account" onClick={() => openAuth('login')} />}
     </nav>
     </>

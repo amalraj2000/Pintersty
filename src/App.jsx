@@ -21,8 +21,8 @@ const Cart = lazy(() => import('./pages/Cart.jsx'))
 const Checkout = lazy(() => import('./pages/Checkout.jsx'))
 const Account = lazy(() => import('./pages/Account.jsx').then((m) => ({ default: m.Account })))
 const Login = lazy(() => import('./pages/Account.jsx').then((m) => ({ default: m.Login })))
+const OrderDetail = lazy(() => import('./pages/Account.jsx').then((m) => ({ default: m.OrderDetail })))
 const Wishlist = lazy(() => import('./pages/Account.jsx').then((m) => ({ default: m.Wishlist })))
-const TrackOrder = lazy(() => import('./pages/Account.jsx').then((m) => ({ default: m.TrackOrder })))
 const Static = (name) => lazy(() => import('./pages/Static.jsx').then((m) => ({ default: m[name] })))
 const About = Static('About'), Contact = Static('Contact'), FAQ = Static('FAQ'), Policy = Static('Policy'), Blog = Static('Blog'), BlogPost = Static('BlogPost'), NotFound = Static('NotFound')
 
@@ -122,8 +122,8 @@ export default function App({ ready = true }) {
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/login" element={<Login />} />
           <Route path="/account" element={<Account />} />
+          <Route path="/account/orders/:id" element={<OrderDetail />} />
           <Route path="/wishlist" element={<Wishlist />} />
-          <Route path="/track-order" element={<TrackOrder />} />
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/blog" element={<Blog />} />

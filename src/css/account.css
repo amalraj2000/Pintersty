@@ -386,3 +386,40 @@ label.fld>input:-webkit-autofill,label.fld>input:-webkit-autofill:focus{-webkit-
 .pf-av:hover .pf-cam{transform:scale(1.1)}
 .pf-rm{border:0;background:none;color:var(--muted);font:600 12px var(--font);cursor:pointer;padding:0}.pf-rm:hover{color:#d4183d}
 .pf-av:not(label){cursor:default}
+
+/* phone account hub: "Hey, Name" + tile boxes (hidden on larger screens) */
+.acct-hub{display:none}
+@media(max-width:767px){
+  .acct-hub{display:block;margin-bottom:18px}
+  .acct-hub+.dash-hello{display:none}
+  .dash-tabs{display:none}
+  .ah-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+  .ah-top h1{font:600 1.7rem var(--font-head);color:var(--ink);margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ah-top h1 em{font-style:normal;color:var(--pink)}
+  .ah-help{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border:1.5px solid var(--line);border-radius:var(--pill);background:#fff;color:var(--ink);font:600 .92rem var(--font);box-shadow:var(--shadow-s);cursor:pointer}
+  .ah-tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .ah-tile{position:relative;display:flex;align-items:center;gap:10px;min-height:64px;padding:12px 14px;border:1.5px solid var(--line);border-radius:var(--r);background:#fff;color:var(--ink);font:600 .98rem var(--font);text-align:left;cursor:pointer;box-shadow:var(--shadow-s);text-decoration:none}
+  .ah-tile svg{color:var(--pink);flex:none}
+  .ah-tile:active{background:var(--blush)}
+  .ah-tile i{margin-left:auto;font-style:normal;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:var(--pink);color:#fff;font:700 12px/22px var(--font);text-align:center}
+  .ov-recent{display:none}
+}
+
+/* orders: compact tappable list + back link on the detail page */
+.dash-order.is-link{color:inherit;text-decoration:none;cursor:pointer}
+.dash-order.is-link:active{background:var(--blush)}
+.ord-list{padding-top:4px;padding-bottom:4px}
+.od-back{display:inline-flex;align-items:center;gap:6px;margin-bottom:14px;color:var(--pink);font-weight:600}
+.od-back svg{transform:scaleX(-1)}
+.ord-list .dash-order:first-child{border-top:0}
+.dash-order.is-link:hover{background:var(--blush)}
+.ord-list .dash-order{padding-left:6px;padding-right:6px;border-radius:var(--r-sm)}
+/* simple cute empty-wishlist heart */
+.wl-art{width:min(130px,40vw)}
+.wl-art .heart-fill{fill:#ffd0e1;stroke:#e6287c;stroke-width:3.2}
+.wl-art .wl-eye{fill:#4a1230}
+.wl-art .wl-cheek{fill:#ff9fc3;stroke:none;opacity:.7}
+.wl-art .mouth{stroke:#4a1230;stroke-width:3}
+.wl-art .wl-spark{stroke:#ffb400;stroke-width:3}
+.wl-art .wl-bag{transform-origin:80px 130px}
+.dash-tabs .tab-ov{display:none}

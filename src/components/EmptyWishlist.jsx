@@ -1,16 +1,14 @@
-// line-art "sad shopping bag with a heart face" drawn in the brand pinks
+// simple cute heart with a smiling face in the brand pinks
 export function WishArt() {
   return (
-    <svg className="wl-art" viewBox="80 20 160 210" role="img" aria-label="Empty wishlist" fill="none" strokeLinecap="round" strokeLinejoin="round">
+    <svg className="wl-art" viewBox="0 0 160 150" role="img" aria-label="Empty wishlist" fill="none" strokeLinecap="round" strokeLinejoin="round">
       <g className="wl-bag">
-        <path className="bag-line" d="M126 100V82a34 34 0 0 1 68 0v18" />
-        <path className="bag-line" d="M138 100V84a22 22 0 0 1 44 0v16" />
-        <path className="bag-line" d="M112 100h96a6 6 0 0 1 6 5l10 100a8 8 0 0 1-8 9H104a8 8 0 0 1-8-9l10-100a6 6 0 0 1 6-5Z" />
-        <path className="bag-line" d="M129 122a4 4 0 0 0 8 0M183 122a4 4 0 0 0 8 0" />
-        <path className="heart-line" d="M160 196c-24-14-32-26-32-38a16 16 0 0 1 32-4 16 16 0 0 1 32 4c0 12-8 24-32 38Z" transform="translate(0 -22) scale(1)" />
-        <circle className="wl-eye" cx="147" cy="142" r="2.6" /><circle className="wl-eye" cx="173" cy="142" r="2.6" />
-        <path className="mouth" d="M152 157q8-5 16 2" />
+        <path className="heart-fill" d="M80 132C34 104 18 80 18 56a30 30 0 0 1 62-8 30 30 0 0 1 62 8c0 24-16 48-62 76Z" />
+        <circle className="wl-eye" cx="62" cy="70" r="4" /><circle className="wl-eye" cx="98" cy="70" r="4" />
+        <ellipse className="wl-cheek" cx="50" cy="82" rx="7" ry="4.5" /><ellipse className="wl-cheek" cx="110" cy="82" rx="7" ry="4.5" />
+        <path className="mouth" d="M73 82q7 6 14 0" />
       </g>
+      <path className="wl-spark" d="M138 18v14M131 25h14M24 20v8M20 24h8" />
     </svg>
   )
 }

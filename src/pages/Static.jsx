@@ -115,7 +115,7 @@ const FAQS = [
     ['Is my payment secure?', 'Yes. Payments are processed over an encrypted, secure connection.'],
   ] },
   { g: 'Orders & Returns', items: [
-    ['How can I track my order?', 'Use the Track Order page with the order number from your confirmation.'],
+    ['How can I track my order?', 'Log in and open My orders in your account to see the status of every order.'],
     ['What if my item arrives damaged?', 'Message us with a photo within 48 hours of delivery and we will make it right.'],
     ['How can I contact support?', null],
   ] },

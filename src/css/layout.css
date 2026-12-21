@@ -131,7 +131,7 @@
   .hdr-logo{grid-column:2}.hdr-logo .logo-img{height:38px}.hd-burger{grid-column:1;justify-self:start}
   .hdr-icons{grid-column:3;justify-self:end;margin:0;gap:0}.hd-ic{min-width:44px}.hd-ic span{display:none}
   .hd-ic>i{right:2px;top:2px}
-  .mbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:120;background:#fff;border-top:1px solid var(--line);box-shadow:0 -6px 22px rgba(236,36,96,.12);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+  .mbar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:120;background:#fff;border-top:1px solid var(--line);box-shadow:0 -6px 22px rgba(236,36,96,.12);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
   .mbar a,.mbar button{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;color:var(--muted);font:600 .68rem var(--font);padding:4px 0;cursor:pointer}
   .mbar .on{color:var(--pink)}.mbar .ico{position:relative}
   .mbar .ico i{position:absolute;top:-5px;right:-9px;min-width:17px;height:17px;border-radius:99px;background:var(--pink);color:#fff;font:700 .62rem/17px var(--font);font-style:normal;text-align:center;padding:0 4px}
@@ -251,7 +251,7 @@
 
 /* phones, account page: the bottom bar is the account menu (Overview / My orders / Wishlist / Profile / Log out) */
 .mbar.mbar-acct{display:none}
-@media(max-width:767px){.mbar.mbar-acct{display:grid}.mbar.on-acct{display:none}}
+@media(max-width:767px){.mbar.mbar-acct{display:none}}
 .mfollow{margin:18px 14px 0;padding-top:18px;border-top:1px solid var(--line)}
 .mfollow b{display:block;font:600 .95rem var(--font-head);color:var(--ink);margin-bottom:12px}
 .mfollow div{display:flex;gap:10px}
@@ -323,3 +323,4 @@
 @keyframes nyTwinkle{0%,100%{opacity:.15;transform:scale(.5) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(90deg)}}
 @keyframes nyPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
 @media(prefers-reduced-motion:reduce){.ny-conf i,.ny-year{animation:none}.ny-conf i{opacity:.8}}
+@media(max-width:767px){.ft{margin-top:160px}}

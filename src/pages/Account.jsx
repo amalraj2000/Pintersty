@@ -1,6 +1,6 @@
 import EmptyWishlist from '../components/EmptyWishlist.jsx'
 import { useEffect, useState } from 'react'
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useStore } from '../context/Store.jsx'
 import ProductCard from '../components/ProductCard.jsx'
 import { Art } from '../components/ProductCard.jsx'
@@ -73,7 +73,6 @@ export function OrderCard({ o, track }) {
       </div>
       {thanks && <p className="rv-thanks"><Icon n="check" size={15} sw={2.4} /> Thanks! Your review will appear once approved.</p>}
       <div className="oc-foot"><span>Arriving by <b>{eta(o.date)}</b></span><span>Total <b className="pr">{money(o.total)}</b></span></div>
-      {!track && <Link to="/track-order" className="oc-link">Track this order <Icon n="chevR" size={14} sw={2.2} /></Link>}
     </div>
   )
 }
@@ -96,18 +95,24 @@ export function Login() {
 }
 
 const TABS = [['overview', 'Overview', 'home'], ['orders', 'My orders', 'package'], ['wishlist', 'Wishlist', 'heart'], ['profile', 'Profile', 'user']]
+function useMedia(q) {
+  const [m, setM] = useState(() => typeof matchMedia === 'function' && matchMedia(q).matches)
+  useEffect(() => { const mq = matchMedia(q), on = () => setM(mq.matches); on(); mq.addEventListener('change', on); return () => mq.removeEventListener('change', on) }, [q])
+  return m
+}
 const fmtDate = (iso, long) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: long ? 'numeric' : undefined })
 
-function OrderRow({ o }) {
+function OrderRow({ o, detail }) {
   const items = o.items.map((i) => ({ ...i, p: byId(i.id) }))
+  const Wrap = detail ? Link : 'div'
   return (
-    <div className="dash-order">
+    <Wrap className={`dash-order${detail ? ' is-link' : ''}`} {...(detail ? { to: `/account/orders/${encodeURIComponent(o.id)}` } : {})}>
       <div className="do-thumbs">{items.slice(0, 3).map((i) => <span key={i.id}>{i.p && <Art p={i.p} />}</span>)}{items.length > 3 && <em>+{items.length - 3}</em>}</div>
       <div className="do-main"><b>Order #{o.id}</b><small>{fmtDate(o.date, true)} · {items.reduce((n, i) => n + i.qty, 0)} item{items.reduce((n, i) => n + i.qty, 0) > 1 ? 's' : ''}</small></div>
       <span className={`pill st-${o.status.toLowerCase()}`}>{o.status}</span>
       <b className="do-total pr">{money(o.total)}</b>
-      <Link to="/track-order" className="do-link" aria-label={`Track order ${o.id}`}>Track <Icon n="chevR" size={14} sw={2.2} /></Link>
-    </div>
+      {detail ? <span className="do-link" aria-hidden="true"><Icon n="chevR" size={16} sw={2.2} /></span> : null}
+    </Wrap>
   )
 }
 
@@ -294,10 +299,13 @@ function AddressesCard() {
 }
 
 export function Account() {
-  const { user, logout, orders, wishlist } = useStore()
+  const { user, logout, orders, wishlist, count, openDrawer } = useStore()
   const [params, setParams] = useSearchParams()
   if (!user) return <Navigate to="/" replace />
-  const tab = TABS.some(([k]) => k === params.get('tab')) ? params.get('tab') : 'overview'
+  const wide = useMedia('(min-width:768px)')
+  const raw = TABS.some(([k]) => k === params.get('tab')) ? params.get('tab') : 'overview'
+  // phones get the account hub as the landing page; tablet/desktop land on My orders
+  const tab = raw === 'overview' && wide ? 'orders' : raw
   const go = (k) => setParams(k === 'overview' ? {} : { tab: k })
   const saved = products.filter((p) => wishlist.includes(p.id))
   const first = user.name.trim().split(' ')[0]
@@ -307,7 +315,7 @@ export function Account() {
       {/* desktop: the account tabs live in the header; phone/tablet: this strip replaces the old side menu */}
       <nav className="dash-tabs" aria-label="Account">
         {TABS.map(([k, label, icon]) => (
-          <button key={k} className={tab === k ? 'on' : ''} onClick={() => go(k)} aria-current={tab === k ? 'page' : undefined}>
+          <button key={k} className={`${tab === k ? 'on' : ''}${k === 'overview' ? ' tab-ov' : ''}`} onClick={() => go(k)} aria-current={tab === k ? 'page' : undefined}>
             <Icon n={icon} size={17} /><span>{label}</span>
             {k === 'orders' && orders.length > 0 && <em>{orders.length}</em>}
             {k === 'wishlist' && wishlist.length > 0 && <em>{wishlist.length}</em>}
@@ -319,8 +327,18 @@ export function Account() {
       <section className="dash-main">
         {tab === 'overview' && (
           <>
+            {/* phones only (CSS): app-style account hub */}
+            <div className="acct-hub">
+              <div className="ah-top"><h1>Hey, <em>{first}</em></h1><button className="ah-help" onClick={logout}><Icon n="logout" size={18} />Log out</button></div>
+              <div className="ah-tiles">
+                <button className="ah-tile" onClick={() => go('profile')}><Icon n="user" size={24} /><span>Profile</span></button>
+                <button className="ah-tile" onClick={() => go('orders')}><Icon n="package" size={24} /><span>My Orders</span>{orders.length > 0 && <i>{orders.length}</i>}</button>
+                <button className="ah-tile" onClick={() => go('wishlist')}><Icon n="heart" size={24} /><span>Wishlist</span>{wishlist.length > 0 && <i>{wishlist.length}</i>}</button>
+                <button className="ah-tile" onClick={openDrawer}><Icon n="bag" size={24} /><span>Cart</span>{count > 0 && <i>{count}</i>}</button>
+              </div>
+            </div>
             <div className="dash-hello"><div><span className="dash-eyebrow">My account</span><h1>Welcome back, <em>{first}</em></h1><p>Track your orders, saved favourites and details, all in one place.</p></div><Link to="/collections/all" className="btn">Continue shopping</Link></div>
-            <div className="dash-card">
+            <div className="dash-card ov-recent">
               <div className="dc-h"><h2>Recent orders</h2>{orders.length > 3 && <button className="link" onClick={() => go('orders')}>View all</button>}</div>
               {orders.length === 0
                 ? <div className="dash-empty"><Icon n="bag" size={40} /><h3>No orders yet</h3><p>Your cute finds will show up here.</p><Link to="/collections/all" className="btn">Start shopping</Link></div>
@@ -334,7 +352,7 @@ export function Account() {
             <div className="dash-hello"><div><h1>My orders</h1><p>Track and review everything you’ve ordered.</p></div></div>
             {orders.length === 0
               ? <div className="dash-card"><div className="dash-empty"><Icon n="bag" size={40} /><h3>No orders yet</h3><p>Your cute finds will show up here.</p><Link to="/collections/all" className="btn">Start shopping</Link></div></div>
-              : orders.map((o) => <OrderCard key={o.id} o={o} />)}
+              : <div className="dash-card ord-list">{orders.map((o) => <OrderRow key={o.id} o={o} detail />)}</div>}
           </>
         )}
 
@@ -354,6 +372,19 @@ export function Account() {
           </>
         )}
       </section>
+    </div>
+  )
+}
+
+export function OrderDetail() {
+  const { id } = useParams()
+  const { user, orders } = useStore()
+  if (!user) return <Navigate to="/" replace />
+  const o = orders.find((x) => String(x.id) === id)
+  return (
+    <div className="container section narrow">
+      <Link to="/account?tab=orders" className="od-back"><Icon n="chevR" size={16} sw={2.2} /> My orders</Link>
+      {o ? <OrderCard o={o} /> : <div className="empty small"><Icon n="search" size={38} /><h3>Order not found</h3><p>It may belong to a different account.</p><Link to="/account?tab=orders" className="btn">Back to my orders</Link></div>}
     </div>
   )
 }
