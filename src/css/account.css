@@ -423,3 +423,10 @@ label.fld>input:-webkit-autofill,label.fld>input:-webkit-autofill:focus{-webkit-
 .wl-art .wl-spark{stroke:#ffb400;stroke-width:3}
 .wl-art .wl-bag{transform-origin:80px 130px}
 .dash-tabs .tab-ov{display:none}
+@media(min-width:768px){.container.dash{min-height:760px}}
+@media(min-width:1024px){.container.dash{min-height:460px}}
+/* desktop/tablet: details on the left, saved addresses on the right */
+@media(min-width:900px){
+  .pf{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+  .pf-addrs{margin-top:0}
+}

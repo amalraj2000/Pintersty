@@ -324,3 +324,4 @@
 @keyframes nyPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
 @media(prefers-reduced-motion:reduce){.ny-conf i,.ny-year{animation:none}.ny-conf i{opacity:.8}}
 @media(max-width:767px){.ft{margin-top:160px}}
+@media(min-width:768px){.ft{margin-top:240px}}
