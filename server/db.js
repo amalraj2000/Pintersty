@@ -88,8 +88,8 @@ const insProduct = (p) => {
     : []
   const options = cleanOptions(p.options)
   return {
-    sql: `INSERT OR REPLACE INTO products (id,handle,name,category,price,mrp,stock,emoji,image,images,colors,description,is_new,popular,gift,status,bg,rating,reviews,options) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-    args: [p.id, p.handle, p.name, p.category, p.price, p.mrp ?? p.price, p.stock ?? 0, p.emoji ?? '', primaryImage, JSON.stringify(images), JSON.stringify(colors), p.description ?? '', p.isNew ? 1 : 0, p.popular ? 1 : 0, p.gift ? 1 : 0, p.status ?? 'active', p.bg ?? '#ffd6e8', String(p.rating ?? '4.5'), p.reviews ?? 0, JSON.stringify(options)],
+    sql: `INSERT OR REPLACE INTO products (id,handle,name,category,price,mrp,stock,emoji,image,images,colors,description,is_new,popular,gift,status,bg,rating,reviews,options,featured,fresh) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    args: [p.id, p.handle, p.name, p.category, p.price, p.mrp ?? p.price, p.stock ?? 0, p.emoji ?? '', primaryImage, JSON.stringify(images), JSON.stringify(colors), p.description ?? '', p.isNew ? 1 : 0, p.popular ? 1 : 0, p.gift ? 1 : 0, p.status ?? 'active', p.bg ?? '#ffd6e8', String(p.rating ?? '4.5'), p.reviews ?? 0, JSON.stringify(options), (p.featured ?? (p.popular || p.isNew)) ? 1 : 0, (p.fresh ?? p.isNew) ? 1 : 0],
   }
 }
 const insCategory = (c, i = 0) => ({
@@ -111,6 +111,8 @@ const MIGRATIONS = [
   `ALTER TABLE admins ADD COLUMN photo TEXT DEFAULT ''`,
   `ALTER TABLE products ADD COLUMN options TEXT DEFAULT '[]'`,
   `ALTER TABLE orders ADD COLUMN idem_key TEXT`,
+  `ALTER TABLE products ADD COLUMN featured INTEGER DEFAULT 0`,
+  `ALTER TABLE products ADD COLUMN fresh INTEGER DEFAULT 0`,
   `CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_idem ON orders(idem_key) WHERE idem_key IS NOT NULL`,
   `CREATE INDEX IF NOT EXISTS idx_orders_date ON orders(date DESC)`,
   `CREATE INDEX IF NOT EXISTS idx_orders_cust_id ON orders(json_extract(customer,'$.customerId'))`,
@@ -142,7 +144,12 @@ export function ensure() {
       }
     }
     for (const sql of MIGRATIONS) {
-      try { await c.execute(sql) } catch { /* column already exists */ }
+      try {
+        await c.execute(sql)
+        // first run of the new home-page flags: keep today's home page the same (Featured = popular or new, Fresh Drops = new)
+        if (sql.includes('ADD COLUMN featured')) await c.execute('UPDATE products SET featured = CASE WHEN popular=1 OR is_new=1 THEN 1 ELSE 0 END')
+        if (sql.includes('ADD COLUMN fresh')) await c.execute('UPDATE products SET fresh = is_new')
+      } catch { /* column already exists */ }
     }
     const [cats, set] = await Promise.all([c.execute('SELECT COUNT(*) n FROM categories'), c.execute('SELECT COUNT(*) n FROM settings')])
     const stmts = []
@@ -184,6 +191,8 @@ export const mapProduct = (r) => {
     isNew: !!r.is_new,
     popular: !!r.popular,
     gift: !!r.gift,
+    featured: !!r.featured,
+    fresh: !!r.fresh,
     status: r.status,
     bg: r.bg,
     rating: r.rating,

@@ -57,7 +57,7 @@ function checkVariant(p, text) {
   }
   return out.join(', ')
 }
-const PRODUCT_COLS = `id,handle,name,category,price,mrp,stock,emoji,${MARK('image')} AS image,(SELECT json_group_array(${MARK('value')}) FROM json_each(CASE WHEN json_valid(images) THEN images ELSE '[]' END)) AS images,colors,options,description,is_new,popular,gift,status,bg,rating,reviews`
+const PRODUCT_COLS = `id,handle,name,category,price,mrp,stock,emoji,${MARK('image')} AS image,(SELECT json_group_array(${MARK('value')}) FROM json_each(CASE WHEN json_valid(images) THEN images ELSE '[]' END)) AS images,colors,options,description,is_new,popular,gift,featured,fresh,status,bg,rating,reviews`
 const CATEGORY_COLS = `slug,name,emoji,color,${MARK('image')} AS image,subs,status,position`
 const isMark = (v) => typeof v === 'string' && v.startsWith('__d:')
 const slimProduct = (p) => {

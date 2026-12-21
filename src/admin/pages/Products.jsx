@@ -19,6 +19,8 @@ const blank = {
   isNew: false,
   popular: false,
   gift: false,
+  featured: false,
+  fresh: false,
   status: 'active',
 }
 
@@ -273,9 +275,6 @@ export default function Products() {
               const photoCount = normalizeImages(p).length
               const colorCount = normalizeColors(p.colors).length
               const meta = [
-                p.isNew && 'New',
-                p.popular && 'Popular',
-                p.gift && 'Gift',
                 photoCount > 1 && `${photoCount} photos`,
                 colorCount > 0 && `${colorCount} color${colorCount === 1 ? '' : 's'}`,
               ].filter(Boolean)
@@ -288,6 +287,18 @@ export default function Products() {
             },
           },
           { key: 'cat', label: 'Category', render: (p) => catName(p.category) },
+          {
+            key: 'tags',
+            label: 'Home tags',
+            render: (p) => (
+              <div className="tagcell">
+                {p.gift && <Badge s="gift">Gift pick</Badge>}
+                {p.featured && <Badge s="featured">Featured</Badge>}
+                {p.fresh && <Badge s="fresh">Fresh drop</Badge>}
+                {!p.gift && !p.featured && !p.fresh && <span className="adm-mute">—</span>}
+              </div>
+            ),
+          },
           {
             key: 'price',
             label: 'Price',
@@ -502,9 +513,9 @@ export default function Products() {
 
             <div className="af span checks">
               {[
-                ['isNew', 'New arrival'],
-                ['popular', 'Popular pick'],
                 ['gift', 'Gift pick'],
+                ['featured', 'Featured product'],
+                ['fresh', 'Fresh drop'],
               ].map(([k, l]) => (
                 <label key={k}>
                   <input

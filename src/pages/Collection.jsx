@@ -41,7 +41,8 @@ function Teddy() {
 
 export function resolve(slug) {
   if (slug === 'all') return { title: 'All Products', list: products, desc: DESC.all }
-  if (slug === 'new-arrivals') return { title: 'Fresh Drops', list: products.filter((p) => p.isNew), desc: DESC['new-arrivals'] }
+  if (slug === 'new-arrivals') return { title: 'Fresh Drops', list: products.filter((p) => p.fresh), desc: DESC['new-arrivals'] }
+  if (slug === 'featured') return { title: 'Featured Products', list: products.filter((p) => p.featured), desc: DESC.popular }
   if (slug === 'popular') return { title: 'Crowd Favourites', list: products.filter((p) => p.popular), desc: DESC.popular }
   if (slug === 'gift-picks') return { title: 'Gift Picks', list: products.filter((p) => p.gift), desc: DESC['gift-picks'] }
   const m = slug.match(/^under-(\d+)$/)

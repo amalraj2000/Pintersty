@@ -16,6 +16,7 @@ const PRESET_LIST = [
 const COLLECTION_LINKS = [
   '/collections/new-arrivals',
   '/collections/popular',
+  '/collections/featured',
   '/collections/gift-picks',
   '/collections/all',
   '/collections/cute-stationery',
