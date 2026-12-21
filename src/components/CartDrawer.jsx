@@ -31,7 +31,7 @@ const CARD_SPARKS = Array.from({ length: 16 }, (_, i) => ({
 }))
 
 export default function CartDrawer() {
-  const { drawer, closeDrawer, lines, subtotal, count, setQty, removeFromCart } = useStore()
+  const { drawer, closeDrawer, lines, subtotal, count, setQty, removeFromCart, goCheckout } = useStore()
   const target = FREE_SHIP || 1000
   const shipFee = SHIP_FEE || 60
   const remaining = Math.max(0, target - subtotal)
@@ -190,7 +190,7 @@ export default function CartDrawer() {
             <div className="row"><span>Total <small>(Taxes included)</small></span><b className="tabular-nums pr">{money(subtotal)}</b></div>
             <div className="drawer-btns">
               <Link to="/cart" className="dbtn dbtn-soft" onClick={closeDrawer} aria-label="View full pouch"><Icon n="bag" size={18} /> View pouch</Link>
-              <Link to="/checkout" className="dbtn dbtn-main" onClick={closeDrawer}>Check out <Icon n="chevR" size={18} sw={2.6} /></Link>
+              <button type="button" className="dbtn dbtn-main" onClick={() => { closeDrawer(); goCheckout() }}>Check out <Icon n="chevR" size={18} sw={2.6} /></button>
             </div>
           </div>
         )}

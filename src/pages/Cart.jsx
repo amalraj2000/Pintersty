@@ -7,7 +7,7 @@ import { money, FREE_SHIP, SHIP_FEE } from '../data/products.js'
 export const shipping = (sub) => (sub === 0 || sub >= FREE_SHIP ? 0 : SHIP_FEE)
 
 export default function Cart() {
-  const { lines, subtotal, setQty, removeFromCart } = useStore()
+  const { lines, subtotal, setQty, removeFromCart, goCheckout } = useStore()
   if (!lines.length) return <div className="container section center"><h1 className="page-h">Your cart is empty</h1><Link to="/collections/all" className="btn">Continue shopping</Link></div>
   return (
     <div className="container section">
@@ -28,7 +28,7 @@ export default function Cart() {
           <div className="row"><span>Subtotal</span><b className="pr">{money(subtotal)}</b></div>
           <div className="row"><span>Shipping</span><b className="pr">{shipping(subtotal) ? money(shipping(subtotal)) : 'Free'}</b></div>
           <div className="row total"><span>Total</span><b className="pr">{money(subtotal + shipping(subtotal))}</b></div>
-          <Link to="/checkout" className="btn block">Check out</Link>
+          <button type="button" className="btn block" onClick={goCheckout}>Check out</button>
         </aside>
       </div>
     </div>

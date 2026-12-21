@@ -57,7 +57,7 @@ function RouteProgress({ pathname }) {
 
 export default function App({ ready = true }) {
   const { pathname } = useLocation()
-  const { toast } = useStore()
+  const { toast, dismissToast } = useStore()
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
 
   useAutoReveal(pathname + (ready ? '1' : '0'))
@@ -140,7 +140,13 @@ export default function App({ ready = true }) {
       <AuthModal />
       {!bare && <MobileBar />}
       {!bare && <WhatsApp />}
-      {toast && <div className="toast">{toast}</div>}
+      {toast && (
+        <div className="toast" role="status" aria-live="polite" key={toast}>
+          {(() => { const bad = /^(please|could not|couldn|sorry|only|no |enter|invalid)/i.test(toast); return <span className={`ti${bad ? ' bad' : ''}`}><Icon n={bad ? 'close' : 'check'} size={15} sw={2.4} /></span> })()}
+          <p>{toast}</p>
+          <button type="button" onClick={dismissToast} aria-label="Close"><Icon n="close" size={14} /></button>
+        </div>
+      )}
     </>
   )
 }

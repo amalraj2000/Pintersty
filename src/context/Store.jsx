@@ -57,12 +57,11 @@ export function StoreProvider({ children }) {
     const subtotal = lines.reduce((s, l) => s + l.product.price * l.qty, 0)
     const count = lines.reduce((s, l) => s + l.qty, 0)
     return {
-      cart, lines, subtotal, count, wishlist, user, orders, drawer, toast,
+      cart, lines, subtotal, count, wishlist, user, orders, drawer, toast, dismissToast: () => setToast(''),
       openDrawer: () => setDrawer(true), closeDrawer: () => setDrawer(false),
       auth, openAuth: (mode = 'login') => setAuth({ mode }), closeAuth: () => setAuth(null),
       addToCart: (id, qty = 1, open = true, color = '') => {
         if (!variantComplete(byId(id), color)) { setToast('Please choose your options first'); return false }
-        if (!user) { setAuth({ mode: 'signup', pending: { id, qty, open, color } }); return true }
         setCart((c) => c.some((l) => l.id === id && (l.color || '') === color) ? c.map((l) => l.id === id && (l.color || '') === color ? { ...l, qty: l.qty + qty } : l) : [...c, { id, qty, color }])
         if (open) setDrawer(true)
         return true
@@ -76,12 +75,15 @@ export function StoreProvider({ children }) {
         setCustomerToken(token); setUser(customer)
         const pending = auth?.pending
         setAuth(null)
-        if (pending) {
+        if (pending?.checkout) { navigate('/checkout'); return }
+        if (pending?.id != null) {
           const pc = pending.color || ''
           setCart((c) => c.some((l) => l.id === pending.id && (l.color || '') === pc) ? c.map((l) => l.id === pending.id && (l.color || '') === pc ? { ...l, qty: l.qty + pending.qty } : l) : [...c, { id: pending.id, qty: pending.qty, color: pc }])
           if (pending.open) setDrawer(true)
         }
       },
+      // buying needs an account: guests are asked to log in first and then continue to checkout
+      goCheckout: () => { if (!user) { setAuth({ mode: 'login', pending: { checkout: true } }); return false } navigate('/checkout'); return true },
       logout: () => setAskOut(true),
       setPhoto: async (photo) => {
         const r = await api('/api/customer/photo', { method: 'PUT', customer: true, body: { photo } })

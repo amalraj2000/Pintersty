@@ -10,7 +10,7 @@ import { api } from '../api.js'
 import { cachedAddrs, fetchAddrs } from '../data/addresses.js'
 
 export default function Checkout() {
-  const { lines, subtotal, placeOrder, user } = useStore()
+  const { lines, subtotal, placeOrder, user, openAuth } = useStore()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [placed, setPlaced] = useState(null)
@@ -93,6 +93,14 @@ export default function Checkout() {
     document.body
   )
 
+  // checking out needs an account (direct visits to /checkout too)
+  if (!user && !placed) return (
+    <section className="container section center">
+      <h1 className="page-h">Log in to continue</h1>
+      <p>Your cart is saved. Log in or sign up to place your order.</p>
+      <button type="button" className="btn" onClick={() => openAuth('login')}>Log in / Sign up</button>
+    </section>
+  )
   if (!lines.length) return <>{done}<section className="container section center"><h1 className="page-h">Your cart is empty</h1><Link className="btn" to="/collections/all">Continue shopping</Link></section></>
 
   return (

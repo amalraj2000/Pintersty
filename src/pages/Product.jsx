@@ -67,7 +67,7 @@ function PopWrap({ children }) {
 export default function Product() {
   const { handle } = useParams()
   const product = byHandle(handle)
-  const { addToCart, toggleWish, wishlist } = useStore()
+  const { addToCart, toggleWish, wishlist, goCheckout } = useStore()
   const [qty, setQty] = useState(1)
   const [activeImg, setActiveImg] = useState(0)
   const [activeColor, setActiveColor] = useState(-1)
@@ -199,7 +199,7 @@ export default function Product() {
               {!product.soldOut && <div className="qpill"><button aria-label="Decrease quantity" onClick={() => setQty((n) => Math.max(1, n - 1))}>−</button><span>{qty}</span><button aria-label="Increase quantity" onClick={() => setQty((n) => Math.min(product.stock || 1, n + 1))}>+</button></div>}
               {!product.soldOut && <div className="pdp-buy">
                 <button className="btn pdp-add" onClick={() => guard() && addToCart(product.id, qty, true, variant)}>Add to cart</button>
-                <button className="btn ghost pdp-add" onClick={() => { if (guard() && addToCart(product.id, qty, false, variant)) nav('/checkout') }}>Buy it now</button>
+                <button className="btn ghost pdp-add" onClick={() => { if (guard() && addToCart(product.id, qty, false, variant)) goCheckout() }}>Buy it now</button>
               </div>}
           </>
           <p className="muted pdp-safe">Guaranteed safe checkout</p>

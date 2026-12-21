@@ -13,19 +13,12 @@ const PRESET_LIST = [
   ['promo-cozy', 'Cozy Corner'],
 ]
 
-const COLLECTION_LINKS = [
-  '/collections/new-arrivals',
-  '/collections/popular',
-  '/collections/featured',
-  '/collections/gift-picks',
-  '/collections/all',
-  '/collections/cute-stationery',
-  '/collections/soft-toys-plushies',
-  '/collections/home-room-decor',
-  '/collections/drinkware-kitchen',
-  '/collections/beauty-fashion',
-  '/collections/charms-keychains',
-  '/collections/gifts-surprises',
+const LINK_OPTIONS = [
+  ['/collections/featured', 'Featured Products'],
+  ['/collections/new-arrivals', 'Fresh Drops'],
+  ['/collections/all', 'Shop (all products)'],
+  ['/collections/gift-picks', 'Gift Picks'],
+  ['/collections/popular', 'Crowd Favourites'],
 ]
 
 const TABS = [
@@ -129,6 +122,9 @@ function BannerSlideCard({
   onNotify,
   label,
 }) {
+  const { categories } = useAdmin()
+  // fixed pages first, then every category from the store
+  const linkOptions = [...LINK_OPTIONS, ...(categories || []).map((c) => [`/collections/${c.slug}`, c.name])]
   const { notify } = useAdmin()
   const [drag, setDrag] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -326,12 +322,19 @@ function BannerSlideCard({
             />
           </Field>
           <Field label="Button link">
-            <input
-              list="pt-collection-links"
-              value={banner.ctaLink || ''}
-              onChange={(e) => onChange({ ctaLink: e.target.value })}
-              placeholder="/collections/new-arrivals"
-            />
+            {(() => {
+              const v = banner.ctaLink || ''
+              const known = linkOptions.some(([h]) => h === v)
+              return (
+                <>
+                  <select value={known ? v : '__custom'} onChange={(e) => onChange({ ctaLink: e.target.value === '__custom' ? (known ? '/' : v) : e.target.value })}>
+                    {linkOptions.map(([h, l]) => <option key={h} value={h}>{l}</option>)}
+                    <option value="__custom">Custom link…</option>
+                  </select>
+                  {!known && <input style={{ marginTop: 8 }} value={v} onChange={(e) => onChange({ ctaLink: e.target.value })} placeholder="/collections/… or https://…" />}
+                </>
+              )
+            })()}
           </Field>
           <Field
             label="Custom image URL"
@@ -529,11 +532,6 @@ export default function Settings() {
 
   return (
     <form onSubmit={save} className="set-shell" noValidate>
-      <datalist id="pt-collection-links">
-        {COLLECTION_LINKS.map((href) => (
-          <option key={href} value={href} />
-        ))}
-      </datalist>
 
       <div className="mod-head">
         <div className="mod-head-txt">
