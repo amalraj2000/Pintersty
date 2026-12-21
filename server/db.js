@@ -112,6 +112,13 @@ const MIGRATIONS = [
   `ALTER TABLE products ADD COLUMN options TEXT DEFAULT '[]'`,
   `ALTER TABLE orders ADD COLUMN idem_key TEXT`,
   `CREATE TABLE IF NOT EXISTS coupons (code TEXT PRIMARY KEY, type TEXT NOT NULL DEFAULT 'percent', value REAL NOT NULL, min_order REAL DEFAULT 0, max_discount REAL DEFAULT 0, usage_limit INTEGER DEFAULT 0, used INTEGER DEFAULT 0, expires TEXT DEFAULT '', active INTEGER DEFAULT 1, created TEXT)`,
+  `ALTER TABLE orders ADD COLUMN pay_status TEXT`,
+  `ALTER TABLE orders ADD COLUMN coupon TEXT`,
+  `ALTER TABLE orders ADD COLUMN rzp_order_id TEXT`,
+  `ALTER TABLE orders ADD COLUMN rzp_payment_id TEXT`,
+  `CREATE TABLE IF NOT EXISTS transactions (id TEXT PRIMARY KEY, order_id TEXT, rzp_order_id TEXT, rzp_payment_id TEXT, amount REAL, currency TEXT DEFAULT 'INR', status TEXT DEFAULT 'created', method TEXT DEFAULT '', error TEXT DEFAULT '', created TEXT, paid_at TEXT)`,
+  `CREATE INDEX IF NOT EXISTS idx_tx_created ON transactions(created DESC)`,
+  `CREATE INDEX IF NOT EXISTS idx_tx_order ON transactions(order_id)`,
   `ALTER TABLE products ADD COLUMN featured INTEGER DEFAULT 0`,
   `ALTER TABLE products ADD COLUMN fresh INTEGER DEFAULT 0`,
   `CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_idem ON orders(idem_key) WHERE idem_key IS NOT NULL`,
@@ -206,7 +213,9 @@ export const mapProduct = (r) => {
   }
 }
 export const mapCategory = (r) => ({ slug: r.slug, name: r.name, emoji: r.emoji, color: r.color, image: r.image || '', subs: parseJsonArr(r.subs), status: r.status })
-export const mapOrder = (r) => ({ id: r.id, date: r.date, status: r.status, payment: r.payment, total: Number(r.total), discount: Number(r.discount || 0), customer: JSON.parse(r.customer || '{}'), items: JSON.parse(r.items || '[]'), tracking: JSON.parse(r.tracking || '{}') })
+export const mapOrder = (r) => ({ id: r.id, date: r.date, status: r.status, payment: r.payment, total: Number(r.total), discount: Number(r.discount || 0), customer: JSON.parse(r.customer || '{}'), items: JSON.parse(r.items || '[]'), tracking: JSON.parse(r.tracking || '{}'),
+  // older online orders (before real payments) have no pay_status: they count as paid
+  payStatus: r.pay_status || (r.payment === 'cod' ? 'cod' : 'paid'), rzpPaymentId: r.rzp_payment_id || '' })
 export const mapReview = (r) => ({ id: Number(r.id), productId: Number(r.product_id), name: r.name, rating: Number(r.rating), text: r.text, date: r.date, status: r.status })
 export const mapAdmin = (r) => ({ id: Number(r.id), name: r.name, email: r.email, phone: r.phone, role: r.role, perms: parseJsonArr(r.perms), status: r.status, created: r.created, photo: r.photo || '' })
 

@@ -5,6 +5,7 @@ import { productImg } from '../../data/images.js'
 import { Badge, Stats, Svg, fdate, fmt } from '../ui.jsx'
 
 export const STATUSES = ['Processing', 'Packed', 'Shipped', 'Delivered', 'Cancelled']
+// 'Pending' (online order waiting for payment) is set by the system, never picked by hand
 
 const RANGES = [
   ['7', '7D'],

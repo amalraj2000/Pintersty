@@ -4,6 +4,7 @@ import { db, ensure, checkPassword, hashPassword, insProduct, insCategory, insRe
 import { defaultSettings } from '../src/data/seed.js'
 import { offload } from './r2.js'
 import { okImage, okLink, weakPassword, fingerprint, throttled, noteFail, clearFails, clientIp, sharedLimit, softLimit } from './security.js'
+import { rzpEnabled, rzpKeyId, createRzpOrder, fetchRzpPayment, verifyPaymentSignature, verifyWebhookSignature } from './razorpay.js'
 import { mapCoupon, couponDiscount, couponLabel, cleanCouponBody } from './coupons.js'
 import { validateCheckout, validateAddress, rules, cleanPhone } from '../src/data/validate.js'
 
@@ -111,12 +112,13 @@ const fail = (code, msg, fields) => { throw new HttpError(code, msg, fields) }
 
 async function readBody(req, limit = 262144) {
   if (req.body && typeof req.body === 'object') return req.body
-  if (typeof req.body === 'string' && req.body) { if (req.body.length > limit) fail(413, 'That request is too large.'); try { return JSON.parse(req.body) } catch { fail(400, 'The request was not valid JSON.') } }
+  if (typeof req.body === 'string' && req.body) { if (req.body.length > limit) fail(413, 'That request is too large.'); req.rawBody = req.body; try { return JSON.parse(req.body) } catch { fail(400, 'The request was not valid JSON.') } }
   const declared = Number(req.headers?.['content-length'] || 0)
   if (declared > limit) fail(413, 'That request is too large.')
   const chunks = []; let size = 0
   for await (const c of req) { size += c.length; if (size > limit) fail(413, 'That request is too large.'); chunks.push(c) }
   const text = Buffer.concat(chunks).toString()
+  req.rawBody = text // the payment webhook is signed over these exact bytes
   if (!text) return {}
   try { const j = JSON.parse(text); return j && typeof j === 'object' ? j : {} } catch { fail(400, 'The request was not valid JSON.') }
 }
@@ -174,6 +176,36 @@ const ORDER_STATUSES = ['Processing', 'Packed', 'Shipped', 'Delivered', 'Cancell
 const REVIEW_STATUSES = ['pending', 'approved', 'rejected']
 let _lastId = 0
 const nextId = () => { const now = Date.now(); _lastId = now > _lastId ? now : _lastId + 1; return _lastId }
+// ---- online payments: an order is created first as 'Pending' (stock held), then Razorpay confirms it
+const PENDING_MINUTES = 30
+const nowIso = () => new Date().toISOString()
+// give back the stock + coupon use of an unpaid order and mark it cancelled (only if it is still pending)
+async function cancelUnpaid(c, ordId, reason) {
+  const r = await c.execute({ sql: "UPDATE orders SET status='Cancelled', pay_status='failed' WHERE id=? AND status='Pending' AND COALESCE(pay_status,'')='pending'", args: [ordId] })
+  if (!r.rowsAffected) return false
+  const o = (await c.execute({ sql: 'SELECT items, coupon FROM orders WHERE id=?', args: [ordId] })).rows[0]
+  const items = JSON.parse(o?.items || '[]'), per = {}
+  items.forEach((i) => { per[i.id] = (per[i.id] || 0) + Number(i.qty) })
+  await c.batch([
+    ...Object.entries(per).map(([pid, qty]) => ({ sql: 'UPDATE products SET stock = stock + ? WHERE id=?', args: [qty, Number(pid)] })),
+    ...(o?.coupon ? [{ sql: 'UPDATE coupons SET used = MAX(0, used - 1) WHERE code=?', args: [o.coupon] }] : []),
+    { sql: "UPDATE transactions SET status='failed', error=? WHERE order_id=? AND status='created'", args: [String(reason || 'Payment not completed').slice(0, 200), ordId] },
+  ], 'write')
+  return true
+}
+const expireStalePending = async (c) => {
+  const cutoff = new Date(Date.now() - PENDING_MINUTES * 60000).toISOString()
+  const r = await c.execute({ sql: "SELECT id FROM orders WHERE status='Pending' AND COALESCE(pay_status,'')='pending' AND date < ? LIMIT 20", args: [cutoff] })
+  for (const x of r.rows) await cancelUnpaid(c, x.id, 'Payment window expired')
+}
+async function markPaid(c, ord, paymentId) {
+  let method = ''
+  try { method = String((await fetchRzpPayment(paymentId)).method || '') } catch { /* the signature already proved the payment */ }
+  const up = await c.execute({ sql: "UPDATE orders SET pay_status='paid', status=CASE WHEN status IN ('Pending','Cancelled') THEN 'Processing' ELSE status END, rzp_payment_id=? WHERE id=? AND COALESCE(pay_status,'')<>'paid'", args: [paymentId, ord.id] })
+  await c.execute({ sql: "UPDATE transactions SET status='paid', rzp_payment_id=?, method=?, paid_at=?, error='' WHERE order_id=? AND rzp_order_id=?", args: [paymentId, method, nowIso(), ord.id, ord.rzp_order_id] })
+  return up.rowsAffected > 0
+}
+
 const orderId = () => 'PT' + String(Math.floor(1e6 + Math.random() * 9e6))
 const publicOrder = (o) => ({ id: o.id, date: o.date, status: o.status, payment: o.payment, total: o.total, discount: o.discount, items: o.items, tracking: o.tracking })
 
@@ -212,7 +244,7 @@ async function route(req, res) {
       const RULES = [
         ['POST', /^orders$/, 'order', 8, 600], ['GET', /^orders\/track$/, 'track', 20, 600], ['POST', /^orders\/lookup$/, 'lookup', 30, 600],
         ['POST', /^reviews$/, 'review', 5, 3600], ['POST', /^subscribe$/, 'sub', 6, 3600],
-        ['POST', /^coupons\/validate$/, 'coupon', 40, 600], ['POST', /^customer\/signup$/, 'signup', 8, 3600], ['POST', /^customer\/login$/, 'clogin', 30, 900], ['POST', /^admin\/(login|setup)$/, 'alogin', 30, 900],
+        ['POST', /^coupons\/validate$/, 'coupon', 40, 600], ['POST', /^payments\//, 'pay', 80, 600], ['POST', /^customer\/signup$/, 'signup', 8, 3600], ['POST', /^customer\/login$/, 'clogin', 30, 900], ['POST', /^admin\/(login|setup)$/, 'alogin', 30, 900],
         ['*', /^customer\//, 'cust', 120, 600],
       ]
       let hit = null
@@ -277,6 +309,31 @@ async function route(req, res) {
         return sendDataUri(res, seg[3] === 'i' ? row.image : row.images?.[Number(seg[3])], 'p/' + seg[2] + '/' + seg[3])
       }
     }
+    if (m === 'GET' && key === 'payments/config') return send(res, 200, { online: rzpEnabled() })
+    if (m === 'POST' && key === 'payments/verify') {
+      const ordId = String(body.orderId || ''), rid = String(body.razorpay_order_id || ''), pid = String(body.razorpay_payment_id || '')
+      const ord = (await c.execute({ sql: 'SELECT * FROM orders WHERE id=? AND rzp_order_id=?', args: [ordId, rid] })).rows[0]
+      if (!ord || !verifyPaymentSignature(rid, pid, String(body.razorpay_signature || ''))) fail(400, 'We could not verify this payment. If money was deducted it will be refunded.')
+      await markPaid(c, ord, pid)
+      return send(res, 200, { ok: true, order: publicOrder(mapOrder((await c.execute({ sql: 'SELECT * FROM orders WHERE id=?', args: [ordId] })).rows[0])) })
+    }
+    if (m === 'POST' && key === 'payments/fail') {
+      const ordId = String(body.orderId || ''), rid = String(body.razorpay_order_id || '')
+      const ord = (await c.execute({ sql: 'SELECT id FROM orders WHERE id=? AND rzp_order_id=?', args: [ordId, rid] })).rows[0]
+      if (ord) await cancelUnpaid(c, ordId, String(body.reason || 'Payment cancelled'))
+      return send(res, 200, { ok: true })
+    }
+    if (m === 'POST' && key === 'payments/webhook') {
+      // Razorpay -> us (set the same secret in RAZORPAY_WEBHOOK_SECRET): confirms payments even if the customer closed the tab
+      const raw = req.rawBody || ''
+      if (!verifyWebhookSignature(raw, String(req.headers['x-razorpay-signature'] || ''))) fail(400, 'Bad signature.')
+      const pay = body?.payload?.payment?.entity
+      if (body.event === 'payment.captured' && pay?.order_id && pay?.id) {
+        const ord = (await c.execute({ sql: 'SELECT * FROM orders WHERE rzp_order_id=?', args: [pay.order_id] })).rows[0]
+        if (ord) await markPaid(c, ord, pay.id)
+      }
+      return send(res, 200, { ok: true })
+    }
     if (m === 'POST' && key === 'coupons/validate') {
       const code = String(body.code || '').trim().toUpperCase()
       if (!/^[A-Z0-9_-]{1,20}$/.test(code)) fail(400, 'That discount code looks invalid.')
@@ -314,6 +371,8 @@ async function route(req, res) {
       if (!items.length) fail(400, 'Your cart is empty.')
       const settings = await getSettings()
       if (payment === 'cod' && !settings.codEnabled) fail(400, 'Cash on delivery is not available.')
+      if (payment === 'online' && !rzpEnabled()) fail(400, 'Online payment is not available right now.')
+      if (payment === 'online') await expireStalePending(c)
       const merged = new Map()
       for (const i of items) {
         const pid = Number(i?.id)
@@ -349,7 +408,7 @@ async function route(req, res) {
       const freeShip = Math.max(0, Number(settings.freeShip) || 0)
       const shipFee = Math.max(0, Number(settings.shipFee) || 0)
       const ship = subtotal >= freeShip ? 0 : shipFee
-      const order = { id: orderId(), date: new Date().toISOString(), status: 'Processing', payment, total: subtotal - discount + ship, discount, customer, items: lines.map((l) => ({ id: l.p.id, name: l.p.name, qty: l.qty, price: l.p.price, ...(l.color ? { color: l.color } : {}) })), tracking: {} }
+      const order = { id: orderId(), date: new Date().toISOString(), status: payment === 'online' ? 'Pending' : 'Processing', payment, total: subtotal - discount + ship, discount, customer, items: lines.map((l) => ({ id: l.p.id, name: l.p.name, qty: l.qty, price: l.p.price, ...(l.color ? { color: l.color } : {}) })), tracking: {} }
       // the full name they gave at checkout becomes their account name
       if (customer.customerId) { try { await c.execute({ sql: 'UPDATE customers SET name=? WHERE id=? AND name<>?', args: [customer.name, customer.customerId, customer.name] }) } catch (e) { console.error('name update failed', e) } }
       let savedAddressId = null
@@ -359,11 +418,11 @@ async function route(req, res) {
       // therefore never both take the last unit (the stock check and the write are not separated by any gap).
       const entries = Object.entries(perProduct).map(([pid, qty]) => [Number(pid), qty])
       const enough = entries.map(() => "(SELECT COUNT(*) FROM products WHERE id=? AND status='active' AND stock>=?)=1").join(' AND ')
-      const ordArgs = [order.id, order.date, order.status, order.payment, order.total, order.discount, JSON.stringify(customer), JSON.stringify(order.items), '{}', idem]
+      const ordArgs = [order.id, order.date, order.status, order.payment, order.total, order.discount, JSON.stringify(customer), JSON.stringify(order.items), '{}', idem, payment === 'online' ? 'pending' : 'cod', usedCode && discount ? usedCode : null]
       let results
       try {
         results = await c.batch([
-          { sql: `INSERT INTO orders (id,date,status,payment,total,discount,customer,items,tracking,idem_key) SELECT ?,?,?,?,?,?,?,?,?,? WHERE ${enough}`, args: [...ordArgs, ...entries.flatMap(([pid, qty]) => [pid, qty])] },
+          { sql: `INSERT INTO orders (id,date,status,payment,total,discount,customer,items,tracking,idem_key,pay_status,coupon) SELECT ?,?,?,?,?,?,?,?,?,?,?,? WHERE ${enough}`, args: [...ordArgs, ...entries.flatMap(([pid, qty]) => [pid, qty])] },
           ...entries.map(([pid, qty]) => ({ sql: 'UPDATE products SET stock = stock - ? WHERE id=? AND EXISTS (SELECT 1 FROM orders WHERE id=?)', args: [qty, pid, order.id] })),
           ...(usedCode && discount ? [{ sql: 'UPDATE coupons SET used = used + 1 WHERE code=? AND EXISTS (SELECT 1 FROM orders WHERE id=?)', args: [usedCode, order.id] }] : []),
         ], 'write')
@@ -374,6 +433,19 @@ async function route(req, res) {
       if (!results[0].rowsAffected) fail(409, 'Sorry, an item in your order just sold out or has less stock than you asked for. Please review your cart.')
       // the catalog cache is NOT cleared per order (that would rebuild the 1 MB catalog on every sale at peak); stock shown may lag up to 15s, the real check happens above
       if (_mem.cat) _mem.cat.t = Math.min(_mem.cat.t, Date.now() - 10000) // let it refresh within ~5s instead
+      if (order.payment === 'online') {
+        try {
+          const ro = await createRzpOrder(order.id, order.total, { orderId: order.id })
+          await c.batch([
+            { sql: 'UPDATE orders SET rzp_order_id=? WHERE id=?', args: [ro.id, order.id] },
+            { sql: "INSERT INTO transactions (id,order_id,rzp_order_id,amount,currency,status,created) VALUES (?,?,?,?,?,'created',?)", args: [ro.id, order.id, ro.id, order.total, 'INR', nowIso()] },
+          ], 'write')
+          return send(res, 201, { ...publicOrder(order), pay: { keyId: rzpKeyId(), rzpOrderId: ro.id, amount: ro.amount, currency: ro.currency } })
+        } catch (e) {
+          await cancelUnpaid(c, order.id, 'Could not start payment')
+          fail(502, 'We could not start the payment. Please try again in a moment.')
+        }
+      }
       return send(res, 201, publicOrder(order))
     }
     if (m === 'GET' && key === 'orders/track') {
@@ -383,7 +455,7 @@ async function route(req, res) {
     if (m === 'POST' && key === 'orders/lookup') {
       const ids = (body.ids || []).slice(0, 50).map(String)
       if (!ids.length) return send(res, 200, { orders: [] })
-      const r = await c.execute({ sql: `SELECT * FROM orders WHERE id IN (${ids.map(() => '?').join(',')})`, args: ids })
+      const r = await c.execute({ sql: `SELECT * FROM orders WHERE COALESCE(pay_status,'')<>'failed' AND id IN (${ids.map(() => '?').join(',')})`, args: ids })
       return send(res, 200, { orders: r.rows.map((x) => publicOrder(mapOrder(x))) })
     }
 
@@ -460,7 +532,7 @@ async function route(req, res) {
     if (m === 'GET' && key === 'customer/me') return send(res, 200, { customer: await requireCustomer(req) })
     if (m === 'GET' && key === 'customer/orders') {
       const me = await requireCustomer(req)
-      const r = await c.execute({ sql: "SELECT * FROM orders WHERE json_extract(customer,'$.customerId')=? OR lower(json_extract(customer,'$.email'))=? ORDER BY date DESC LIMIT 100", args: [me.id, me.email] })
+      const r = await c.execute({ sql: "SELECT * FROM orders WHERE COALESCE(pay_status,'')<>'failed' AND (json_extract(customer,'$.customerId')=? OR lower(json_extract(customer,'$.email'))=?) ORDER BY date DESC LIMIT 100", args: [me.id, me.email] })
       const ids = r.rows.map((x) => x.id)
       const done = ids.length ? await c.execute({ sql: `SELECT order_id, product_id FROM reviews WHERE order_id IN (${ids.map(() => '?').join(',')})`, args: ids }) : { rows: [] }
       const rv = {}; done.rows.forEach((d) => { (rv[d.order_id] ||= []).push(Number(d.product_id)) })
@@ -584,6 +656,12 @@ async function route(req, res) {
         const r = await c.execute({ sql: 'UPDATE customers SET status=? WHERE id=?', args: [st, id] })
         if (!r.rowsAffected) fail(404, 'Customer not found.')
         return send(res, 200, { ok: true, status: st })
+      }
+      if (m === 'GET' && key === 'admin/transactions') {
+        await need('orders')
+        await expireStalePending(c)
+        const r = await c.execute("SELECT t.*, json_extract(o.customer,'$.name') AS cname, json_extract(o.customer,'$.email') AS cemail FROM transactions t LEFT JOIN orders o ON o.id=t.order_id ORDER BY t.created DESC LIMIT 1000")
+        return send(res, 200, { enabled: rzpEnabled(), transactions: r.rows.map((x) => ({ id: x.id, orderId: x.order_id, paymentId: x.rzp_payment_id || '', amount: Number(x.amount), currency: x.currency, status: x.status, method: x.method || '', error: x.error || '', created: x.created, paidAt: x.paid_at || '', customer: x.cname || '', email: x.cemail || '' })) })
       }
       if (m === 'GET' && key === 'admin/coupons') {
         await need('coupons')

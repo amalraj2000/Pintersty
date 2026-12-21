@@ -8,6 +8,8 @@ function escapeCsv(val) {
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 
+const payLabel = (o) => (o.payment === 'cod' ? 'Cash on delivery' : o.payStatus === 'paid' ? 'Paid online' : o.payStatus === 'failed' ? 'Online payment failed' : 'Awaiting online payment')
+
 export default function Orders() {
   const { orders, settings, updateOrder, deleteOrder, notify } = useAdmin()
   const [sel, setSel] = useState(null)
@@ -79,7 +81,7 @@ export default function Orders() {
       fdate(o.date),
       name(o),
       o.customer?.email || '',
-      o.payment === 'cod' ? 'Cash on delivery' : 'Paid online',
+      payLabel(o),
       o.status,
       o.total,
       o.tracking?.courier || '',
@@ -162,7 +164,7 @@ export default function Orders() {
             label: 'Payment',
             render: (o) => (
               <span className={`ord-pay ${o.payment === 'cod' ? 'cod' : 'online'}`}>
-                {o.payment === 'cod' ? 'COD' : 'Online'}
+                {o.payment === 'cod' ? 'COD' : o.payStatus === 'paid' ? 'Online' : o.payStatus === 'failed' ? 'Failed' : 'Unpaid'}
               </span>
             ),
           },
@@ -216,7 +218,7 @@ export default function Orders() {
       {sel && (
         <Modal
           title={`Order #${sel.id}`}
-          subtitle={`${fdate(sel.date)} · ${sel.payment === 'cod' ? 'Cash on delivery' : 'Paid online'}`}
+          subtitle={`${fdate(sel.date)} · ${payLabel(sel)}`}
           onClose={() => !saving && setSel(null)}
           wide
           flush
@@ -273,8 +275,8 @@ export default function Orders() {
                   <div className="od-addr-card">
                     <div className="od-addr-head">
                       <strong>Shipping address</strong>
-                      <Badge s={sel.payment === 'cod' ? 'cod' : 'paid'}>
-                        {sel.payment === 'cod' ? 'COD' : 'Paid'}
+                      <Badge s={sel.payment === 'cod' ? 'cod' : sel.payStatus === 'paid' ? 'paid' : sel.payStatus === 'failed' ? 'cancelled' : 'pending'}>
+                        {sel.payment === 'cod' ? 'COD' : sel.payStatus === 'paid' ? 'Paid' : sel.payStatus === 'failed' ? 'Failed' : 'Awaiting payment'}
                       </Badge>
                     </div>
                     <p className="addr">

@@ -101,8 +101,17 @@ export function StoreProvider({ children }) {
         const order = await api('/api/orders', { method: 'POST', customer: true, retries: 2, timeout: 30000, body: { idempotencyKey: details.idempotencyKey, items: lines.map((l) => ({ id: l.id, qty: l.qty, color: l.color || '' })), customer: details.customer, payment: details.payment, code: details.code, addressId: details.addressId } })
         if (user && details.customer?.name) setUser((u) => (u ? { ...u, name: details.customer.name } : u)) // keep the account name in step with the name used at checkout
         const saved = { ...order, customer: details.customer }
+        if (order.pay) return saved // online payment: the order only joins the account (and the cart only empties) once Razorpay confirms it
         setOrders((o) => [saved, ...o]); setCart([]); return saved
       },
+      // after Razorpay confirms the payment: check the signature with the server, then finish the order
+      confirmOnline: async (order, resp) => {
+        const r = await api('/api/payments/verify', { method: 'POST', timeout: 30000, retries: 2, body: { orderId: order.id, ...resp } })
+        const saved = { ...order, ...r.order, customer: order.customer }; delete saved.pay
+        setOrders((o) => [saved, ...o.filter((x) => x.id !== saved.id)]); setCart([]); return saved
+      },
+      // the customer closed the payment window or it failed: release the held stock, keep the cart
+      abandonOnline: (order, reason) => api('/api/payments/fail', { method: 'POST', body: { orderId: order.id, razorpay_order_id: order.pay?.rzpOrderId, reason } }).catch(() => {}),
     }
   }, [cart, wishlist, user, orders, drawer, toast, auth])
 

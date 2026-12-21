@@ -9,6 +9,14 @@ import { rules, validateCheckout } from '../data/validate.js'
 import { api } from '../api.js'
 import { cachedAddrs, fetchAddrs } from '../data/addresses.js'
 
+// Razorpay's checkout script is only fetched when someone actually pays online
+let rzpScript
+const loadRazorpay = () => (window.Razorpay ? Promise.resolve() : (rzpScript ||= new Promise((ok, no) => {
+  const s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js'; s.onload = ok
+  s.onerror = () => { rzpScript = null; no(new Error('Could not load the payment window. Check your connection and try again.')) }
+  document.head.appendChild(s)
+})))
+
 // numbers that roll up/down to their new value instead of jumping
 function Roll({ value, prefix = '' }) {
   const [shown, setShown] = useState(value)
@@ -29,7 +37,9 @@ function Roll({ value, prefix = '' }) {
 }
 
 export default function Checkout() {
-  const { lines, subtotal, placeOrder, user, openAuth } = useStore()
+  const { lines, subtotal, placeOrder, confirmOnline, abandonOnline, user, openAuth } = useStore()
+  const [onlineOn, setOnlineOn] = useState(false)
+  useEffect(() => { api('/api/payments/config').then((r) => setOnlineOn(!!r.online)).catch(() => {}) }, [])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [placed, setPlaced] = useState(null)
@@ -107,6 +117,33 @@ export default function Checkout() {
     try {
       idemRef.current ||= (crypto.randomUUID?.() || String(Date.now()) + Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9_-]/g, '')
       const order = await placeOrder({ idempotencyKey: idemRef.current, customer: v.customer, payment: v.payment, code: v.code, addressId: typeof sel === 'number' ? sel : null })
+      if (order.pay) {
+        // online: open Razorpay; the order is confirmed only after its signed reply is verified by our server
+        await loadRazorpay()
+        const paid = await new Promise((resolve) => {
+          const rz = new window.Razorpay({
+            key: order.pay.keyId, amount: order.pay.amount, currency: order.pay.currency, order_id: order.pay.rzpOrderId,
+            name: 'Pintersty', description: `Order #${order.id}`,
+            prefill: { name: v.customer.name, email: v.customer.email, contact: v.customer.phone },
+            theme: { color: '#e6287c' },
+            handler: (resp) => resolve({ resp }),
+            modal: { ondismiss: () => resolve({ dismissed: true }), escape: true },
+          })
+          rz.on('payment.failed', (f) => resolve({ failed: f?.error?.description || 'Payment failed' }))
+          rz.open()
+        })
+        if (!paid.resp) {
+          await abandonOnline(order, paid.failed || 'Payment cancelled')
+          idemRef.current = null // a fresh attempt makes a fresh order
+          setError(paid.failed ? `Payment failed: ${paid.failed}. You were not charged. Please try again.` : 'Payment was cancelled. Your cart is safe, try again when you are ready.')
+          return
+        }
+        const confirmed = await confirmOnline(order, paid.resp)
+        idemRef.current = null
+        setPlaced(confirmed)
+        setTimeout(() => navigate('/account', { state: { orderId: order.id } }), 2600)
+        return
+      }
       idemRef.current = null
       setPlaced(order)
       setTimeout(() => navigate('/account', { state: { orderId: order.id } }), 2600)
@@ -176,7 +213,7 @@ export default function Checkout() {
               </>) })()}
             </div>
           </fieldset>
-          <fieldset><legend>Payment</legend><label className="radio"><input type="radio" name="payment" value="cod" defaultChecked /> Cash on delivery</label><label className="radio"><input type="radio" name="payment" value="online" /> Pay online</label></fieldset>
+          <fieldset><legend>Payment</legend><label className="radio"><input type="radio" name="payment" value="cod" defaultChecked /> Cash on delivery</label>{onlineOn && <label className="radio"><input type="radio" name="payment" value="online" /> Pay online (UPI, cards, netbanking, wallets)</label>}</fieldset>
         </div>
         <aside className="summary"><h2>Order summary</h2>{lines.map(({ product, qty, color }) => <div className="row" key={product.id + '|' + (color || '')}><span>{product.name}{color ? ` (${color})` : ''} × {qty}</span><b className="pr">{money(product.price * qty)}</b></div>)}<div className="row"><span>Subtotal</span><b className="pr">{money(subtotal)}</b></div><div className="row"><span>Shipping</span><b className="pr">{shipping ? money(shipping) : 'Free'}</b></div>{discount > 0 && <div className="row disc-row" key={applied.code}><span>Discount ({applied.code})</span><b className="pr">−<Roll value={discount} /></b></div>}<div className="row total"><span>Total</span><b className="pr tot-tick" key={subtotal - discount + shipping}><Roll value={subtotal - discount + shipping} /></b></div>{discount > 0 && <div className="saved-ribbon" key={'sv' + applied.code} role="status"><span aria-hidden="true">🎉</span> You saved <b><Roll value={discount} /></b> with {applied.code}<span className="shine" aria-hidden="true" /></div>}{discount > 0 && <span className="cf-wrap" key={'cf' + applied.code} aria-hidden="true">{Array.from({ length: 26 }, (_, i) => <i key={i} style={{ '--x': `${(i * 37) % 100}%`, '--d': `${(i % 7) * 70}ms`, '--h': `${(i * 53) % 360}`, '--r': `${(i * 67) % 360}deg`, '--s': `${5 + (i % 4) * 2}px` }} />)}</span>}<label>Discount code<span className="cp-row"><input name="code" value={code} maxLength={20} onChange={(e) => { setCode(e.target.value.toUpperCase()); setApplied(null); setApplyMsg(''); live('code')(e) }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applyCode() } }} onBlur={check('code')} aria-invalid={errs.code ? 'true' : undefined} className={errs.code ? 'bad' : undefined} placeholder="Optional" autoCapitalize="characters" /><button type="button" className="btn ghost sm" onClick={() => applyCode()} disabled={applying || !code.trim()}>{applying ? 'Checking…' : applied ? 'Applied ✓' : 'Apply'}</button></span><Err f="code" />{applyMsg && <small className={`cp-msg ${applied ? 'ok pop' : 'bad shake'}`} role="status" key={applyMsg}>{applied && <span className="cp-burst" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i key={i} style={{ '--a': `${i * 36}deg`, '--h': `${(i * 37) % 360}` }} />)}</span>}{applyMsg}</small>}</label>{error && <p role="alert" className="error">{error}</p>}<div className="co-btns"><Link className="btn ghost co-ret" to="/cart">← Return to cart</Link><button type="button" className="co-total" onClick={() => document.querySelector('.summary h2')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><b className="tabular-nums pr">{money(subtotal - discount + shipping)}</b><span>{discount > 0 ? `${money(discount)} off · ` : ''}View price details</span></button><button className="btn" disabled={busy}>{busy ? 'Placing order…' : 'Place order'}</button></div></aside>
       </form>
