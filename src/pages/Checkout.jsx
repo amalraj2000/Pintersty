@@ -9,6 +9,25 @@ import { rules, validateCheckout } from '../data/validate.js'
 import { api } from '../api.js'
 import { cachedAddrs, fetchAddrs } from '../data/addresses.js'
 
+// numbers that roll up/down to their new value instead of jumping
+function Roll({ value, prefix = '' }) {
+  const [shown, setShown] = useState(value)
+  const from = useRef(value)
+  useEffect(() => {
+    if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) { setShown(value); from.current = value; return }
+    const a = from.current, b = value, t0 = performance.now()
+    let raf
+    const tick = (t) => {
+      const k = Math.min(1, (t - t0) / 800), e = 1 - Math.pow(1 - k, 3)
+      setShown(Math.round(a + (b - a) * e))
+      if (k < 1) raf = requestAnimationFrame(tick); else from.current = b
+    }
+    raf = requestAnimationFrame(tick)
+    return () => { cancelAnimationFrame(raf); from.current = b }
+  }, [value])
+  return <>{prefix}{money(shown)}</>
+}
+
 export default function Checkout() {
   const { lines, subtotal, placeOrder, user, openAuth } = useStore()
   const [error, setError] = useState('')
@@ -32,7 +51,28 @@ export default function Checkout() {
     fetchAddrs(user.email).then((l) => { if (!on) return; setAddrs(l); setSel((cur) => (cur === 'new' && !touched.current && l.length ? l[0].id : l.some((x) => x.id === cur) ? cur : l.length ? l[0].id : 'new')) }).catch(() => {}).finally(() => on && setLoadingAddrs(false))
     return () => { on = false }
   }, [user?.email])
-  const discount = code.trim().toUpperCase() === 'CUTE10' ? Math.round(subtotal * 0.1) : 0 // same rule the server applies
+  // coupons come from the admin (Coupons page); the server re-checks the code and works out the discount when the order is placed
+  const [applied, setApplied] = useState(null) // { code, discount, label }
+  const [applyMsg, setApplyMsg] = useState('')
+  const [applying, setApplying] = useState(false)
+  const discount = applied ? Math.min(applied.discount, subtotal) : 0
+  const applyCode = async (silent) => {
+    const c = code.trim().toUpperCase()
+    if (!c) { setApplied(null); setApplyMsg(''); return }
+    setApplying(true)
+    try {
+      const r = await api('/api/coupons/validate', { method: 'POST', body: { code: c, subtotal } })
+      setApplied(r); setCode(r.code); setApplyMsg(`${r.label} applied`)
+      // on phones the fixed Place-order bar covers the bottom: bring the savings banner into view above it
+      setTimeout(() => document.querySelector('.saved-ribbon')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120)
+    } catch (e) {
+      setApplied(null); setApplyMsg(e.message || 'That discount code is not valid.')
+      if (!silent) setTimeout(() => document.querySelector('.cp-msg')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120)
+    }
+    setApplying(false)
+  }
+  // the cart changed: re-check an applied code so the discount stays right
+  useEffect(() => { if (applied) applyCode(true) }, [subtotal])
   const shipping = subtotal === 0 || subtotal >= FREE_SHIP ? 0 : SHIP_FEE
 
 
@@ -138,7 +178,7 @@ export default function Checkout() {
           </fieldset>
           <fieldset><legend>Payment</legend><label className="radio"><input type="radio" name="payment" value="cod" defaultChecked /> Cash on delivery</label><label className="radio"><input type="radio" name="payment" value="online" /> Pay online</label></fieldset>
         </div>
-        <aside className="summary"><h2>Order summary</h2>{lines.map(({ product, qty, color }) => <div className="row" key={product.id + '|' + (color || '')}><span>{product.name}{color ? ` (${color})` : ''} × {qty}</span><b className="pr">{money(product.price * qty)}</b></div>)}<div className="row"><span>Subtotal</span><b className="pr">{money(subtotal)}</b></div><div className="row"><span>Shipping</span><b className="pr">{shipping ? money(shipping) : 'Free'}</b></div>{discount > 0 && <div className="row"><span>Discount (CUTE10)</span><b className="pr">−{money(discount)}</b></div>}<div className="row total"><span>Total</span><b className="pr">{money(subtotal - discount + shipping)}</b></div><label>Discount code<input name="code" value={code} maxLength={20} onChange={(e) => { setCode(e.target.value); live('code')(e) }} onBlur={check('code')} aria-invalid={errs.code ? 'true' : undefined} className={errs.code ? 'bad' : undefined} placeholder="Optional" /><Err f="code" /></label>{error && <p role="alert" className="error">{error}</p>}<div className="co-btns"><Link className="btn ghost co-ret" to="/cart">← Return to cart</Link><button type="button" className="co-total" onClick={() => document.querySelector('.summary h2')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><b className="tabular-nums pr">{money(subtotal - discount + shipping)}</b><span>{discount > 0 ? `${money(discount)} off · ` : ''}View price details</span></button><button className="btn" disabled={busy}>{busy ? 'Placing order…' : 'Place order'}</button></div></aside>
+        <aside className="summary"><h2>Order summary</h2>{lines.map(({ product, qty, color }) => <div className="row" key={product.id + '|' + (color || '')}><span>{product.name}{color ? ` (${color})` : ''} × {qty}</span><b className="pr">{money(product.price * qty)}</b></div>)}<div className="row"><span>Subtotal</span><b className="pr">{money(subtotal)}</b></div><div className="row"><span>Shipping</span><b className="pr">{shipping ? money(shipping) : 'Free'}</b></div>{discount > 0 && <div className="row disc-row" key={applied.code}><span>Discount ({applied.code})</span><b className="pr">−<Roll value={discount} /></b></div>}<div className="row total"><span>Total</span><b className="pr tot-tick" key={subtotal - discount + shipping}><Roll value={subtotal - discount + shipping} /></b></div>{discount > 0 && <div className="saved-ribbon" key={'sv' + applied.code} role="status"><span aria-hidden="true">🎉</span> You saved <b><Roll value={discount} /></b> with {applied.code}<span className="shine" aria-hidden="true" /></div>}{discount > 0 && <span className="cf-wrap" key={'cf' + applied.code} aria-hidden="true">{Array.from({ length: 26 }, (_, i) => <i key={i} style={{ '--x': `${(i * 37) % 100}%`, '--d': `${(i % 7) * 70}ms`, '--h': `${(i * 53) % 360}`, '--r': `${(i * 67) % 360}deg`, '--s': `${5 + (i % 4) * 2}px` }} />)}</span>}<label>Discount code<span className="cp-row"><input name="code" value={code} maxLength={20} onChange={(e) => { setCode(e.target.value.toUpperCase()); setApplied(null); setApplyMsg(''); live('code')(e) }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applyCode() } }} onBlur={check('code')} aria-invalid={errs.code ? 'true' : undefined} className={errs.code ? 'bad' : undefined} placeholder="Optional" autoCapitalize="characters" /><button type="button" className="btn ghost sm" onClick={() => applyCode()} disabled={applying || !code.trim()}>{applying ? 'Checking…' : applied ? 'Applied ✓' : 'Apply'}</button></span><Err f="code" />{applyMsg && <small className={`cp-msg ${applied ? 'ok pop' : 'bad shake'}`} role="status" key={applyMsg}>{applied && <span className="cp-burst" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i key={i} style={{ '--a': `${i * 36}deg`, '--h': `${(i * 37) % 360}` }} />)}</span>}{applyMsg}</small>}</label>{error && <p role="alert" className="error">{error}</p>}<div className="co-btns"><Link className="btn ghost co-ret" to="/cart">← Return to cart</Link><button type="button" className="co-total" onClick={() => document.querySelector('.summary h2')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><b className="tabular-nums pr">{money(subtotal - discount + shipping)}</b><span>{discount > 0 ? `${money(discount)} off · ` : ''}View price details</span></button><button className="btn" disabled={busy}>{busy ? 'Placing order…' : 'Place order'}</button></div></aside>
       </form>
     </section>
   )

@@ -50,7 +50,7 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS idx_addresses_customer ON addresses(customer_id)`,
   `CREATE TABLE IF NOT EXISTS admins (id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL, phone TEXT DEFAULT '', password_hash TEXT NOT NULL, role TEXT DEFAULT 'sub', perms TEXT DEFAULT '[]', status TEXT DEFAULT 'active', created TEXT)`,
 ]
-export const PERMS = ['orders', 'products', 'categories', 'reviews', 'blog', 'subscribers', 'settings']
+export const PERMS = ['orders', 'products', 'categories', 'reviews', 'blog', 'subscribers', 'coupons', 'settings']
 
 const parseJsonArr = (v) => {
   if (Array.isArray(v)) return v
@@ -111,6 +111,7 @@ const MIGRATIONS = [
   `ALTER TABLE admins ADD COLUMN photo TEXT DEFAULT ''`,
   `ALTER TABLE products ADD COLUMN options TEXT DEFAULT '[]'`,
   `ALTER TABLE orders ADD COLUMN idem_key TEXT`,
+  `CREATE TABLE IF NOT EXISTS coupons (code TEXT PRIMARY KEY, type TEXT NOT NULL DEFAULT 'percent', value REAL NOT NULL, min_order REAL DEFAULT 0, max_discount REAL DEFAULT 0, usage_limit INTEGER DEFAULT 0, used INTEGER DEFAULT 0, expires TEXT DEFAULT '', active INTEGER DEFAULT 1, created TEXT)`,
   `ALTER TABLE products ADD COLUMN featured INTEGER DEFAULT 0`,
   `ALTER TABLE products ADD COLUMN fresh INTEGER DEFAULT 0`,
   `CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_idem ON orders(idem_key) WHERE idem_key IS NOT NULL`,
@@ -157,6 +158,11 @@ export function ensure() {
       defaultCategories.forEach((x, i) => stmts.push(insCategory(x, i)))
       defaultProducts.forEach((p) => stmts.push(insProduct(p)))
       seedReviews.forEach((r) => stmts.push(insReview(r)))
+    }
+    // the one code the storefront always had (10% off) becomes a normal, editable coupon the first time
+    if (!(await c.execute("SELECT 1 FROM settings WHERE key='coupons_seeded'")).rows.length) {
+      stmts.push({ sql: "INSERT OR IGNORE INTO coupons (code,type,value,created) VALUES ('CUTE10','percent',10,?)", args: [new Date().toISOString()] })
+      stmts.push({ sql: "INSERT OR IGNORE INTO settings (key,value) VALUES ('coupons_seeded','1')", args: [] })
     }
     const flag = await c.execute("SELECT 1 FROM settings WHERE key='posts_seeded'")
     if (!flag.rows.length) {

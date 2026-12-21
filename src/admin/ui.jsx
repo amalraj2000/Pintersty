@@ -7,7 +7,7 @@ export const fmt = (n) => '₹' + Number(n || 0).toLocaleString('en-IN')
 export const fdate = (value) => value ? new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'
 
 // menu / UI icons: real line icons (the glyph map below is only a fallback for names without one)
-const ICO = { dashboard: 'dashboard', orders: 'orders', customers: 'users', products: 'box', categories: 'layers', reviews: 'star', blog: 'blog', subscribers: 'mail', admins: 'users', settings: 'settings', profile: 'user', menu: 'menu', lock: 'lock', close: 'close', check: 'check', edit: 'edit', trash: 'trash', view: 'eye', ban: 'ban', revenue: 'rupee' }
+const ICO = { dashboard: 'dashboard', orders: 'orders', customers: 'users', products: 'box', categories: 'layers', reviews: 'star', blog: 'blog', subscribers: 'mail', admins: 'users', settings: 'settings', profile: 'user', menu: 'menu', lock: 'lock', close: 'close', check: 'check', edit: 'edit', trash: 'trash', view: 'eye', ban: 'ban', revenue: 'rupee', coupons: 'tag' }
 export function Ico({ n, size = 18 }) {
   if (ICO[n]) return <Svg n={ICO[n]} size={size} sw={1.8} />
   return <span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', width: size, height: size, fontSize: size * 0.9, lineHeight: 1 }}>•</span>
@@ -51,6 +51,7 @@ export function Svg({ n, size = 16, sw = 1.9, className = '' }) {
     logout: <><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></>,
     left: <polyline points="15 18 9 12 15 6" />,
     right: <polyline points="9 18 15 12 9 6" />,
+    tag: <><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z" /><circle cx="7.5" cy="7.5" r="1.2" /></>,
     rupee: <><path d="M6 3h12" /><path d="M6 8h12" /><path d="M6 13l8.5 8" /><path d="M6 13h3a4.5 4.5 0 0 0 0-9" /></>,
     box: <><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" /><polyline points="3.27 6.96 12 12.01 20.73 6.96" /><line x1="12" y1="22.08" x2="12" y2="12" /></>,
     grid: <><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /></>,

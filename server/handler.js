@@ -4,6 +4,7 @@ import { db, ensure, checkPassword, hashPassword, insProduct, insCategory, insRe
 import { defaultSettings } from '../src/data/seed.js'
 import { offload } from './r2.js'
 import { okImage, okLink, weakPassword, fingerprint, throttled, noteFail, clearFails, clientIp, sharedLimit, softLimit } from './security.js'
+import { mapCoupon, couponDiscount, couponLabel, cleanCouponBody } from './coupons.js'
 import { validateCheckout, validateAddress, rules, cleanPhone } from '../src/data/validate.js'
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
@@ -211,7 +212,7 @@ async function route(req, res) {
       const RULES = [
         ['POST', /^orders$/, 'order', 8, 600], ['GET', /^orders\/track$/, 'track', 20, 600], ['POST', /^orders\/lookup$/, 'lookup', 30, 600],
         ['POST', /^reviews$/, 'review', 5, 3600], ['POST', /^subscribe$/, 'sub', 6, 3600],
-        ['POST', /^customer\/signup$/, 'signup', 8, 3600], ['POST', /^customer\/login$/, 'clogin', 30, 900], ['POST', /^admin\/(login|setup)$/, 'alogin', 30, 900],
+        ['POST', /^coupons\/validate$/, 'coupon', 40, 600], ['POST', /^customer\/signup$/, 'signup', 8, 3600], ['POST', /^customer\/login$/, 'clogin', 30, 900], ['POST', /^admin\/(login|setup)$/, 'alogin', 30, 900],
         ['*', /^customer\//, 'cust', 120, 600],
       ]
       let hit = null
@@ -276,6 +277,15 @@ async function route(req, res) {
         return sendDataUri(res, seg[3] === 'i' ? row.image : row.images?.[Number(seg[3])], 'p/' + seg[2] + '/' + seg[3])
       }
     }
+    if (m === 'POST' && key === 'coupons/validate') {
+      const code = String(body.code || '').trim().toUpperCase()
+      if (!/^[A-Z0-9_-]{1,20}$/.test(code)) fail(400, 'That discount code looks invalid.')
+      const cr = (await c.execute({ sql: 'SELECT * FROM coupons WHERE code=?', args: [code] })).rows[0]
+      const cp = cr ? mapCoupon(cr) : null
+      const r = couponDiscount(cp, Math.max(0, Number(body.subtotal) || 0))
+      if (!r.ok) fail(400, r.error)
+      return send(res, 200, { code, discount: r.discount, label: couponLabel(cp) })
+    }
     if (m === 'POST' && key === 'subscribe') {
       const email = String(body.email || '').trim().toLowerCase()
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 120) fail(400, 'Please enter a valid email address.')
@@ -328,7 +338,14 @@ async function route(req, res) {
       const short = lines.find((l) => l.p.stock < perProduct[l.p.id])
       if (short) fail(400, `Only ${short.p.stock} left of ${short.p.name}.`)
       const subtotal = lines.reduce((a, l) => a + l.p.price * l.qty, 0)
-      const discount = String(code).trim().toUpperCase() === 'CUTE10' ? Math.round(subtotal * 0.1) : 0
+      let discount = 0
+      const usedCode = String(code || '').trim().toUpperCase()
+      if (usedCode) {
+        const cr = (await c.execute({ sql: 'SELECT * FROM coupons WHERE code=?', args: [usedCode] })).rows[0]
+        const cd = couponDiscount(cr ? mapCoupon(cr) : null, subtotal)
+        if (!cd.ok) fail(400, cd.error)
+        discount = cd.discount
+      }
       const freeShip = Math.max(0, Number(settings.freeShip) || 0)
       const shipFee = Math.max(0, Number(settings.shipFee) || 0)
       const ship = subtotal >= freeShip ? 0 : shipFee
@@ -348,6 +365,7 @@ async function route(req, res) {
         results = await c.batch([
           { sql: `INSERT INTO orders (id,date,status,payment,total,discount,customer,items,tracking,idem_key) SELECT ?,?,?,?,?,?,?,?,?,? WHERE ${enough}`, args: [...ordArgs, ...entries.flatMap(([pid, qty]) => [pid, qty])] },
           ...entries.map(([pid, qty]) => ({ sql: 'UPDATE products SET stock = stock - ? WHERE id=? AND EXISTS (SELECT 1 FROM orders WHERE id=?)', args: [qty, pid, order.id] })),
+          ...(usedCode && discount ? [{ sql: 'UPDATE coupons SET used = used + 1 WHERE code=? AND EXISTS (SELECT 1 FROM orders WHERE id=?)', args: [usedCode, order.id] }] : []),
         ], 'write')
       } catch (e) {
         if (idem && /UNIQUE|constraint/i.test(String(e?.message))) { const dupe = await c.execute({ sql: 'SELECT * FROM orders WHERE idem_key=?', args: [idem] }); if (dupe.rows[0]) return send(res, 200, publicOrder(mapOrder(dupe.rows[0]))) }
@@ -567,6 +585,22 @@ async function route(req, res) {
         if (!r.rowsAffected) fail(404, 'Customer not found.')
         return send(res, 200, { ok: true, status: st })
       }
+      if (m === 'GET' && key === 'admin/coupons') {
+        await need('coupons')
+        const r = await c.execute('SELECT * FROM coupons ORDER BY created DESC, code')
+        return send(res, 200, { coupons: r.rows.map(mapCoupon) })
+      }
+      if (m === 'PUT' && seg[1] === 'coupons' && seg[2]) {
+        await need('coupons')
+        const r = cleanCouponBody({ ...body, code: decodeURIComponent(seg[2]) })
+        if (r.error) fail(400, r.error)
+        const x = r.coupon
+        await c.execute({ sql: `INSERT INTO coupons (code,type,value,min_order,max_discount,usage_limit,expires,active,created) VALUES (?,?,?,?,?,?,?,?,?)
+          ON CONFLICT(code) DO UPDATE SET type=excluded.type,value=excluded.value,min_order=excluded.min_order,max_discount=excluded.max_discount,usage_limit=excluded.usage_limit,expires=excluded.expires,active=excluded.active`, args: [x.code, x.type, x.value, x.minOrder, x.maxDiscount, x.usageLimit, x.expires, x.active ? 1 : 0, new Date().toISOString()] })
+        const row = (await c.execute({ sql: 'SELECT * FROM coupons WHERE code=?', args: [x.code] })).rows[0]
+        return send(res, 200, { coupon: mapCoupon(row) })
+      }
+      if (m === 'DELETE' && seg[1] === 'coupons' && seg[2]) { await need('coupons'); await c.execute({ sql: 'DELETE FROM coupons WHERE code=?', args: [decodeURIComponent(seg[2])] }); return send(res, 200, { ok: true }) }
       if (m === 'GET' && key === 'admin/subscribers') {
         await need('subscribers')
         const r = await c.execute('SELECT email, date, source FROM subscribers ORDER BY date DESC')

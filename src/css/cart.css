@@ -162,7 +162,7 @@ fieldset .stack{gap:16px}
   .co-btns .btn:not(.co-ret){flex:0 1 190px;width:auto;min-width:0;min-height:48px;padding:0 18px;font-size:15.5px;white-space:nowrap;border-radius:14px}
   body:has(.co-btns) .mbar{display:none}
   body:has(.co-btns) .wa{bottom:106px!important}
-  body:has(.co-btns){padding-bottom:98px}
+  body:has(.co-btns){padding-bottom:170px}
 }
 @media(max-width:380px){.co-btns .btn:not(.co-ret){flex-basis:150px;padding:0 12px;font-size:14.5px}.co-total b{font-size:19px}.co-total span{font-size:10.5px}}
 .summary{--sp:22px}
@@ -220,3 +220,37 @@ label input.bad,label textarea.bad,.summary input.bad{border-color:#e5484d!impor
 
 /* phones and tablets: lift the cart drawer footer a little so the buttons clear the screen's bottom edge / home indicator */
 @media(max-width:1023px){.drawer-f{padding-bottom:calc(30px + env(safe-area-inset-bottom))}}
+/* checkout: discount code + Apply */
+.cp-row{display:flex;gap:8px;align-items:stretch}.cp-row input{flex:1;min-width:0}.cp-row .btn{flex:none;min-height:0;padding:0 18px}
+.cp-msg{display:block;margin-top:6px;font-weight:600}.cp-msg.ok{color:var(--green)}.cp-msg.bad{color:#c43a4c}
+/* discount applied: row slides in, total ticks, message pops with a little burst */
+.disc-row{animation:discIn .5s var(--ease) both;border-radius:10px}
+.disc-row b{color:var(--green)}
+@keyframes discIn{0%{opacity:0;transform:translateY(-10px);background:rgba(31,169,113,.22)}60%{opacity:1;background:rgba(31,169,113,.16)}100%{transform:none;background:transparent}}
+.tot-tick{display:inline-block;animation:totTick .5s var(--ease)}
+@keyframes totTick{0%{transform:scale(1.18);color:var(--pink)}100%{transform:none}}
+.cp-msg{position:relative}
+.cp-msg.pop{animation:cpPop .45s var(--ease) both}
+@keyframes cpPop{0%{opacity:0;transform:scale(.7)}60%{transform:scale(1.08)}100%{opacity:1;transform:none}}
+.cp-msg.shake{animation:cpShake .4s}
+@keyframes cpShake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+.cp-burst{position:absolute;left:10px;top:50%;width:0;height:0;pointer-events:none}
+.cp-burst i{position:absolute;left:0;top:0;width:6px;height:6px;border-radius:50%;background:hsl(var(--h) 85% 60%);opacity:0;animation:cpBurst .8s var(--ease) forwards}
+@keyframes cpBurst{0%{opacity:1;transform:rotate(var(--a)) translateX(0) scale(1)}100%{opacity:0;transform:rotate(var(--a)) translateX(34px) scale(.3)}}
+@media(prefers-reduced-motion:reduce){.disc-row,.tot-tick,.cp-msg.pop,.cp-msg.shake,.cp-burst i{animation:none}.cp-burst{display:none}}
+/* more celebration when a coupon lands */
+.saved-ribbon{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:7px;margin:4px 0 14px;padding:11px 14px;border-radius:14px;background:linear-gradient(135deg,#e8fbf2,#d4f5e6);color:#16794f;font-weight:600;font-size:.95rem;animation:ribIn .6s var(--ease) both}
+.saved-ribbon b{font-family:var(--font-head);font-size:1.1rem}
+.saved-ribbon>span:first-child{display:inline-block;animation:ribBounce 1s .3s ease-in-out 2}
+.saved-ribbon .shine{position:absolute;top:0;bottom:0;width:60px;left:-80px;background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-18deg);animation:ribShine 1.4s .5s ease-out 1 both}
+@keyframes ribIn{0%{opacity:0;transform:translateY(-14px) scale(.9)}60%{transform:scale(1.03)}100%{opacity:1;transform:none}}
+@keyframes ribBounce{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-6px) rotate(-14deg)}60%{transform:translateY(0) rotate(10deg)}}
+@keyframes ribShine{to{left:120%}}
+.cf-wrap{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;z-index:5}
+.cf-wrap i{position:absolute;top:-14px;left:var(--x);width:var(--s);height:calc(var(--s)*1.6);border-radius:2px;background:hsl(var(--h) 85% 60%);opacity:0;animation:cfFall 2s var(--d) cubic-bezier(.3,.6,.4,1) forwards}
+@keyframes cfFall{0%{opacity:1;top:-14px;transform:rotate(var(--r))}85%{opacity:1}100%{opacity:0;top:100%;transform:rotate(calc(var(--r) + 540deg)) translateX(18px)}}
+.cp-row .btn:disabled{opacity:1}
+@media(prefers-reduced-motion:reduce){.saved-ribbon,.saved-ribbon>span,.saved-ribbon .shine{animation:none}.cf-wrap{display:none}}
+
+/* phones: the summary is not sticky, so make it the anchor the confetti falls inside (top to bottom) */
+@media(max-width:1023px){.summary{position:relative}}

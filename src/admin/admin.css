@@ -1026,3 +1026,9 @@ a.side-logo:hover .adm-brand-meta strong{color:var(--adm-pink)}
 .side nav .nav-parent:hover,.side nav .nav-parent.active{background:#fff0f5;color:var(--adm-pink)}
 .nav-parent .chev{margin-left:auto;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .2s;opacity:.55;margin-right:6px}
 .nav-sub-wrap.open .nav-parent .chev{transform:rotate(-135deg)}
+/* coupon code: looks like a tappable copy chip on hover */
+.cp-code{display:inline-flex;align-items:center;gap:7px;width:fit-content;padding:3px 9px;margin:-3px -9px;border-radius:9px;letter-spacing:.04em;cursor:pointer;transition:background .15s,color .15s}
+.cp-code svg{opacity:0;transform:translateX(-3px);transition:opacity .15s,transform .15s}
+.cp-code:hover,.cp-code:focus-visible{background:#ffe8ee;color:var(--adm-pink,#ee2761);outline:none}
+.cp-code:hover svg,.cp-code:focus-visible svg{opacity:1;transform:none}
+.cp-code:active{background:#ffd3df}
