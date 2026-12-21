@@ -216,17 +216,18 @@ function CatPanel() {
   )
 }
 
-// Top strip: a right-to-left scrolling marquee. Shipping + COD lines always follow the live store settings,
-// so they can never disagree with the cart; any other lines come from the admin's announcement text.
+// Top strip: a right-to-left scrolling marquee driven by the admin's announcement settings.
 function AnnounceBar() {
+  if (settings.announcementOn === false) return null
+  // what the admin typed in Settings > Announcement text is shown as written (split on • or |);
+  // only when it is empty do the live shipping / COD defaults appear
   const slides = (() => {
-    const ship = `Free shipping on orders over ₹${Number(FREE_SHIP).toLocaleString('en-IN')}`
     const custom = settings.announcementOn && settings.promoText
       ? String(settings.promoText).split(/[•|]/).map((t) => t.trim()).filter(Boolean)
       : []
-    const rest = custom.filter((t) => !/shipping|delivery over|orders over/i.test(t) && (settings.codEnabled || !/\bcod\b|cash on delivery/i.test(t)))
-    const list = [ship, ...rest]
-    if (!custom.length && settings.codEnabled) list.push('Cash on delivery available')
+    if (custom.length) return custom
+    const list = [`Free shipping on orders over ₹${Number(FREE_SHIP).toLocaleString('en-IN')}`]
+    if (settings.codEnabled) list.push('Cash on delivery available')
     return list
   })()
   const run = (
@@ -278,9 +279,9 @@ export default function Header() {
             {/* on the account page these two are already in the tab row, so they are not repeated */}
             {!onAccount && (<>
             <span className="d-only">{user ? <AccountMenu /> : <button type="button" className="hd-ic" onClick={() => openAuth('login')} aria-label="Log in or sign up"><Icon n="user" size={26} /><span>Account</span></button>}</span>
-            <span className="d-only">{wish}</span>
+            <span className={`d-only${user ? ' in-hide' : ''}`}>{wish}</span>
             </>)}
-            <button className={`hd-ic ${count ? 'bump' : ''}${onAccount ? ' no-d no-m' : ''}`} key={count} onClick={openDrawer} aria-label="Cart"><Icon n="bag" size={26} /><span>Cart</span>{count > 0 && <i>{count}</i>}</button>
+            <button className={`hd-ic ${count ? 'bump' : ''}${onAccount ? ' no-d no-m' : ''}${user ? ' in-hide' : ''}`} key={count} onClick={openDrawer} aria-label="Cart"><Icon n="bag" size={26} /><span>Cart</span>{count > 0 && <i>{count}</i>}</button>
           </div>
         </div>
         {!onAccount && (
