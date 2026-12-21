@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { withSeasonal, XMAS_ID, NEWYEAR_ID } from '../../data/season.js'
-import { useLocation, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAdmin } from '../adminStore.jsx'
 import { ConfirmModal, Field, IconBtn, Modal, Svg, Switch } from '../ui.jsx'
 import { defaultSettings } from '../../data/seed.js'
@@ -361,14 +361,16 @@ export default function Settings() {
   const [saving, setSaving] = useState(false)
   const [qs] = useSearchParams()
   const loc = useLocation()
-  const [tab, setTab] = useState(() => (['store', 'banners', 'shipping', 'social'].includes(qs.get('tab')) ? qs.get('tab') : 'store'))
+  const { section } = useParams()
+  const nav = useNavigate()
+  const tab = TABS.some(([id]) => id === section) ? section : 'store'
+  const setTab = (id) => nav(`/admin/settings/${id}`)
   const [removeIdx, setRemoveIdx] = useState(null)
   const [resetAll, setResetAll] = useState(false)
   const [errors, setErrors] = useState({})
   // "Turn off" in the red bar: every click switches to the right tab, scrolls to the option and focuses it
   useEffect(() => {
     if (qs.get('focus') !== 'maintenance') return
-    setTab('shipping')
     const t = setTimeout(() => {
       const el = document.getElementById('mt-row')
       if (!el) return
@@ -542,25 +544,6 @@ export default function Settings() {
           <a href="/" target="_blank" rel="noreferrer" className="abtn ghost">
             <Svg n="external" size={14} /> Open storefront
           </a>
-        </div>
-      </div>
-
-      <div className="set-bar">
-        <div className="seg-tabs" role="tablist" aria-label="Settings sections">
-          {TABS.map(([id, label, icon]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={tab === id}
-              className={tab === id ? 'active' : ''}
-              onClick={() => setTab(id)}
-            >
-              <Svg n={icon} size={15} />
-              {label}
-              {id === 'banners' && <span className="seg-count">{s.banners.length}</span>}
-            </button>
-          ))}
         </div>
       </div>
 

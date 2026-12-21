@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { AdminProvider, useAdmin } from './adminStore.jsx'
 const Login = lazy(() => import('./pages/Login.jsx'))
 const Dashboard = lazy(() => import('./pages/Dashboard.jsx'))
@@ -15,6 +15,8 @@ const Profile = lazy(() => import('./pages/Profile.jsx'))
 const Settings = lazy(() => import('./pages/Settings.jsx'))
 import { Ico } from './ui.jsx'
 import { PageLoader } from '../components/Skeleton.jsx'
+import { withSeasonal } from '../data/season.js'
+import { defaultSettings } from '../data/seed.js'
 import './admin.css'
 
 const NAV = [
@@ -22,6 +24,8 @@ const NAV = [
   { group: 'Catalog', links: [['/admin/products', 'products', 'Products', 'products'], ['/admin/categories', 'categories', 'Categories', 'categories'], ['/admin/reviews', 'reviews', 'Reviews', 'reviews'], ['/admin/blog', 'blog', 'Blog', 'blog'], ['/admin/subscribers', 'subscribers', 'Sweet drops', 'subscribers']] },
   { group: 'Manage', links: [['/admin/admins', 'admins', 'Team access', 'super'], ['/admin/settings', 'settings', 'Site settings', 'settings'], ['/admin/profile', 'profile', 'My profile']] },
 ]
+
+const SETTINGS_SUB = [['store', 'Store'], ['banners', 'Banners'], ['shipping', 'Shipping & storefront'], ['social', 'Social links']]
 
 function Guard({ perm, children }) {
   const { can, me } = useAdmin()
@@ -32,11 +36,16 @@ function Guard({ perm, children }) {
 function Shell() {
   const { me, can, settings, logout, toasts, dismiss, status, reload } = useAdmin()
   const [open, setOpen] = useState(false)
+  const [subOpen, setSubOpen] = useState(null) // null = open automatically while on a settings page
+  const nav = useNavigate()
   const { pathname } = useLocation()
   if (status === 'loading') return <PageLoader full />
   if (status === 'error') return <div className="adm-load">Couldn't reach the database.<button className="abtn" onClick={reload}>Try again</button></div>
   if (!me) return <Login />
   const brandName = settings?.storeName || 'Pinterstey'
+  const settingsTab = pathname.split('/')[3] || 'store'
+  const setOpenSub = subOpen ?? pathname.startsWith('/admin/settings')
+  const bannerCount = withSeasonal(Array.isArray(settings?.banners) && settings.banners.length ? settings.banners : defaultSettings.banners).length
   const groups = NAV.map((g) => ({ ...g, links: g.links.filter(([, , , p]) => !p || (p === 'super' ? me.role === 'super' : can(p))) })).filter((g) => g.links.length)
   const currentPage = NAV.flatMap((group) => group.links).find(([to, , , , end]) => end ? pathname === to : pathname.startsWith(to))
   return (
@@ -49,7 +58,12 @@ function Shell() {
             <small>Admin studio</small>
           </div>
         </Link>
-        <nav>{groups.map((group) => <section className="nav-group" key={group.group}><small>{group.group}</small>{group.links.map(([to, ic, label, , end]) => <NavLink key={to} to={to} end={end} onClick={() => setOpen(false)}><i><Ico n={ic} size={19} /></i>{label}</NavLink>)}</section>)}</nav>
+        <nav>{groups.map((group) => <section className="nav-group" key={group.group}><small>{group.group}</small>{group.links.map(([to, ic, label, , end]) => to === '/admin/settings' ? (
+          <div className={`nav-sub-wrap${setOpenSub ? ' open' : ''}`} key={to}>
+            <button type="button" className={`nav-parent${pathname.startsWith(to) ? ' active' : ''}`} aria-expanded={setOpenSub} onClick={() => { if (!pathname.startsWith(to)) nav('/admin/settings/store'); setSubOpen(!setOpenSub) }}><i><Ico n={ic} size={19} /></i>{label}<b className="chev" aria-hidden="true" /></button>
+            {setOpenSub && <div className="nav-sub">{SETTINGS_SUB.map(([id, l]) => <Link key={id} to={`/admin/settings/${id}`} onClick={() => setOpen(false)} className={pathname.startsWith(to) && settingsTab === id ? 'on' : ''}>{l}{id === 'banners' && <em>{bannerCount}</em>}</Link>)}</div>}
+          </div>
+        ) : <NavLink key={to} to={to} end={end} onClick={() => setOpen(false)}><i><Ico n={ic} size={19} /></i>{label}</NavLink>)}</section>)}</nav>
         <a className="view-site" href="/" target="_blank" rel="noreferrer">View storefront</a>
       </aside>
       {open && <div className="side-back" onClick={() => setOpen(false)} />}
@@ -60,7 +74,7 @@ function Shell() {
             <span className="mt-dot" aria-hidden="true" />
             <b>Maintenance mode is ON</b>
             <span className="mt-txt">· customers see a "be right back" page.</span>
-            {can('settings') && <Link to="/admin/settings?tab=shipping&focus=maintenance">Turn off</Link>}
+            {can('settings') && <Link to="/admin/settings/shipping?focus=maintenance">Turn off</Link>}
           </div>
         )}
         <header className="top">
@@ -80,7 +94,8 @@ function Shell() {
             <Route path="/admin/blog" element={<Guard perm="blog"><Blog /></Guard>} />
             <Route path="/admin/subscribers" element={<Guard perm="subscribers"><Subscribers /></Guard>} />
             <Route path="/admin/admins" element={<Guard perm="super"><Admins /></Guard>} />
-            <Route path="/admin/settings" element={<Guard perm="settings"><Settings /></Guard>} />
+            <Route path="/admin/settings" element={<Navigate to="/admin/settings/store" replace />} />
+            <Route path="/admin/settings/:section" element={<Guard perm="settings"><Settings /></Guard>} />
             <Route path="/admin/profile" element={<Profile />} />
             <Route path="*" element={<Navigate to="/admin" />} />
           </Routes></Suspense>
