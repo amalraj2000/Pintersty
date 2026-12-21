@@ -15,6 +15,16 @@ const STEPS = ['Order placed', 'Packed', 'Shipped', 'Delivered']
 const stepOf = (status) => ({ Processing: 0, Packed: 1, Shipped: 2, Delivered: 3 }[status] ?? 0)
 const eta = (iso) => new Date(new Date(iso).getTime() + 5 * 864e5).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
 
+// how the order was paid, for the customer: label + colour class (+ refunded amount when there is one)
+export function payInfo(o) {
+  if (o.payment === 'cod') return { label: 'Cash on delivery', cls: 'cod' }
+  const ref = Number(o.refunded || 0)
+  if (o.payStatus === 'refunded' || (ref > 0 && ref >= o.total - 0.001)) return { label: `Refunded ${money(ref || o.total)}`, cls: 'refunded' }
+  if (ref > 0) return { label: `Paid online · ${money(ref)} refunded`, cls: 'part' }
+  if (o.payStatus === 'pending') return { label: 'Awaiting payment', cls: 'pending' }
+  return { label: 'Paid online', cls: 'paid' }
+}
+
 export function Timeline({ status }) {
   const at = stepOf(status)
   return (
@@ -57,6 +67,7 @@ export function OrderCard({ o, track }) {
         <div><b>Order #{o.id}</b><small>{new Date(o.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</small></div>
         <span className={`pill st-${o.status.toLowerCase()}`}>{o.status}</span>
       </div>
+      <div className="oc-pay"><span className={`pay-pill ${payInfo(o).cls}`}>{payInfo(o).label}</span></div>
       {o.status !== 'Cancelled' && <Timeline status={o.status} />}
       {o.tracking?.number && <div className="oc-track"><Icon n="truck" size={16} /> {o.tracking.courier || 'Courier'} · Tracking no. <b>{o.tracking.number}</b>{o.tracking.note ? ` · ${o.tracking.note}` : ''}</div>}
       <div className="oc-items">
@@ -108,7 +119,7 @@ function OrderRow({ o, detail }) {
   return (
     <Wrap className={`dash-order${detail ? ' is-link' : ''}`} {...(detail ? { to: `/account/orders/${encodeURIComponent(o.id)}` } : {})}>
       <div className="do-thumbs">{items.slice(0, 3).map((i) => <span key={i.id}>{i.p && <Art p={i.p} />}</span>)}{items.length > 3 && <em>+{items.length - 3}</em>}</div>
-      <div className="do-main"><b>Order #{o.id}</b><small>{fmtDate(o.date, true)} · {items.reduce((n, i) => n + i.qty, 0)} item{items.reduce((n, i) => n + i.qty, 0) > 1 ? 's' : ''}</small></div>
+      <div className="do-main"><b>Order #{o.id}</b><small>{fmtDate(o.date, true)} · {items.reduce((n, i) => n + i.qty, 0)} item{items.reduce((n, i) => n + i.qty, 0) > 1 ? 's' : ''} · <span className={`pay-txt ${payInfo(o).cls}`}>{payInfo(o).label}</span></small></div>
       <span className={`pill st-${o.status.toLowerCase()}`}>{o.status}</span>
       <b className="do-total pr">{money(o.total)}</b>
       {detail ? <span className="do-link" aria-hidden="true"><Icon n="chevR" size={16} sw={2.2} /></span> : null}

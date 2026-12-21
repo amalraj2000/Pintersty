@@ -50,7 +50,7 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS idx_addresses_customer ON addresses(customer_id)`,
   `CREATE TABLE IF NOT EXISTS admins (id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL, phone TEXT DEFAULT '', password_hash TEXT NOT NULL, role TEXT DEFAULT 'sub', perms TEXT DEFAULT '[]', status TEXT DEFAULT 'active', created TEXT)`,
 ]
-export const PERMS = ['orders', 'products', 'categories', 'reviews', 'blog', 'subscribers', 'coupons', 'settings']
+export const PERMS = ['orders', 'products', 'categories', 'reviews', 'blog', 'subscribers', 'coupons', 'refunds', 'settings']
 
 const parseJsonArr = (v) => {
   if (Array.isArray(v)) return v
@@ -117,6 +117,8 @@ const MIGRATIONS = [
   `ALTER TABLE orders ADD COLUMN rzp_order_id TEXT`,
   `ALTER TABLE orders ADD COLUMN rzp_payment_id TEXT`,
   `CREATE TABLE IF NOT EXISTS transactions (id TEXT PRIMARY KEY, order_id TEXT, rzp_order_id TEXT, rzp_payment_id TEXT, amount REAL, currency TEXT DEFAULT 'INR', status TEXT DEFAULT 'created', method TEXT DEFAULT '', error TEXT DEFAULT '', created TEXT, paid_at TEXT)`,
+  `ALTER TABLE transactions ADD COLUMN refunded REAL DEFAULT 0`,
+  `CREATE TABLE IF NOT EXISTS refunds (id TEXT PRIMARY KEY, tx_id TEXT, order_id TEXT, rzp_payment_id TEXT, amount REAL, status TEXT, reason TEXT DEFAULT '', by_admin TEXT DEFAULT '', created TEXT)`,
   `CREATE INDEX IF NOT EXISTS idx_tx_created ON transactions(created DESC)`,
   `CREATE INDEX IF NOT EXISTS idx_tx_order ON transactions(order_id)`,
   `ALTER TABLE products ADD COLUMN featured INTEGER DEFAULT 0`,

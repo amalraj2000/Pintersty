@@ -34,4 +34,6 @@ async function call(method, path, body) {
 }
 // amount in rupees -> paise
 export const createRzpOrder = (orderId, rupees, notes = {}) => call('POST', '/orders', { amount: Math.round(rupees * 100), currency: 'INR', receipt: orderId, notes })
+// refund (all or part) of a captured payment; rupees -> paise
+export const refundRzpPayment = (paymentId, rupees, notes = {}) => call('POST', `/payments/${encodeURIComponent(paymentId)}/refund`, { amount: Math.round(rupees * 100), speed: 'normal', notes })
 export const fetchRzpPayment = (paymentId) => call('GET', `/payments/${encodeURIComponent(paymentId)}`)

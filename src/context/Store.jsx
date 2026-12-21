@@ -32,7 +32,7 @@ export function StoreProvider({ children }) {
     if (!orders.length) return
     api('/api/orders/lookup', { method: 'POST', body: { ids: orders.map((o) => o.id) } }).then((r) => {
       const m = Object.fromEntries(r.orders.map((o) => [o.id, o]))
-      setOrders((cur) => cur.map((o) => m[o.id] ? { ...o, status: m[o.id].status, tracking: m[o.id].tracking } : o))
+      setOrders((cur) => cur.map((o) => m[o.id] ? { ...o, status: m[o.id].status, tracking: m[o.id].tracking, payStatus: m[o.id].payStatus, refunded: m[o.id].refunded } : o))
     }).catch(() => {})
   }, [])
 

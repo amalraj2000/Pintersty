@@ -626,6 +626,7 @@ export function ConfirmModal({
   message,
   confirmLabel = 'Delete',
   cancelLabel = 'Cancel',
+  busyLabel = 'Deleting…',
   onCancel,
   onConfirm,
   busy = false,
@@ -637,7 +638,7 @@ export function ConfirmModal({
         <div className="aform-act">
           <button type="button" className="abtn ghost" disabled={busy} onClick={onCancel}>{cancelLabel}</button>
           <button type="button" className="abtn danger-btn" aria-busy={busy} disabled={busy} onClick={onConfirm}>
-            {busy ? <><span className="btn-spin" aria-hidden="true" /> Deleting…</> : confirmLabel}
+            {busy ? <><span className="btn-spin" aria-hidden="true" /> {busyLabel}</> : confirmLabel}
           </button>
         </div>
       </div>

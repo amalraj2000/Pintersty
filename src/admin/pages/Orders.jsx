@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { api } from '../../api.js'
 import { useAdmin } from '../adminStore.jsx'
 import { AdmSelect, Badge, ConfirmModal, DataTable, Field, IconBtn, Modal, Svg, fdate, fmt, Stats } from '../ui.jsx'
 import { STATUSES } from './Dashboard.jsx'
@@ -8,11 +10,15 @@ function escapeCsv(val) {
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 
-const payLabel = (o) => (o.payment === 'cod' ? 'Cash on delivery' : o.payStatus === 'paid' ? 'Paid online' : o.payStatus === 'failed' ? 'Online payment failed' : 'Awaiting online payment')
+const payLabel = (o) => (o.payment === 'cod' ? 'Cash on delivery' : o.payStatus === 'paid' ? 'Paid online' : o.payStatus === 'refunded' ? 'Refunded' : o.payStatus === 'failed' ? 'Online payment failed' : 'Awaiting online payment')
 
 export default function Orders() {
-  const { orders, settings, updateOrder, deleteOrder, notify } = useAdmin()
+  const { orders, settings, updateOrder, deleteOrder, notify, reload, can } = useAdmin()
+  const [refundAsk, setRefundAsk] = useState(false)
+  const [refundBusy, setRefundBusy] = useState(false)
+  const [refundErr, setRefundErr] = useState('')
   const [sel, setSel] = useState(null)
+  const [qs, setQs] = useSearchParams()
   const [form, setForm] = useState({})
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(null)
@@ -37,6 +43,14 @@ export default function Orders() {
     return { total, pending, delivered, cancelled, revenue }
   }, [orders])
 
+  // /admin/orders?order=PT123 (from the Transactions page) opens that order straight away
+  const wanted = qs.get('order')
+  useEffect(() => {
+    if (!wanted) return
+    const o = orders.find((x) => x.id === wanted)
+    if (o) { open(o); setQs({}, { replace: true }) }
+  }, [wanted, orders.length])
+
   const open = (o) => {
     setSel(o)
     setForm({
@@ -50,6 +64,11 @@ export default function Orders() {
   const save = async (e) => {
     e?.preventDefault()
     if (saving || !sel) return
+    // cancelling an order that was paid online means refunding it first: ask, refund, and only then is it cancelled
+    if (form.status === 'Cancelled' && sel.status !== 'Cancelled' && sel.payment === 'online' && sel.payStatus === 'paid') {
+      if (!can('refunds')) { notify('This order was paid online. Only an admin who can refund payments can cancel it.', 'error'); return }
+      setRefundErr(''); setRefundAsk(true); return
+    }
     setSaving(true)
     const err = await updateOrder(sel.id, {
       status: form.status,
@@ -60,6 +79,17 @@ export default function Orders() {
       notify('Order updated')
       setSel(null)
     }
+  }
+
+  const cancelWithRefund = async () => {
+    if (refundBusy || !sel) return
+    setRefundBusy(true); setRefundErr('')
+    try {
+      const r = await api(`/api/admin/orders/${encodeURIComponent(sel.id)}/cancel-refund`, { method: 'POST', admin: true, timeout: 30000 })
+      notify(`Refunded ${fmt(r.amount)} and cancelled order #${sel.id}`)
+      setRefundAsk(false); setSel(null); await reload()
+    } catch (x) { setRefundErr(x.message || 'The refund could not be processed, so the order was not cancelled.') }
+    setRefundBusy(false)
   }
 
   const confirmDelete = async () => {
@@ -164,7 +194,7 @@ export default function Orders() {
             label: 'Payment',
             render: (o) => (
               <span className={`ord-pay ${o.payment === 'cod' ? 'cod' : 'online'}`}>
-                {o.payment === 'cod' ? 'COD' : o.payStatus === 'paid' ? 'Online' : o.payStatus === 'failed' ? 'Failed' : 'Unpaid'}
+                {o.payment === 'cod' ? 'COD' : o.payStatus === 'paid' ? 'Online' : o.payStatus === 'refunded' ? 'Refunded' : o.payStatus === 'failed' ? 'Failed' : 'Unpaid'}
               </span>
             ),
           },
@@ -275,8 +305,8 @@ export default function Orders() {
                   <div className="od-addr-card">
                     <div className="od-addr-head">
                       <strong>Shipping address</strong>
-                      <Badge s={sel.payment === 'cod' ? 'cod' : sel.payStatus === 'paid' ? 'paid' : sel.payStatus === 'failed' ? 'cancelled' : 'pending'}>
-                        {sel.payment === 'cod' ? 'COD' : sel.payStatus === 'paid' ? 'Paid' : sel.payStatus === 'failed' ? 'Failed' : 'Awaiting payment'}
+                      <Badge s={sel.payment === 'cod' ? 'cod' : sel.payStatus === 'paid' ? 'paid' : sel.payStatus === 'refunded' ? 'draft' : sel.payStatus === 'failed' ? 'cancelled' : 'pending'}>
+                        {sel.payment === 'cod' ? 'COD' : sel.payStatus === 'paid' ? 'Paid' : sel.payStatus === 'refunded' ? 'Refunded' : sel.payStatus === 'failed' ? 'Failed' : 'Awaiting payment'}
                       </Badge>
                     </div>
                     <p className="addr">
@@ -342,6 +372,18 @@ export default function Orders() {
             </footer>
           </form>
         </Modal>
+      )}
+
+      {refundAsk && sel && (
+        <ConfirmModal
+          title="Refund and cancel this order?"
+          message={<>Order <b>#{sel.id}</b> was paid online. Cancelling it will refund <b>{fmt(Math.max(0, sel.total - (sel.refunded || 0)))}</b> to the customer's original payment method. It becomes <b>Cancelled</b> only after the refund succeeds.{refundErr && <span className="error" style={{ display: 'block', marginTop: 10 }} role="alert">{refundErr}</span>}</>}
+          confirmLabel="Refund & cancel order"
+          busyLabel="Refunding…"
+          busy={refundBusy}
+          onCancel={() => !refundBusy && setRefundAsk(false)}
+          onConfirm={cancelWithRefund}
+        />
       )}
 
       {deleting && (

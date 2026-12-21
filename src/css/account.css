@@ -430,3 +430,9 @@ label.fld>input:-webkit-autofill,label.fld>input:-webkit-autofill:focus{-webkit-
   .pf{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
   .pf-addrs{margin-top:0}
 }
+
+/* payment state on a customer's order: paid / refunded / COD */
+.pay-pill{display:inline-flex;align-items:center;padding:4px 12px;border-radius:99px;font:600 .82rem var(--font);background:#eee8ec;color:#6d5b65}
+.pay-pill.paid{background:#e3f7ec;color:#1b7a50}.pay-pill.refunded{background:#ece6ff;color:#5b3fa8}.pay-pill.part{background:#fff3d6;color:#a86a00}.pay-pill.pending{background:#fff3d6;color:#a86a00}
+.pay-txt{font-weight:600}.pay-txt.paid{color:#1b7a50}.pay-txt.refunded{color:#5b3fa8}.pay-txt.part,.pay-txt.pending{color:#a86a00}.pay-txt.cod{color:var(--muted)}
+.oc-pay{margin:8px 0 2px}

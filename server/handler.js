@@ -4,7 +4,7 @@ import { db, ensure, checkPassword, hashPassword, insProduct, insCategory, insRe
 import { defaultSettings } from '../src/data/seed.js'
 import { offload } from './r2.js'
 import { okImage, okLink, weakPassword, fingerprint, throttled, noteFail, clearFails, clientIp, sharedLimit, softLimit } from './security.js'
-import { rzpEnabled, rzpKeyId, createRzpOrder, fetchRzpPayment, verifyPaymentSignature, verifyWebhookSignature } from './razorpay.js'
+import { rzpEnabled, rzpKeyId, createRzpOrder, fetchRzpPayment, refundRzpPayment, verifyPaymentSignature, verifyWebhookSignature } from './razorpay.js'
 import { mapCoupon, couponDiscount, couponLabel, cleanCouponBody } from './coupons.js'
 import { validateCheckout, validateAddress, rules, cleanPhone } from '../src/data/validate.js'
 
@@ -179,6 +179,7 @@ const nextId = () => { const now = Date.now(); _lastId = now > _lastId ? now : _
 // ---- online payments: an order is created first as 'Pending' (stock held), then Razorpay confirms it
 const PENDING_MINUTES = 30
 const nowIso = () => new Date().toISOString()
+// (refunds: admin -> POST /api/admin/transactions/:id/refund, below)
 // give back the stock + coupon use of an unpaid order and mark it cancelled (only if it is still pending)
 async function cancelUnpaid(c, ordId, reason) {
   const r = await c.execute({ sql: "UPDATE orders SET status='Cancelled', pay_status='failed' WHERE id=? AND status='Pending' AND COALESCE(pay_status,'')='pending'", args: [ordId] })
@@ -206,8 +207,49 @@ async function markPaid(c, ord, paymentId) {
   return up.rowsAffected > 0
 }
 
+// refund (all or part) of a captured payment. The amount is reserved first so a double click can never pay out twice.
+// A full refund also cancels the order and puts its items back in stock if they have not shipped.
+async function refundPayment(c, me, tx, rawAmount, rawReason) {
+  const total = Number(tx.amount), done = Number(tx.refunded || 0), left = Math.round((total - done) * 100) / 100
+  const amount = rawAmount === undefined || rawAmount === '' ? left : Math.round(Number(rawAmount) * 100) / 100
+  if (!Number.isFinite(amount) || amount <= 0) fail(400, 'Enter a refund amount above 0.')
+  if (amount > left) fail(400, left > 0 ? `You can refund at most ₹${left} more on this payment.` : 'This payment is already fully refunded.')
+  const reason = String(rawReason || '').trim().slice(0, 200)
+  // reserve the amount first so a double click can never refund the same money twice
+  const hold = await c.execute({ sql: 'UPDATE transactions SET refunded = COALESCE(refunded,0) + ? WHERE id=? AND COALESCE(refunded,0) + ? <= amount + 0.001', args: [amount, tx.id, amount] })
+  if (!hold.rowsAffected) fail(409, 'This payment was just refunded. Refresh and check.')
+  let rr
+  try { rr = await refundRzpPayment(tx.rzp_payment_id, amount, { orderId: tx.order_id, reason }) }
+  catch (e) { await c.execute({ sql: 'UPDATE transactions SET refunded = MAX(0, COALESCE(refunded,0) - ?) WHERE id=?', args: [amount, tx.id] }); fail(502, e.message || 'Razorpay could not process the refund.') }
+  const full = done + amount >= total - 0.001
+  // a full refund cancels the order; its items go back on the shelf unless they already left (shipped / delivered)
+  const ord = full ? (await c.execute({ sql: 'SELECT status, items, coupon FROM orders WHERE id=?', args: [tx.order_id] })).rows[0] : null
+  const restock = ord && ['Processing', 'Packed', 'Pending'].includes(ord.status)
+  const per = {}; if (restock) JSON.parse(ord.items || '[]').forEach((i) => { per[i.id] = (per[i.id] || 0) + Number(i.qty) })
+  await c.batch([
+    { sql: 'INSERT INTO refunds (id,tx_id,order_id,rzp_payment_id,amount,status,reason,by_admin,created) VALUES (?,?,?,?,?,?,?,?,?)', args: [rr.id, tx.id, tx.order_id, tx.rzp_payment_id, amount, String(rr.status || 'processed'), reason, me.email || me.name || '', nowIso()] },
+    ...(full ? [{ sql: "UPDATE transactions SET status='refunded' WHERE id=?", args: [tx.id] }, { sql: "UPDATE orders SET pay_status='refunded', status='Cancelled' WHERE id=?", args: [tx.order_id] }, ...Object.entries(per).map(([pid, qty]) => ({ sql: 'UPDATE products SET stock = stock + ? WHERE id=?', args: [qty, Number(pid)] }))] : []),
+  ], 'write')
+  if (full && _mem.cat) _mem.cat.t = Math.min(_mem.cat.t, Date.now() - 10000)
+  return { ok: true, refundId: rr.id, amount, full, cancelled: !!ord }
+}
+
 const orderId = () => 'PT' + String(Math.floor(1e6 + Math.random() * 9e6))
-const publicOrder = (o) => ({ id: o.id, date: o.date, status: o.status, payment: o.payment, total: o.total, discount: o.discount, items: o.items, tracking: o.tracking })
+const publicOrder = (o) => ({ id: o.id, date: o.date, status: o.status, payment: o.payment, total: o.total, discount: o.discount, items: o.items, tracking: o.tracking, payStatus: o.payStatus, refunded: o.refunded || 0 })
+// orders -> public shape, with how much of each online payment has been refunded
+async function publicOrders(c, rows) {
+  const list = rows.map(mapOrder)
+  const online = list.filter((o) => o.payment === 'online').map((o) => o.id)
+  const sums = {}
+  if (online.length) {
+    // a handful of orders: look them up by id; a whole admin list: one grouped scan (no giant IN list)
+    const q = online.length <= 200
+      ? { sql: `SELECT order_id, SUM(COALESCE(refunded,0)) r FROM transactions WHERE order_id IN (${online.map(() => '?').join(',')}) GROUP BY order_id`, args: online }
+      : { sql: 'SELECT order_id, SUM(COALESCE(refunded,0)) r FROM transactions GROUP BY order_id', args: [] }
+    ;(await c.execute(q)).rows.forEach((x) => { sums[x.order_id] = Number(x.r) })
+  }
+  return list.map((o) => ({ ...o, refunded: sums[o.id] || 0 }))
+}
 
 // ---- resilience: a slow or failing database must never hang or crash the site
 const MAX_INFLIGHT = () => Number(process.env.MAX_INFLIGHT || 600) // requests being worked on at once, per instance (cached hot paths are exempt)
@@ -315,7 +357,7 @@ async function route(req, res) {
       const ord = (await c.execute({ sql: 'SELECT * FROM orders WHERE id=? AND rzp_order_id=?', args: [ordId, rid] })).rows[0]
       if (!ord || !verifyPaymentSignature(rid, pid, String(body.razorpay_signature || ''))) fail(400, 'We could not verify this payment. If money was deducted it will be refunded.')
       await markPaid(c, ord, pid)
-      return send(res, 200, { ok: true, order: publicOrder(mapOrder((await c.execute({ sql: 'SELECT * FROM orders WHERE id=?', args: [ordId] })).rows[0])) })
+      return send(res, 200, { ok: true, order: publicOrder((await publicOrders(c, (await c.execute({ sql: 'SELECT * FROM orders WHERE id=?', args: [ordId] })).rows))[0]) })
     }
     if (m === 'POST' && key === 'payments/fail') {
       const ordId = String(body.orderId || ''), rid = String(body.razorpay_order_id || '')
@@ -450,13 +492,13 @@ async function route(req, res) {
     }
     if (m === 'GET' && key === 'orders/track') {
       const r = await c.execute({ sql: 'SELECT * FROM orders WHERE id=?', args: [String(url.searchParams.get('id') || '').replace('#', '').toUpperCase()] })
-      return r.rows[0] ? send(res, 200, publicOrder(mapOrder(r.rows[0]))) : send(res, 404, { error: 'Order not found' })
+      return r.rows[0] ? send(res, 200, publicOrder((await publicOrders(c, [r.rows[0]]))[0])) : send(res, 404, { error: 'Order not found' })
     }
     if (m === 'POST' && key === 'orders/lookup') {
       const ids = (body.ids || []).slice(0, 50).map(String)
       if (!ids.length) return send(res, 200, { orders: [] })
       const r = await c.execute({ sql: `SELECT * FROM orders WHERE COALESCE(pay_status,'')<>'failed' AND id IN (${ids.map(() => '?').join(',')})`, args: ids })
-      return send(res, 200, { orders: r.rows.map((x) => publicOrder(mapOrder(x))) })
+      return send(res, 200, { orders: (await publicOrders(c, r.rows)).map(publicOrder) })
     }
 
     // ---------- customer accounts
@@ -536,7 +578,7 @@ async function route(req, res) {
       const ids = r.rows.map((x) => x.id)
       const done = ids.length ? await c.execute({ sql: `SELECT order_id, product_id FROM reviews WHERE order_id IN (${ids.map(() => '?').join(',')})`, args: ids }) : { rows: [] }
       const rv = {}; done.rows.forEach((d) => { (rv[d.order_id] ||= []).push(Number(d.product_id)) })
-      return send(res, 200, { orders: r.rows.map((x) => ({ ...publicOrder(mapOrder(x)), customer: mapOrder(x).customer, reviewed: rv[x.id] || [] })) })
+      return send(res, 200, { orders: (await publicOrders(c, r.rows)).map((o) => ({ ...publicOrder(o), customer: o.customer, reviewed: rv[o.id] || [] })) })
     }
     if (m === 'POST' && key === 'customer/reviews') {
       const me = await requireCustomer(req)
@@ -596,7 +638,7 @@ async function route(req, res) {
 
       if (m === 'GET' && key === 'admin/data') {
         const [prods, cats, ords, revs, adms, settings, custs, posts] = await Promise.all([c.execute(`SELECT ${PRODUCT_COLS} FROM products ORDER BY id`), c.execute(`SELECT ${CATEGORY_COLS} FROM categories ORDER BY position`), c.execute('SELECT * FROM orders ORDER BY date DESC'), c.execute('SELECT * FROM reviews ORDER BY date DESC'), me.role === 'super' ? c.execute('SELECT * FROM admins ORDER BY id') : { rows: [] }, getSettings(), can('orders') ? c.execute('SELECT * FROM customers ORDER BY id DESC') : { rows: [] }, can('blog') ? c.execute('SELECT * FROM posts ORDER BY date DESC, id DESC') : { rows: [] }])
-        return send(res, 200, { me, customers: custs.rows.map(mapCustomer), products: prods.rows.map(mapProduct).map(slimProduct), categories: cats.rows.map(mapCategory).map(slimCategory), orders: can('orders') ? ords.rows.map(mapOrder) : [], reviews: can('reviews') ? revs.rows.map(mapReview) : [], admins: adms.rows.map(mapAdmin), posts: posts.rows.map(mapPost).map(slimPost), settings })
+        return send(res, 200, { me, customers: custs.rows.map(mapCustomer), products: prods.rows.map(mapProduct).map(slimProduct), categories: cats.rows.map(mapCategory).map(slimCategory), orders: can('orders') ? await publicOrders(c, ords.rows) : [], reviews: can('reviews') ? revs.rows.map(mapReview) : [], admins: adms.rows.map(mapAdmin), posts: posts.rows.map(mapPost).map(slimPost), settings })
       }
       if (m === 'PUT' && seg[1] === 'products' && seg[2]) {
         await need('products')
@@ -661,7 +703,25 @@ async function route(req, res) {
         await need('orders')
         await expireStalePending(c)
         const r = await c.execute("SELECT t.*, json_extract(o.customer,'$.name') AS cname, json_extract(o.customer,'$.email') AS cemail FROM transactions t LEFT JOIN orders o ON o.id=t.order_id ORDER BY t.created DESC LIMIT 1000")
-        return send(res, 200, { enabled: rzpEnabled(), transactions: r.rows.map((x) => ({ id: x.id, orderId: x.order_id, paymentId: x.rzp_payment_id || '', amount: Number(x.amount), currency: x.currency, status: x.status, method: x.method || '', error: x.error || '', created: x.created, paidAt: x.paid_at || '', customer: x.cname || '', email: x.cemail || '' })) })
+        const rf = await c.execute('SELECT id, tx_id, amount, status, reason, created FROM refunds ORDER BY created DESC')
+        const byTx = {}; rf.rows.forEach((x) => { (byTx[x.tx_id] ||= []).push({ id: x.id, amount: Number(x.amount), status: x.status, reason: x.reason, created: x.created }) })
+        return send(res, 200, { enabled: rzpEnabled(), canRefund: can('refunds'), transactions: r.rows.map((x) => ({ id: x.id, orderId: x.order_id, paymentId: x.rzp_payment_id || '', refunded: Number(x.refunded || 0), refunds: byTx[x.id] || [], amount: Number(x.amount), currency: x.currency, status: x.status, method: x.method || '', error: x.error || '', created: x.created, paidAt: x.paid_at || '', customer: x.cname || '', email: x.cemail || '' })) })
+      }
+      if (m === 'POST' && seg[1] === 'transactions' && seg[2] && seg[3] === 'refund') {
+        await need('refunds')
+        const tx = (await c.execute({ sql: 'SELECT * FROM transactions WHERE id=?', args: [decodeURIComponent(seg[2])] })).rows[0]
+        if (!tx || tx.status !== 'paid' && tx.status !== 'refunded' || !tx.rzp_payment_id) fail(404, 'Only a successful payment can be refunded.')
+        return send(res, 200, await refundPayment(c, me, tx, body.amount, body.reason))
+      }
+      // cancelling an order that was paid online = refunding it: the order only becomes Cancelled once the refund has gone through
+      if (m === 'POST' && seg[1] === 'orders' && seg[2] && seg[3] === 'cancel-refund') {
+        await need('orders'); await need('refunds')
+        const ord = (await c.execute({ sql: 'SELECT status, pay_status, payment FROM orders WHERE id=?', args: [seg[2]] })).rows[0]
+        if (!ord) fail(404, 'Order not found.')
+        if (ord.status === 'Cancelled' || ord.status === 'Delivered') fail(409, `An order that is ${ord.status.toLowerCase()} can't be cancelled.`)
+        const tx = (await c.execute({ sql: "SELECT * FROM transactions WHERE order_id=? AND status='paid' AND rzp_payment_id<>'' AND amount - COALESCE(refunded,0) > 0.001 ORDER BY created DESC LIMIT 1", args: [seg[2]] })).rows[0]
+        if (!tx) fail(409, 'There is no online payment left to refund for this order.')
+        return send(res, 200, await refundPayment(c, me, tx, undefined, 'Order cancelled'))
       }
       if (m === 'GET' && key === 'admin/coupons') {
         await need('coupons')
@@ -733,8 +793,9 @@ async function route(req, res) {
         if (body.status !== undefined) {
           const st = String(body.status)
           if (!ORDER_STATUSES.includes(st)) fail(400, 'Invalid order status.')
-          const cur = (await c.execute({ sql: 'SELECT status FROM orders WHERE id=?', args: [seg[2]] })).rows[0]
+          const cur = (await c.execute({ sql: 'SELECT status, pay_status, payment FROM orders WHERE id=?', args: [seg[2]] })).rows[0]
           if (!cur) fail(404, 'Order not found.')
+          if (st === 'Cancelled' && cur.status !== 'Cancelled' && cur.payment === 'online' && cur.pay_status === 'paid') fail(409, 'This order was paid online. Cancel it by refunding the payment: it becomes cancelled once the refund succeeds.')
           const from = ORDER_STATUSES.indexOf(cur.status), to = ORDER_STATUSES.indexOf(st)
           const cancelled = cur.status === 'Cancelled'
           if (st !== cur.status && (cancelled || (cur.status === 'Delivered' && st !== 'Delivered') || (st !== 'Cancelled' && to < from))) fail(409, `An order that is ${cur.status.toLowerCase()} can't be changed to ${st.toLowerCase()}.`)

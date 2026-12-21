@@ -2,27 +2,41 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAdmin } from '../adminStore.jsx'
 import { api } from '../../api.js'
-import { Badge, DataTable, Stats, Svg, fmt } from '../ui.jsx'
+import { Badge, DataTable, Field, Modal, Stats, Svg, fmt } from '../ui.jsx'
 
-const STATUS = { paid: ['paid', 'Paid'], created: ['pending', 'Awaiting payment'], failed: ['cancelled', 'Failed'] }
+const STATUS = { paid: ['paid', 'Paid'], created: ['pending', 'Awaiting payment'], failed: ['cancelled', 'Failed'], refunded: ['draft', 'Refunded'] }
 const METHOD = { upi: 'UPI', card: 'Card', netbanking: 'Netbanking', wallet: 'Wallet', emi: 'EMI', paylater: 'Pay later' }
 const when = (t) => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) }
 
 export default function Transactions() {
-  const { notify } = useAdmin()
+  const { notify, reload } = useAdmin()
   const [data, setData] = useState(null)
+  const [rf, setRf] = useState(null) // transaction being refunded
+  const [rfAmt, setRfAmt] = useState('')
+  const [rfWhy, setRfWhy] = useState('')
+  const [rfErr, setRfErr] = useState('')
+  const [busy, setBusy] = useState(false)
 
   const load = () => api('/api/admin/transactions', { admin: true }).then(setData).catch((e) => { setData({ enabled: false, transactions: [] }); notify(e.message, 'error') })
   useEffect(() => { load() }, [])
 
   const rows = data?.transactions || []
   const stats = useMemo(() => {
-    const paid = rows.filter((t) => t.status === 'paid')
+    const paid = rows.filter((t) => t.status === 'paid' || t.status === 'refunded')
     return {
-      collected: paid.reduce((n, t) => n + t.amount, 0), paid: paid.length,
+      collected: paid.reduce((n, t) => n + t.amount - t.refunded, 0), paid: paid.length, refunded: rows.reduce((n, t) => n + t.refunded, 0),
       pending: rows.filter((t) => t.status === 'created').length, failed: rows.filter((t) => t.status === 'failed').length,
     }
   }, [rows])
+  const refund = async (e) => {
+    e.preventDefault()
+    setBusy(true); setRfErr('')
+    try {
+      const r = await api(`/api/admin/transactions/${encodeURIComponent(rf.id)}/refund`, { method: 'POST', admin: true, timeout: 30000, body: { amount: rfAmt, reason: rfWhy } })
+      notify(r.full ? `Payment fully refunded${r.cancelled ? ' and the order was cancelled' : ''}` : `Refunded ${fmt(r.amount)}`); setRf(null); await load(); if (r.full) reload() // refresh Orders: it is now cancelled
+    } catch (x) { setRfErr(x.message || 'The refund could not be processed.') }
+    setBusy(false)
+  }
   const copy = async (text) => { try { await navigator.clipboard.writeText(text); notify(`Copied ${text}`) } catch { notify('Could not copy.', 'error') } }
 
   return (
@@ -44,8 +58,9 @@ export default function Transactions() {
       )}
 
       <Stats label="Transaction summary" items={[
-        { label: 'Collected', value: fmt(stats.collected), sub: 'From successful payments' },
+        { label: 'Collected', value: fmt(stats.collected), sub: 'After refunds' },
         { label: 'Successful', value: stats.paid, sub: 'Payments received' },
+        { label: 'Refunded', value: fmt(stats.refunded), sub: 'Sent back to customers' },
         { label: 'Awaiting payment', value: stats.pending, sub: 'Opened, not finished yet' },
         { label: 'Failed', value: stats.failed, sub: 'Cancelled or declined' },
       ]} />
@@ -57,23 +72,52 @@ export default function Transactions() {
         searchText={(t) => `${t.orderId} ${t.paymentId} ${t.customer} ${t.email}`}
         empty={data === null ? 'Loading…' : 'No online payments yet.'}
         filters={[
-          { key: 'status', label: 'All statuses', options: [{ value: 'paid', label: 'Paid' }, { value: 'created', label: 'Awaiting payment' }, { value: 'failed', label: 'Failed' }], get: (t) => t.status },
+          { key: 'status', label: 'All statuses', options: [{ value: 'paid', label: 'Paid' }, { value: 'created', label: 'Awaiting payment' }, { value: 'failed', label: 'Failed' }, { value: 'refunded', label: 'Refunded' }], get: (t) => t.status },
         ]}
         columns={[
           { key: 'date', label: 'Date', render: (t) => <span>{when(t.paidAt || t.created)}</span> },
           { key: 'pay', label: 'Payment ID', render: (t) => (t.paymentId
             ? <b className="cp-code" role="button" tabIndex={0} title="Click to copy" onClick={() => copy(t.paymentId)}>{t.paymentId}<Svg n="copy" size={13} /></b>
             : <span style={{ color: '#a08d96' }}>—</span>) },
-          { key: 'order', label: 'Order', render: (t) => <Link to="/admin/orders" className="link">#{t.orderId}</Link> },
+          { key: 'order', label: 'Order', render: (t) => <Link to={`/admin/orders?order=${encodeURIComponent(t.orderId)}`} className="link">#{t.orderId}</Link> },
           { key: 'cust', label: 'Customer', render: (t) => <div className="cell2"><b>{t.customer || '—'}</b><small>{t.email}</small></div> },
           { key: 'method', label: 'Method', render: (t) => METHOD[t.method] || t.method || '—' },
           { key: 'amt', label: 'Amount', render: (t) => <b className="adm-num">{fmt(t.amount)}</b> },
           { key: 'st', label: 'Status', render: (t) => {
-            const [cls, label] = STATUS[t.status] || ['draft', t.status]
-            return <div className="cell2"><Badge s={cls}>{label}</Badge>{t.status === 'failed' && t.error && <small title={t.error}>{t.error.slice(0, 34)}</small>}</div>
+            const partly = t.status === 'paid' && t.refunded > 0
+            const [cls, label] = partly ? ['low', 'Partly refunded'] : STATUS[t.status] || ['draft', t.status]
+            return <div className="cell2"><Badge s={cls}>{label}</Badge>{t.refunded > 0 && <small>{fmt(t.refunded)} refunded</small>}{t.status === 'failed' && t.error && <small title={t.error}>{t.error.slice(0, 34)}</small>}</div>
           } },
+          { key: 'act', label: 'Actions', render: (t) => (
+            <div className="acts">
+              <Link to={`/admin/orders?order=${encodeURIComponent(t.orderId)}`} className="abtn ghost" title={`View order #${t.orderId}`}><Svg n="eye" size={14} /> View order</Link>
+              {data?.canRefund && t.paymentId && t.status === 'paid' && t.amount - t.refunded > 0.001 && (
+                <button type="button" className="abtn ghost" onClick={() => { setRf(t); setRfAmt(String(Math.round((t.amount - t.refunded) * 100) / 100)); setRfWhy(''); setRfErr('') }}>Refund</button>
+              )}
+            </div>
+          ) },
         ]}
       />
+
+      {rf && (
+        <Modal title="Refund payment" subtitle={`Order #${rf.orderId} · ${rf.paymentId}`} onClose={() => !busy && setRf(null)}>
+          <form className="aform" onSubmit={refund} noValidate>
+            <p className="span" style={{ margin: 0 }}>A full refund also cancels the order (and puts its items back in stock if they have not shipped).</p>
+            <p className="span" style={{ margin: 0 }}>Paid <b>{fmt(rf.amount)}</b>{rf.refunded > 0 && <> · already refunded <b>{fmt(rf.refunded)}</b></>}. The money goes back to the customer's original payment method, usually in 5–7 working days.</p>
+            <Field label="Refund amount (₹)" hint={`Up to ${fmt(Math.round((rf.amount - rf.refunded) * 100) / 100)}. Lower it for a partial refund.`} span>
+              <input type="number" min="1" step="any" max={rf.amount - rf.refunded} value={rfAmt} onChange={(e) => setRfAmt(e.target.value)} autoFocus />
+            </Field>
+            <Field label="Reason (optional)" span>
+              <input value={rfWhy} maxLength={200} onChange={(e) => setRfWhy(e.target.value)} placeholder="e.g. Item out of stock" />
+            </Field>
+            {rfErr && <p className="error span" role="alert">{rfErr}</p>}
+            <div className="aform-act span">
+              <button type="button" className="abtn ghost big" disabled={busy} onClick={() => setRf(null)}>Cancel</button>
+              <button type="submit" className="abtn big" aria-busy={busy} disabled={busy}>{busy ? 'Refunding…' : `Refund ${fmt(rfAmt)}`}</button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </div>
   )
 }
