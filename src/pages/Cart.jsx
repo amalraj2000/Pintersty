@@ -28,7 +28,7 @@ export default function Cart() {
           <h3>Order summary</h3>
           <GiftOffer subtotal={subtotal} />
           <div className="row"><span>Subtotal</span><b className="pr">{money(subtotal)}</b></div>
-          <div className="row"><span>Shipping</span><b className="pr">{shipping(subtotal) ? money(shipping(subtotal)) : 'Free'}</b></div>
+          <div className="row"><span>Shipping</span><b className={`pr${shipping(subtotal) ? '' : ' free-ship'}`}>{shipping(subtotal) ? money(shipping(subtotal)) : 'Free'}</b></div>
           <div className="row total"><span>Total</span><b className="pr">{money(subtotal + shipping(subtotal))}</b></div>
           <button type="button" className="btn block" onClick={goCheckout}>Check out</button>
         </aside>

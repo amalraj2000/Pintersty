@@ -10,7 +10,8 @@ export default function Slider({ children, className = '', auto = 0 }) {
     if (!auto || hold || !el || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
     const t = setInterval(() => {
       const card = el.firstElementChild
-      if (!card) return
+      if (!card || document.hidden) return
+      const rc = el.getBoundingClientRect(); if (rc.bottom < 0 || rc.top > innerHeight) return // off screen: do not animate
       const step = card.getBoundingClientRect().width + (parseFloat(getComputedStyle(el).columnGap) || 16)
       if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 4) el.scrollTo({ left: 0, behavior: 'smooth' })
       else el.scrollBy({ left: step, behavior: 'smooth' })

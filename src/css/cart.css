@@ -276,14 +276,17 @@ body.rzp-open{overflow:hidden;touch-action:none}
 .gift-offer small{color:var(--muted);font-size:.76rem}
 .gift-offer .go-bar{display:block;height:6px;border-radius:99px;background:rgba(255,255,255,.9);overflow:hidden;margin-top:3px}
 .gift-offer .go-bar u{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ff8fc0,var(--pink));transition:width .5s var(--ease)}
-.gift-offer.done{background:linear-gradient(135deg,#eafaf0,#d6f5e2);border-color:#5cc88a}
-.gift-offer.done .go-ic{color:#1f9d57}
-.gift-offer.done .go-bar u{background:linear-gradient(90deg,#6ad69a,#1f9d57)}
+.gift-offer.done{background:linear-gradient(135deg,#fff0f7,#ffe0ee);border-color:#f08cb8}
+.gift-offer.done .go-ic{color:var(--pink)}
+.gift-offer.done .go-bar u{background:linear-gradient(90deg,#ff8fc0,var(--pink))}
 .gift-offer.in-drawer{margin:10px 16px 0}
 @keyframes goBob{50%{transform:translateY(-3px) rotate(-6deg)}}
 @media(prefers-reduced-motion:reduce){.gift-offer .go-ic{animation:none}}
-.gift-offer.go-link{text-decoration:none;cursor:pointer;transition:transform .2s var(--ease),box-shadow .2s}.gift-offer.go-link:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(31,157,87,.2)}
+.gift-offer.go-link{text-decoration:none;cursor:pointer;transition:transform .2s var(--ease),box-shadow .2s}.gift-offer.go-link:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(236,36,96,.2)}
 
 /* free gift line inside a customer's order */
 .oc-gift{display:flex;gap:12px;align-items:center;margin:10px 0;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#fff0f7,#ffe0ee);border:1.5px dashed #f08cb8;color:var(--pink)}
 .oc-gift span{display:grid;gap:2px;color:var(--ink)}.oc-gift b{font:600 .95rem var(--font-head)}.oc-gift small{color:var(--muted);font-size:.8rem}
+
+/* "Free" shipping shows in green */
+.free-ship{color:#1f9d55!important}

@@ -179,8 +179,8 @@ function AccountMenu() {
     if (!open) return
     const off = (e) => { if (!ref.current?.contains(e.target)) setOpen(false) }
     const esc = (e) => { if (e.key === 'Escape') setOpen(false) }
-    document.addEventListener('mousedown', off); document.addEventListener('keydown', esc)
-    return () => { document.removeEventListener('mousedown', off); document.removeEventListener('keydown', esc) }
+    document.addEventListener('pointerdown', off); document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('pointerdown', off); document.removeEventListener('keydown', esc) }
   }, [open])
   const items = [['/account', 'Overview', 'home'], ['/account?tab=orders', 'My orders', 'package'], ['/account?tab=wishlist', 'Wishlist', 'heart'], ['/account?tab=profile', 'Profile', 'user']]
   return (
@@ -201,10 +201,19 @@ function AccountMenu() {
 // the menu opens on hover/focus; choosing a link closes it right away, and it re-opens the next time the pointer comes back
 function AllCats() {
   const [shut, setShut] = useState(false)
+  const [tap, setTap] = useState(false) // touch / click opens it too (hover does not exist on tablets)
+  const ref = useRef(null)
+  useEffect(() => {
+    if (!tap) return
+    const off = (e) => { if (!ref.current?.contains(e.target)) setTap(false) }
+    const esc = (e) => { if (e.key === 'Escape') setTap(false) }
+    document.addEventListener('pointerdown', off); document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('pointerdown', off); document.removeEventListener('keydown', esc) }
+  }, [tap])
   return (
-    <div className={`hn-drop hn-all${shut ? ' shut' : ''}`} onMouseLeave={() => setShut(false)} onMouseEnter={() => {}}
-      onClick={(e) => { if (e.target.closest('a')) { setShut(true); document.activeElement?.blur?.() } }}>
-      <button type="button" className="hn-allbtn">Categories<Icon n="chevD" size={14} sw={2.4} /></button>
+    <div ref={ref} className={`hn-drop hn-all${shut ? ' shut' : ''}${tap ? ' tap' : ''}`} onMouseLeave={() => { setShut(false); setTap(false) }}
+      onClick={(e) => { if (e.target.closest('a')) { setShut(true); setTap(false); document.activeElement?.blur?.() } }}>
+      <button type="button" className="hn-allbtn" aria-haspopup="true" aria-expanded={tap} onClick={() => { setShut(false); setTap((v) => !v) }}>Categories<Icon n="chevD" size={14} sw={2.4} /></button>
       <CatPanel />
     </div>
   )

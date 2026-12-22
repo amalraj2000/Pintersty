@@ -28,18 +28,28 @@ export function Art({ p, big, eager = false }) {
 function SlideArt({ p, eager }) {
   const list = [...new Set([p?.image, ...(Array.isArray(p?.images) ? p.images : [])].filter(Boolean))].slice(0, 5)
   const [i, setI] = useState(0)
+  const [seen, setSeen] = useState(1) // how many slides have been mounted so far: the rest are not downloaded until their turn comes
   const [hold, setHold] = useState(false)
+  const [vis, setVis] = useState(false) // only animate cards that are actually on screen (keeps scrolling smooth with many cards)
+  const box = useRef(null)
   const many = list.length > 1
   useEffect(() => {
-    if (!many || hold || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    if (!many || !box.current || !('IntersectionObserver' in window)) { setVis(true); return }
+    const io = new IntersectionObserver(([e]) => setVis(e.isIntersecting), { rootMargin: '80px' })
+    io.observe(box.current)
+    return () => io.disconnect()
+  }, [many])
+  useEffect(() => {
+    if (!many || hold || !vis || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
     let t
-    const start = setTimeout(() => { t = setInterval(() => setI((n) => (n + 1) % list.length), 1500) }, (p.id % 5) * 300)
+    const tick = () => { if (!document.hidden) setI((n) => { const k = (n + 1) % list.length; setSeen((m) => Math.max(m, Math.min(list.length, k + 2))); return k }) }
+    const start = setTimeout(() => { t = setInterval(tick, 1500) }, (p.id % 5) * 300)
     return () => { clearTimeout(start); clearInterval(t) }
-  }, [many, hold, list.length, p.id])
+  }, [many, hold, vis, list.length, p.id])
   if (!many) return <Art p={p} eager={eager} />
   return (
-    <div className="art art-photo art-slides" onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHold(true) }} onPointerLeave={() => setHold(false)}>
-      {list.map((src, n) => (
+    <div ref={box} className="art art-photo art-slides" onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHold(true) }} onPointerLeave={() => setHold(false)}>
+      {list.map((src, n) => (n < Math.max(seen, 2) || n === i) && (
         <div key={src} className={`slide ${n === i ? 'on' : ''}`} aria-hidden={n !== i}>
           <LazyImage src={src} alt={n === i ? p.name : ''} eager={eager && n === 0} />
         </div>

@@ -417,7 +417,7 @@ async function route(req, res) {
       const settings = await getSettings()
       if (payment === 'cod' && !settings.codEnabled) fail(400, 'Cash on delivery is not available.')
       if (payment === 'online' && !(rzpEnabled() && await onlineSwitch(c))) fail(400, 'Online payment is not available right now.')
-      if (payment === 'online') await expireStalePending(c)
+      const staleDone = payment === 'online' ? expireStalePending(c).catch((e) => console.error('stale sweep failed', e)) : null // runs while we read the products; awaited before the stock write so freed stock counts
       const merged = new Map()
       for (const i of items) {
         const pid = Number(i?.id)
@@ -453,21 +453,26 @@ async function route(req, res) {
       const freeShip = Math.max(0, Number(settings.freeShip) || 0)
       const shipFee = Math.max(0, Number(settings.shipFee) || 0)
       const ship = subtotal >= freeShip ? 0 : shipFee
+      if (!(subtotal - discount + ship > 0)) fail(400, 'This order total is not valid. Please review your cart.')
       const order = { id: orderId(), date: new Date().toISOString(), status: payment === 'online' ? 'Pending' : 'Processing', payment, total: subtotal - discount + ship, discount, customer, items: lines.map((l) => ({ id: l.p.id, name: l.p.name, qty: l.qty, price: l.p.price, ...(l.color ? { color: l.color } : {}) })), tracking: {} }
       // the full name they gave at checkout becomes their account name
-      if (customer.customerId) { try { await c.execute({ sql: 'UPDATE customers SET name=? WHERE id=? AND name<>?', args: [customer.name, customer.customerId, customer.name] }) } catch (e) { console.error('name update failed', e) } }
-      let savedAddressId = null
-      if (customer.customerId) { try { savedAddressId = await rememberAddress(c, customer.customerId, body.addressId, { name: customer.name, phone: customer.phone, address: customer.address, city: customer.city, pincode: customer.pincode }) } catch (e) { console.error('address save failed', e) } }
+      // these two small writes run alongside the order write instead of before it (faster checkout); awaited before we answer
+      const extras = customer.customerId ? [
+        c.execute({ sql: 'UPDATE customers SET name=? WHERE id=? AND name<>?', args: [customer.name, customer.customerId, customer.name] }).catch((e) => console.error('name update failed', e)),
+        rememberAddress(c, customer.customerId, body.addressId, { name: customer.name, phone: customer.phone, address: customer.address, city: customer.city, pincode: customer.pincode }).catch((e) => console.error('address save failed', e)),
+      ] : []
+      if (staleDone) await staleDone
       // Atomic: one batch = one database transaction. The order row is inserted ONLY IF every product still has enough
       // stock at that very moment, and stock is decremented only when that order row exists. Two simultaneous buyers can
       // therefore never both take the last unit (the stock check and the write are not separated by any gap).
       const entries = Object.entries(perProduct).map(([pid, qty]) => [Number(pid), qty])
-      const enough = entries.map(() => "(SELECT COUNT(*) FROM products WHERE id=? AND status='active' AND stock>=?)=1").join(' AND ')
+      const couponOk = usedCode && discount ? " AND (SELECT COUNT(*) FROM coupons WHERE code=? AND active=1 AND (usage_limit<=0 OR used<usage_limit))=1" : '' // the coupon's use limit is checked in the same write, so two buyers cannot both take the last use
+      const enough = entries.map(() => "(SELECT COUNT(*) FROM products WHERE id=? AND status='active' AND stock>=?)=1").join(' AND ') + couponOk
       const ordArgs = [order.id, order.date, order.status, order.payment, order.total, order.discount, JSON.stringify(customer), JSON.stringify(order.items), '{}', idem, payment === 'online' ? 'pending' : 'cod', usedCode && discount ? usedCode : null]
       let results
       try {
         results = await c.batch([
-          { sql: `INSERT INTO orders (id,date,status,payment,total,discount,customer,items,tracking,idem_key,pay_status,coupon) SELECT ?,?,?,?,?,?,?,?,?,?,?,? WHERE ${enough}`, args: [...ordArgs, ...entries.flatMap(([pid, qty]) => [pid, qty])] },
+          { sql: `INSERT INTO orders (id,date,status,payment,total,discount,customer,items,tracking,idem_key,pay_status,coupon) SELECT ?,?,?,?,?,?,?,?,?,?,?,? WHERE ${enough}`, args: [...ordArgs, ...entries.flatMap(([pid, qty]) => [pid, qty]), ...(couponOk ? [usedCode] : [])] },
           ...entries.map(([pid, qty]) => ({ sql: 'UPDATE products SET stock = stock - ? WHERE id=? AND EXISTS (SELECT 1 FROM orders WHERE id=?)', args: [qty, pid, order.id] })),
           ...(usedCode && discount ? [{ sql: 'UPDATE coupons SET used = used + 1 WHERE code=? AND EXISTS (SELECT 1 FROM orders WHERE id=?)', args: [usedCode, order.id] }] : []),
         ], 'write')
@@ -475,7 +480,8 @@ async function route(req, res) {
         if (idem && /UNIQUE|constraint/i.test(String(e?.message))) { const dupe = await c.execute({ sql: 'SELECT * FROM orders WHERE idem_key=?', args: [idem] }); if (dupe.rows[0]) return send(res, 200, publicOrder(mapOrder(dupe.rows[0]))) }
         throw e
       }
-      if (!results[0].rowsAffected) fail(409, 'Sorry, an item in your order just sold out or has less stock than you asked for. Please review your cart.')
+      await Promise.all(extras)
+      if (!results[0].rowsAffected) fail(409, 'Sorry, an item in your order just sold out, or your discount code was just fully used. Please review your cart.')
       // the catalog cache is NOT cleared per order (that would rebuild the 1 MB catalog on every sale at peak); stock shown may lag up to 15s, the real check happens above
       if (_mem.cat) _mem.cat.t = Math.min(_mem.cat.t, Date.now() - 10000) // let it refresh within ~5s instead
       if (order.payment === 'online') {

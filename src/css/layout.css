@@ -378,3 +378,10 @@
 
 /* phones: keep the footer wave clear of the Check out button on cart / checkout */
 @media(max-width:767px){body:has(.summary) .ft{margin-top:110px}}
+
+/* dropdowns: open instantly, close with a short grace delay so a small mouse slip does not shut the menu; tap/click also opens it */
+.cat-panel{transition:opacity .14s var(--ease),transform .14s var(--ease),visibility 0s linear .12s}
+.hn-drop:hover .cat-panel,.hn-drop:focus-within .cat-panel,.hn-drop.tap .cat-panel{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition-delay:0s}
+.hn-drop.shut .cat-panel{transition-delay:0s}
+.acct-pop{animation-duration:.12s}
+.dd-menu{animation-duration:.1s}
