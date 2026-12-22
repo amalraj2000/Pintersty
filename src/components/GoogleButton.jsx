@@ -25,10 +25,10 @@ export default function GoogleButton({ onLogin, onError }) {
           try { onLogin(await api('/api/customer/google', { method: 'POST', body: { credential } })) } catch (e) { onError?.(e.message || 'Google sign-in failed.') }
         },
       })
-      window.google.accounts.id.renderButton(box.current, { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', width: Math.min(340, box.current.parentElement?.clientWidth || 320) })
+      window.google.accounts.id.renderButton(box.current, { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', width: Math.max(200, Math.min(360, Math.floor(box.current.clientWidth || 280))) })
     }).catch(() => {})
     return () => { dead = true }
   }, [clientId])
   if (!clientId) return null
-  return <><div ref={box} style={{ display: 'flex', justifyContent: 'center', minHeight: 44 }} /><p className="muted" style={{ textAlign: 'center', margin: '10px 0' }}>or use email</p></>
+  return <><div ref={box} style={{ width: '100%', minWidth: 0, maxWidth: '100%', overflow: 'hidden', display: 'flex', justifyContent: 'center', minHeight: 44, boxSizing: 'border-box' }} /><p className="muted" style={{ textAlign: 'center', margin: '10px 0' }}>or use email</p></>
 }
