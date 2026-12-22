@@ -26,9 +26,9 @@
 .sw{display:flex;align-items:center;gap:4px}.sw i{width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}.sw small{color:var(--muted);font-size:.74rem}
 
 /* grid of featured cards: 5 across on desktop, scroll row on tablet/phone */
-.fgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:18px}
-@media(max-width:1100px){.fgrid{grid-template-columns:repeat(4,1fr)}}
-@media(max-width:900px){.fgrid{grid-template-columns:repeat(3,1fr)}}
+.fgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}
+@media(max-width:1100px){.fgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:900px){.fgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){
   /* phones: 2 x 2 grid of compact vertical cards */
   .fgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -152,3 +152,7 @@
 .mq-on .mq{animation:mqSlide var(--mq-t,6s) ease-in-out infinite alternate}
 @keyframes mqSlide{0%,18%{transform:translateX(0)}82%,100%{transform:translateX(calc(-1 * var(--mq-d)))}}
 @media(prefers-reduced-motion:reduce){.mq-on .mq{animation:none}.fc-name.mq-on,.pc-name.mq-on{text-overflow:ellipsis}}
+
+/* a one-line product name must never widen its card / grid column */
+.fcard,.pcard,.fc-info,.pc-info{min-width:0}
+.fc-name,.pc-name{min-width:0;max-width:100%}
