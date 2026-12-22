@@ -2,9 +2,10 @@ import crypto from 'node:crypto'
 import zlib from 'node:zlib'
 import { db, ensure, checkPassword, hashPassword, insProduct, insCategory, insReview, mapProduct, mapCategory, mapOrder, mapReview, mapAdmin, mapCustomer, cleanOptions, mapPost, insPost, PERMS } from './db.js'
 import { defaultSettings } from '../src/data/seed.js'
-import { offload } from './r2.js'
+import { offload, presignVideoPut, r2Enabled } from './r2.js'
 import { okImage, okLink, weakPassword, fingerprint, throttled, noteFail, clearFails, clientIp, sharedLimit, softLimit } from './security.js'
 import { rzpEnabled, rzpKeyId, createRzpOrder, fetchRzpPayment, refundRzpPayment, verifyPaymentSignature, verifyWebhookSignature } from './razorpay.js'
+import { parseVideo } from '../src/data/video.js'
 import { mapCoupon, couponDiscount, couponLabel, cleanCouponBody } from './coupons.js'
 import { validateCheckout, validateAddress, rules, cleanPhone } from '../src/data/validate.js'
 
@@ -59,7 +60,7 @@ function checkVariant(p, text) {
   }
   return out.join(', ')
 }
-const PRODUCT_COLS = `id,handle,name,category,price,mrp,stock,emoji,${MARK('image')} AS image,(SELECT json_group_array(${MARK('value')}) FROM json_each(CASE WHEN json_valid(images) THEN images ELSE '[]' END)) AS images,colors,options,description,is_new,popular,gift,featured,fresh,bestseller,status,bg,rating,reviews`
+const PRODUCT_COLS = `id,handle,name,category,price,mrp,stock,emoji,${MARK('image')} AS image,(SELECT json_group_array(${MARK('value')}) FROM json_each(CASE WHEN json_valid(images) THEN images ELSE '[]' END)) AS images,colors,options,description,is_new,popular,gift,featured,fresh,bestseller,video,status,bg,rating,reviews`
 const CATEGORY_COLS = `slug,name,emoji,color,${MARK('image')} AS image,subs,status,position`
 const isMark = (v) => typeof v === 'string' && v.startsWith('__d:')
 const slimProduct = (p) => {
@@ -686,6 +687,8 @@ async function route(req, res) {
         if (Array.isArray(body.images) && body.images.length > 12) fail(400, 'A product can have up to 12 photos.')
         if (Array.isArray(body.options) && body.options.length > 6) fail(400, 'A product can have up to 6 option groups (like Size, Material).')
         if (Array.isArray(body.colors) && body.colors.length > 30) fail(400, 'A product can have up to 30 colours.')
+        body.video = String(body.video || '').trim()
+        if (body.video && (!/^https:\/\//i.test(body.video) || body.video.length > 500 || !parseVideo(body.video))) fail(400, 'Video link: use a https YouTube, Vimeo or Instagram link, or a direct .mp4 / .webm file link.')
         const catSlug = String(body.category || '').trim()
         if (!catSlug) fail(400, 'Choose a category.')
         if (!(await c.execute({ sql: 'SELECT 1 FROM categories WHERE slug=?', args: [catSlug] })).rows.length) fail(400, 'That category does not exist.')
@@ -702,6 +705,14 @@ async function route(req, res) {
         await c.execute(insProduct(p)); return send(res, 200, { ok: true })
       }
       if (m === 'DELETE' && seg[1] === 'products' && seg[2]) { await need('products'); await c.execute({ sql: 'DELETE FROM products WHERE id=?', args: [Number(seg[2])] }); return send(res, 200, { ok: true }) }
+      if (m === 'POST' && key === 'admin/video-upload') {
+        await need('products')
+        const type = String(body.type || ''), size = Number(body.size) || 0
+        if (size > 40 * 1024 * 1024) fail(400, 'Video is too large (40 MB max). Trim or compress it first.')
+        const u = presignVideoPut(type)
+        if (!u) fail(400, r2Enabled() ? 'Use an MP4, WebM or MOV video.' : 'Video upload needs Cloudflare R2 to be set up.')
+        return send(res, 200, u)
+      }
       if (m === 'GET' && key === 'admin/media-check') {
         await need('products')
         const r = await c.execute("SELECT id, name, CASE WHEN image IS NULL OR image='' THEN 1 ELSE 0 END AS empty, substr(image,1,60) AS head, length(image) AS len FROM products ORDER BY id")

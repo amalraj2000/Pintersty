@@ -56,3 +56,19 @@ export async function offload(values, folder) {
   const one = async (v) => { if (typeof v !== 'string' || !v.startsWith('data:')) return v; try { return await putImage(v, folder) } catch (e) { console.error('r2:', e.message); return v } }
   return Array.isArray(values) ? Promise.all(values.map(one)) : one(values)
 }
+
+// Short-lived signed link so the admin's browser can upload ONE video file straight to R2 (Vercel functions cannot take big request bodies).
+// The bucket must allow PUT from the site (CORS). Returns { uploadUrl, publicUrl }.
+const VIDEO_EXT = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' }
+export function presignVideoPut(type, folder = 'videos') {
+  const c = cfg(); const ext = VIDEO_EXT[type]
+  if (!c || !ext) return null
+  const key = `${folder}/${crypto.randomBytes(12).toString('hex')}.${ext}`
+  const path = `/${c.bucket}/${key}`
+  const amzDate = new Date().toISOString().replace(/[:-]|\.\d{3}/g, '')
+  const scope = `${amzDate.slice(0, 8)}/auto/s3/aws4_request`
+  const q = { 'X-Amz-Algorithm': 'AWS4-HMAC-SHA256', 'X-Amz-Credential': `${c.ak}/${scope}`, 'X-Amz-Date': amzDate, 'X-Amz-Expires': '600', 'X-Amz-SignedHeaders': 'host' }
+  const query = Object.keys(q).sort().map((k) => `${enc(k)}=${enc(q[k])}`).join('&')
+  const { signature } = signV4({ method: 'PUT', path, query, headers: { host: c.host }, payloadHash: 'UNSIGNED-PAYLOAD', accessKey: c.ak, secretKey: c.sk, amzDate })
+  return { uploadUrl: `https://${c.host}${path}?${query}&X-Amz-Signature=${signature}`, publicUrl: `${c.pub}/${key}` }
+}

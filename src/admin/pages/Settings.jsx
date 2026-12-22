@@ -783,6 +783,17 @@ export default function Settings() {
                 label="Toggle newsletter signup"
               />
             </div>
+            <div className="toggle-row" style={{ marginTop: 16 }}>
+              <div className="toggle-row-txt">
+                <strong>Show "Watch &amp; Shop" video slider</strong>
+                <small>The curved, sliding video strip on the home page (below Pick Your Budget) and on product pages.</small>
+              </div>
+              <Switch
+                on={s.watchShopOn !== false}
+                onChange={(v) => setS((cur) => ({ ...cur, watchShopOn: v }))}
+                label="Toggle Watch and Shop video slider"
+              />
+            </div>
             <div className="toggle-row" id="mt-row" style={{ marginTop: 16 }}>
               <div className="toggle-row-txt">
                 <strong>Maintenance mode</strong>

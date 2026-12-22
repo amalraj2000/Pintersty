@@ -88,8 +88,8 @@ const insProduct = (p) => {
     : []
   const options = cleanOptions(p.options)
   return {
-    sql: `INSERT OR REPLACE INTO products (id,handle,name,category,price,mrp,stock,emoji,image,images,colors,description,is_new,popular,gift,status,bg,rating,reviews,options,featured,fresh,bestseller) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-    args: [p.id, p.handle, p.name, p.category, p.price, p.mrp ?? p.price, p.stock ?? 0, p.emoji ?? '', primaryImage, JSON.stringify(images), JSON.stringify(colors), p.description ?? '', p.isNew ? 1 : 0, p.popular ? 1 : 0, p.gift ? 1 : 0, p.status ?? 'active', p.bg ?? '#ffd6e8', String(p.rating ?? '4.5'), p.reviews ?? 0, JSON.stringify(options), (p.featured ?? (p.popular || p.isNew)) ? 1 : 0, (p.fresh ?? p.isNew) ? 1 : 0, p.bestseller ? 1 : 0],
+    sql: `INSERT OR REPLACE INTO products (id,handle,name,category,price,mrp,stock,emoji,image,images,colors,description,is_new,popular,gift,status,bg,rating,reviews,options,featured,fresh,bestseller,video) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    args: [p.id, p.handle, p.name, p.category, p.price, p.mrp ?? p.price, p.stock ?? 0, p.emoji ?? '', primaryImage, JSON.stringify(images), JSON.stringify(colors), p.description ?? '', p.isNew ? 1 : 0, p.popular ? 1 : 0, p.gift ? 1 : 0, p.status ?? 'active', p.bg ?? '#ffd6e8', String(p.rating ?? '4.5'), p.reviews ?? 0, JSON.stringify(options), (p.featured ?? (p.popular || p.isNew)) ? 1 : 0, (p.fresh ?? p.isNew) ? 1 : 0, p.bestseller ? 1 : 0, String(p.video || '').trim().slice(0, 500)],
   }
 }
 const insCategory = (c, i = 0) => ({
@@ -124,6 +124,7 @@ const MIGRATIONS = [
   `ALTER TABLE products ADD COLUMN featured INTEGER DEFAULT 0`,
   `ALTER TABLE products ADD COLUMN fresh INTEGER DEFAULT 0`,
   `ALTER TABLE products ADD COLUMN bestseller INTEGER DEFAULT 0`,
+  `ALTER TABLE products ADD COLUMN video TEXT DEFAULT ''`,
   `CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_idem ON orders(idem_key) WHERE idem_key IS NOT NULL`,
   `CREATE INDEX IF NOT EXISTS idx_orders_date ON orders(date DESC)`,
   `CREATE INDEX IF NOT EXISTS idx_orders_cust_id ON orders(json_extract(customer,'$.customerId'))`,
@@ -210,6 +211,7 @@ export const mapProduct = (r) => {
     featured: !!r.featured,
     fresh: !!r.fresh,
     bestseller: !!r.bestseller,
+    video: r.video || '',
     status: r.status,
     bg: r.bg,
     rating: r.rating,

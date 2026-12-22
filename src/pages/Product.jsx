@@ -6,9 +6,12 @@ import ProductCard, { BestSellerRibbon } from '../components/ProductCard.jsx'
 import { Icon, Social } from '../components/Icons.jsx'
 import { LazyImage } from '../components/Skeleton.jsx'
 import { productImg } from '../data/images.js'
+import { parseVideo } from '../data/video.js'
 import { useStore } from '../context/Store.jsx'
 import { approvedFor, reviewStats } from '../data/reviews.js'
 import { byHandle, money, products, FREE_SHIP, catalogFresh, colorNames, optionGroups } from '../data/products.js'
+import YtFrame from '../components/YtFrame.jsx'
+import WatchShop from '../components/WatchShop.jsx'
 import { NotFound } from './Static.jsx'
 import { PageLoader } from '../components/Skeleton.jsx'
 
@@ -56,6 +59,58 @@ function ShareMenu({ product, img }) {
 function PopWrap({ children }) {
   const phone = typeof window !== 'undefined' && window.matchMedia('(max-width:767px)').matches
   return phone ? createPortal(<div className="shm-sheet">{children}</div>, document.body) : <>{children}</>
+}
+
+// The product video is loaded in the background as soon as the page opens, so a click on its thumbnail plays it at once (no loading wait).
+// Plain video: no logos, no controls; tap the speaker to switch sound.
+function PdpVideo({ video, active, name }) {
+  const vr = useRef(null), fr = useRef(null)
+  const [muted, setMuted] = useState(false)
+  const [reload, setReload] = useState(0)
+  useEffect(() => {
+    if (video.kind === 'file') {
+      const el = vr.current; if (!el) return
+      if (!active) { el.pause(); return }
+      try { el.currentTime = 0 } catch { /* not loaded yet */ }
+      el.muted = false; setMuted(false)
+      // sound first (the click allows it); if the browser refuses, play muted so it never just sits there
+      const start = () => el.play().catch(() => { el.muted = true; setMuted(true); el.play().catch(() => {}) })
+      start()
+      el.addEventListener('canplay', start, { once: true })
+      return () => el.removeEventListener('canplay', start)
+    }
+    const f = fr.current; if (!f) return
+    const send = (func) => f.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args: [] }), '*')
+    if (!active) { send('pauseVideo'); return }
+    let playing = false, heard = false, tries = 0
+    const on = (e) => {
+      if (e.source !== f.contentWindow) return
+      try { const d = JSON.parse(e.data); heard = true; const st = d?.info?.playerState; if (st === 1) playing = true } catch { /* not ours */ }
+    }
+    window.addEventListener('message', on)
+    f.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*')
+    const cmd = (func, args) => f.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), '*')
+    cmd('seekTo', [0, true]); cmd('playVideo', [])
+    // keep asking until it plays (slow networks can take a while to buffer). Only if the player never answers at all do we reload it with autoplay on.
+    const t = setInterval(() => {
+      if (playing) { clearInterval(t); return }
+      tries++
+      if (!heard && tries === 24) { clearInterval(t); setReload((n) => n + 1); return } // 6 s of silence
+      if (tries > 80) { clearInterval(t); return }
+      cmd('playVideo', [])
+    }, 250)
+    return () => { clearInterval(t); window.removeEventListener('message', on) }
+  }, [active, video])
+  return (
+    <div className={`art art-big pdp-video pdp-video-layer${active ? ' on' : ''}`} aria-hidden={!active}>
+      {video.kind === 'file'
+        ? <>
+            <video ref={vr} src={video.src} playsInline loop preload="auto" muted={muted} onClick={() => setMuted((m) => !m)} style={{ objectFit: 'cover' }} />
+            <button type="button" className="vo-sound" aria-label={muted ? 'Turn sound on' : 'Turn sound off'} onClick={() => setMuted((m) => !m)}>{muted ? '🔇' : '🔊'}</button>
+          </>
+        : <YtFrame ref={fr} className={video.crop ? 'crop' : undefined} key={reload} src={reload ? video.src : video.src.replace('autoplay=1', 'autoplay=0')} title={`${name} video`} allow="autoplay; encrypted-media; picture-in-picture" tabIndex={active ? 0 : -1} referrerPolicy="strict-origin-when-cross-origin" />}
+    </div>
+  )
 }
 
 export default function Product() {
@@ -108,11 +163,13 @@ export default function Product() {
   const currentSrc = gallery[activeImg] || productImg(product)
   // auto-advance through the photos (restarts after a manual pick, paused while hovered / touched or with reduced motion)
   const galLen = gallery.length
+  const video = parseVideo(product.video) // an optional video link: shown as the last item of the gallery
+  const onVideo = !!video && activeImg === galLen
   useEffect(() => {
-    if (galLen < 2 || galHold || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    if (galLen < 2 || galHold || onVideo || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
     const t = setTimeout(() => setActiveImg((i) => (i + 1) % galLen), 2500)
     return () => clearTimeout(t)
-  }, [galLen, galHold, activeImg])
+  }, [galLen, galHold, activeImg, onVideo])
 
   const reviews = approvedFor(product.id)
   const stats = reviewStats(product.id)
@@ -123,7 +180,7 @@ export default function Product() {
     <>
       <section className="container pdp section">
         <div className="pdp-media pdp-gallery">
-          {gallery.length > 1 && (
+          {(gallery.length > 1 || video) && (
             <div className="pdp-thumbs" role="tablist" aria-label="Product photos">
               {gallery.map((src, i) => (
                 <button
@@ -137,8 +194,15 @@ export default function Product() {
                   <img loading={i === 0 ? "eager" : "lazy"} decoding="async" src={src} alt={`${product.name} view ${i + 1}`} referrerPolicy="no-referrer" />
                 </button>
               ))}
+              {video && (
+                <button type="button" role="tab" aria-selected={onVideo} aria-label="Play product video" className={`pdp-thumb pdp-vthumb${onVideo ? ' on' : ''}`} onClick={() => setActiveImg(galLen)}>
+                  {video.poster ? <img loading="lazy" decoding="async" src={video.poster} alt="" referrerPolicy="no-referrer" /> : <span className="vt-bg" />}
+                  <span className="vt-play" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg></span>
+                </button>
+              )}
             </div>
           )}
+          <div className="pdp-stage">
           {gallery.length > 1 ? (
             <div className={`art art-photo art-big art-slides${product.bestseller && !product.soldOut ? ' has-bs' : ''}`} onPointerEnter={(e) => { if (e.pointerType === 'mouse') setGalHold(true) }} onPointerLeave={() => setGalHold(false)} onTouchStart={() => setGalHold(true)} onTouchEnd={() => setTimeout(() => setGalHold(false), 2500)}>
               {gallery.map((src, i) => (
@@ -154,6 +218,8 @@ export default function Product() {
               {product.bestseller && !product.soldOut && <BestSellerRibbon className="bs-sign-pdp" />}
             </div>
           )}
+          {video && <PdpVideo video={video} active={onVideo} name={product.name} />}
+          </div>
         </div>
         <div className="pdp-info">
           <Link className="muted" to={`/collections/${product.category}`}>{product.category.replaceAll('-', ' ')}</Link>
@@ -249,6 +315,7 @@ export default function Product() {
           })}
         </Slider>
       </section>}
+      <WatchShop products={products} />
       {related.length > 0 && <section className="container section"><h2 className="page-h">Featured Products</h2><Slider className="rel-slider" auto={2500}>{related.map((p) => <ProductCard key={p.id} p={p} instant />)}</Slider></section>}
     </>
   )

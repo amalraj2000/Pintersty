@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { compressImage, IMAGE_ACCEPT } from '../imgutil.js'
+import { api } from '../../api.js'
 import { useAdmin } from '../adminStore.jsx'
 import { productImg } from '../../data/images.js'
 import { AdmSelect, Badge, ConfirmModal, DataTable, Field, IconBtn, Modal, Svg, Switch, Thumb, fmt, Stats } from '../ui.jsx'
@@ -22,6 +23,7 @@ const blank = {
   featured: false,
   fresh: false,
   bestseller: false,
+  video: '',
   status: 'active',
 }
 
@@ -62,6 +64,23 @@ export default function Products() {
   const [f, setF] = useState(null)
   const [deleting, setDeleting] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [vidBusy, setVidBusy] = useState(false)
+  // upload a video straight to R2 with a short-lived signed link, then store its public link on the product
+  const uploadVideo = async (e) => {
+    const file = e.target.files?.[0]; e.target.value = ''
+    if (!file) return
+    if (file.size > 40 * 1024 * 1024) { alert('Video is too large (40 MB max). Trim or compress it first.'); return }
+    setVidBusy(true)
+    try {
+      const u = await api('/api/admin/video-upload', { method: 'POST', admin: true, body: { type: file.type, size: file.size } })
+      const r = await fetch(u.uploadUrl, { method: 'PUT', body: file, headers: { 'content-type': file.type } })
+      if (!r.ok) throw new Error('upload')
+      setF((cur) => ({ ...cur, video: u.publicUrl }))
+    } catch (err) {
+      alert(err?.message && err.message !== 'upload' && !/fetch/i.test(err.message) ? err.message : 'Video upload failed. Make sure the R2 bucket allows uploads from this site (CORS), then try again.')
+    }
+    setVidBusy(false)
+  }
   const [delBusy, setDelBusy] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [drag, setDrag] = useState(false)
@@ -511,6 +530,20 @@ export default function Products() {
                 onChange={(e) => setF({ ...f, description: e.target.value })}
                 placeholder="Describe materials, size, and what makes it special…"
               />
+            </Field>
+
+            <Field label="Video link (optional)" span>
+              <input
+                value={f.video || ''}
+                onChange={(e) => setF({ ...f, video: e.target.value })}
+                placeholder="https://youtube.com/watch?v=… · Instagram reel · Vimeo · or a .mp4 link"
+              />
+              <label className="adm-mute" style={{ cursor: 'pointer', display: 'inline-block', margin: '6px 0' }}>
+                <input type="file" accept="video/mp4,video/webm,video/quicktime" hidden onChange={uploadVideo} />
+                <b style={{ color: 'var(--pink)' }}>{vidBusy ? 'Uploading video…' : '⬆ Upload a video file instead (plays with no logos or buttons)'}</b>
+              </label>
+              <br />
+              <small className="adm-mute">Shown as the last item in the product photo gallery. Leave empty for no video.</small>
             </Field>
 
             <div className="af span checks">
