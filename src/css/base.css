@@ -26,6 +26,9 @@ ul{margin:0;padding:0;list-style:none}
 
 /* layout */
 .container{width:100%;max-width:var(--maxw);margin:0 auto;padding:0 var(--pad)}
+/* landing page only: full-width layout with a small side gap; every other page keeps the 1240px container */
+body.is-home{--maxw:none}
+@media(min-width:1024px){body.is-home{--pad:clamp(24px,2.5vw,56px)}}
 .narrow{max-width:760px;margin:0 auto}.wide{max-width:1100px;margin:0 auto}
 .section{padding:34px 0 56px}.sec{padding:26px 0}.center{text-align:center}
 .muted{color:var(--muted)}.small{font-size:13px}.tabular-nums{font-variant-numeric:tabular-nums}
@@ -216,3 +219,4 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
   input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea{font-size:17.5px!important}
 }
 .toast .ti.bad{color:#c43a4c}
+html,body{touch-action:pan-x pan-y}

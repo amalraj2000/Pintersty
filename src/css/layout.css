@@ -327,3 +327,12 @@
 @media(min-width:768px){.ft{margin-top:240px}}
 /* tablet/desktop: once logged in only the Account button stays in the header */
 @media(min-width:768px){.hdr-icons .in-hide{display:none!important}}
+
+/* desktop nav bar: centre All Categories + page links */
+.hn-in{justify-content:center}
+
+/* All Categories button: styled like the unselected menu items (plain, white pill only on hover) */
+.hn-allbtn{background:transparent;color:var(--ink);box-shadow:none;font-weight:600}
+.hn-allbtn:hover{background:rgba(255,255,255,.75);color:var(--pink)}
+.hn-in{gap:4px}
+.hn-allbtn{margin:0;padding:10px 18px;gap:7px}

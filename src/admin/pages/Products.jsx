@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { compressImage } from '../imgutil.js'
+import { compressImage, IMAGE_ACCEPT } from '../imgutil.js'
 import { useAdmin } from '../adminStore.jsx'
 import { productImg } from '../../data/images.js'
 import { AdmSelect, Badge, ConfirmModal, DataTable, Field, IconBtn, Modal, Svg, Switch, Thumb, fmt, Stats } from '../ui.jsx'
@@ -109,7 +109,7 @@ export default function Products() {
   }
 
   const addFiles = async (fileList) => {
-    const files = Array.from(fileList || []).filter((fl) => fl.type?.startsWith('image/'))
+    const files = Array.from(fileList || []).filter((fl) => fl.type?.startsWith('image/') || /\.(jpe?g|jfif|png|apng|webp|avif|gif|bmp|ico|svg|tiff?|heic|heif)$/i.test(fl.name || ''))
     if (!files.length) return
     setUploading(true)
     try {
@@ -468,7 +468,7 @@ export default function Products() {
                   <input
                     id="prod-multi-files"
                     type="file"
-                    accept="image/*"
+                    accept={IMAGE_ACCEPT}
                     multiple
                     className="bn-file-input"
                     disabled={uploading}

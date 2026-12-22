@@ -151,12 +151,12 @@ export default function Checkout() {
           setError(err.message || 'We could not verify your payment. If money was deducted it will be refunded.')
           return
         }
-        setTimeout(() => navigate('/account', { state: { orderId: order.id } }), 1800)
+        setTimeout(() => navigate(`/account/orders/${order.id}`, { replace: true }), 1800)
         return
       }
       idemRef.current = null
       setPlaced(order)
-      setTimeout(() => navigate('/account', { state: { orderId: order.id } }), 2600)
+      setTimeout(() => navigate(`/account/orders/${order.id}`, { replace: true }), 2600)
     } catch (err) {
       if (err.fields) showErrors(err.fields, formRef.current)
       else setError(err.message || 'We couldn’t place your order. Please try again.')

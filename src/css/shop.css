@@ -304,3 +304,11 @@
 .rvp-slider .slider-track{gap:14px}
 .rvp-slider .rvp{flex:0 0 min(340px,86%);scroll-snap-align:start;box-sizing:border-box}
 @media(min-width:1024px){.rvp-slider .rvp{flex-basis:calc((100% - 28px)/3)}}
+
+/* product page: keep the main photo a sensible size on wide screens */
+@media(min-width:900px){
+  .pdp{grid-template-columns:minmax(0,.85fr) minmax(0,1fr)}
+  .pdp-gallery .art{max-width:520px;justify-self:center}
+  .pdp-gallery .pdp-thumbs{max-height:520px}
+  .pdp-info{margin-left:-48px}
+}

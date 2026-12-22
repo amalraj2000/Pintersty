@@ -79,3 +79,7 @@ function Root() {
 }
 
 createRoot(document.getElementById('root')).render(<Root />)
+
+// phones: no pinch / double-tap zoom anywhere (iOS Safari ignores the viewport flags, so block its gesture events too)
+;['gesturestart', 'gesturechange', 'gestureend'].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault(), { passive: false }))
+document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault() }, { passive: false })

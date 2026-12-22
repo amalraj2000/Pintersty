@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { compressImage } from '../imgutil.js'
+import { compressImage, IMAGE_ACCEPT } from '../imgutil.js'
 import { useAdmin } from '../adminStore.jsx'
 import { AdmSelect, Badge, ConfirmModal, DataTable, Field, IconBtn, ImageThumb, Modal, Svg, Switch, Stats } from '../ui.jsx'
 
@@ -262,7 +262,7 @@ export default function Categories() {
                 <input
                   id="cat-cover-file"
                   type="file"
-                  accept="image/*"
+                  accept={IMAGE_ACCEPT}
                   className="bn-file-input"
                   disabled={uploading}
                   onChange={(e) => {

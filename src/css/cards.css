@@ -80,3 +80,11 @@
   .fc-info .fc-add{margin-bottom:10px}
   .pc-foot{padding:6px 12px 12px;gap:8px}
 }
+
+/* auto-sliding product photos */
+.art-slides .slide{position:absolute;inset:0;opacity:0;transition:opacity .4s ease}
+.art-slides .slide.on{opacity:1}
+.art-slides .slide .lazy-img-wrap,.art-slides .slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.slide-dots{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:5px;z-index:2;pointer-events:none}
+.slide-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.65);box-shadow:0 0 3px rgba(0,0,0,.25);transition:all .3s}
+.slide-dots i.on{width:16px;border-radius:3px;background:#fff}

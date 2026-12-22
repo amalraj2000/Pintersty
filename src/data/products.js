@@ -46,7 +46,7 @@ export const byId = (id) => allProducts.find((p) => p.id === id)
 export const catBySlug = (s) => allCategories.find((c) => c.slug === s)
 export const discount = (p) => Math.round(((p.mrp - p.price) / p.mrp) * 100)
 export const money = (n) => '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 })
-export const priceBands = [99, 149, 249, 499, 999, 1499]
+export const priceBands = [99, 149, 199, 249, 299, 399, 499, 699, 999, 1499, 1999]
 export const testimonials = [
   ['Aarya S.', 'Mumbai', 'The pens are SO cute and arrived beautifully packed. Already ordered again!'],
   ['Meera K.', 'Bengaluru', 'Got the blind box for my sister’s birthday — she screamed with joy. 10/10.'],

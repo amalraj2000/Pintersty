@@ -436,3 +436,13 @@ label.fld>input:-webkit-autofill,label.fld>input:-webkit-autofill:focus{-webkit-
 .pay-pill.paid{background:#e3f7ec;color:#1b7a50}.pay-pill.refunded{background:#ece6ff;color:#5b3fa8}.pay-pill.part{background:#fff3d6;color:#a86a00}.pay-pill.pending{background:#fff3d6;color:#a86a00}
 .pay-txt{font-weight:600}.pay-txt.paid{color:#1b7a50}.pay-txt.refunded{color:#5b3fa8}.pay-txt.part,.pay-txt.pending{color:#a86a00}.pay-txt.cod{color:var(--muted)}
 .oc-pay{margin:8px 0 2px}
+
+/* mobile: keep the profile cards inside the screen (nothing may push them wider than the page) */
+.dash>*,.pf,.pf-card,.pf-addrs{min-width:0;max-width:100%;box-sizing:border-box}
+@media(max-width:767px){
+  .container.dash{overflow-x:clip}
+  .pf-top{flex-wrap:wrap}
+  .pf-id{flex:1 1 200px}
+  .pf-top>.btn,.pf-top>button{flex:none}
+  .pf-card{padding-left:16px;padding-right:16px}
+}

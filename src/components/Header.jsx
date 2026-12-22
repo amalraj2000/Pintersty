@@ -190,7 +190,7 @@ function AllCats() {
   return (
     <div className={`hn-drop hn-all${shut ? ' shut' : ''}`} onMouseLeave={() => setShut(false)} onMouseEnter={() => {}}
       onClick={(e) => { if (e.target.closest('a')) { setShut(true); document.activeElement?.blur?.() } }}>
-      <button type="button" className="hn-allbtn"><Icon n="sort" size={19} sw={2} />All Categories<Icon n="chevD" size={14} sw={2.4} /></button>
+      <button type="button" className="hn-allbtn">Categories<Icon n="chevD" size={14} sw={2.4} /></button>
       <CatPanel />
     </div>
   )

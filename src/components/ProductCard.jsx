@@ -24,6 +24,31 @@ export function Art({ p, big, eager = false }) {
   )
 }
 
+// product-card image: with several photos it cross-fades through them on its own (staggered per product, paused on hover / reduced motion)
+function SlideArt({ p, eager }) {
+  const list = [...new Set([p?.image, ...(Array.isArray(p?.images) ? p.images : [])].filter(Boolean))].slice(0, 5)
+  const [i, setI] = useState(0)
+  const [hold, setHold] = useState(false)
+  const many = list.length > 1
+  useEffect(() => {
+    if (!many || hold || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    let t
+    const start = setTimeout(() => { t = setInterval(() => setI((n) => (n + 1) % list.length), 1500) }, (p.id % 5) * 300)
+    return () => { clearTimeout(start); clearInterval(t) }
+  }, [many, hold, list.length, p.id])
+  if (!many) return <Art p={p} eager={eager} />
+  return (
+    <div className="art art-photo art-slides" onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}>
+      {list.map((src, n) => (
+        <div key={src} className={`slide ${n === i ? 'on' : ''}`} aria-hidden={n !== i}>
+          <LazyImage src={src} alt={n === i ? p.name : ''} eager={eager && n === 0} />
+        </div>
+      ))}
+      <span className="slide-dots" aria-hidden="true">{list.map((_, n) => <i key={n} className={n === i ? 'on' : ''} />)}</span>
+    </div>
+  )
+}
+
 const SW = ['#f8b4c8', '#ffe14d', '#e53935', '#7ad0ff', '#7ed957']
 
 export default function ProductCard({ p, delay = 0, eager = false, instant = false }) {
@@ -45,7 +70,7 @@ export default function ProductCard({ p, delay = 0, eager = false, instant = fal
   return (
     <Wrap className="pcard" {...(instant ? {} : { delay })}>
       <div className="pcard-img">
-        <Link to={`/products/${p.handle}`} aria-label={p.name}><Art p={p} eager={eager} /></Link>
+        <Link to={`/products/${p.handle}`} aria-label={p.name}><SlideArt p={p} eager={eager} /></Link>
         <button className={`pc-heart ${liked ? 'on' : ''}`} onClick={() => toggleWish(p.id)} aria-label="Wishlist"><Icon n="heart" size={19} fill={liked ? 'currentColor' : 'none'} /></button>
         {p.soldOut ? <span className="soldout">Sold out</span> : p.mrp > p.price && <span className="sale-badge">Sale</span>}
       </div>
@@ -79,7 +104,7 @@ export function FCard({ p, delay = 0, eager = false }) {
   return (
     <Reveal className="fcard" delay={delay}>
       <div className="fc-img">
-        <Link to={`/products/${p.handle}`} aria-label={p.name}><Art p={p} eager={eager} /></Link>
+        <Link to={`/products/${p.handle}`} aria-label={p.name}><SlideArt p={p} eager={eager} /></Link>
         {p.soldOut ? <span className="soldout">Sold out</span> : p.mrp > p.price && <span className="sale-badge">Sale</span>}
         <button className={`pc-heart ${liked ? 'on' : ''}`} onClick={() => toggleWish(p.id)} aria-label="Wishlist"><Icon n="heart" size={18} fill={liked ? 'currentColor' : 'none'} /></button>
       </div>

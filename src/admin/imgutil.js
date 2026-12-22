@@ -7,11 +7,43 @@ const read = (file) => new Promise((res, rej) => { const r = new FileReader(); r
 const decode = (src) => new Promise((res, rej) => { const im = new Image(); im.onerror = () => rej(new Error('Could not decode the image file.')); im.onload = () => res(im); im.src = src })
 const bytes = (dataUrl) => Math.floor((dataUrl.length - dataUrl.indexOf(',') - 1) * 0.75)
 
+// every format an admin might pick: JPG/JPEG/JFIF, PNG, WebP, AVIF, GIF, BMP, ICO, SVG, TIFF and iPhone HEIC/HEIF
+export const IMAGE_ACCEPT = 'image/*,.jpg,.jpeg,.jfif,.pjpeg,.pjp,.png,.apng,.webp,.avif,.gif,.bmp,.ico,.svg,.tif,.tiff,.heic,.heif'
+const EXT = { jpg: 'image/jpeg', jpeg: 'image/jpeg', jfif: 'image/jpeg', pjpeg: 'image/jpeg', pjp: 'image/jpeg', png: 'image/png', apng: 'image/png', webp: 'image/webp', avif: 'image/avif', gif: 'image/gif', bmp: 'image/bmp', ico: 'image/x-icon', svg: 'image/svg+xml', tif: 'image/tiff', tiff: 'image/tiff', heic: 'image/heic', heif: 'image/heif' }
+const kindOf = (file) => {
+  const t = (file.type || '').toLowerCase()
+  const ext = (file.name || '').split('.').pop().toLowerCase()
+  if (t && t !== 'application/octet-stream' && t.startsWith('image/')) return t === 'image/jpg' ? 'image/jpeg' : t
+  return EXT[ext] || ''
+}
+// formats the browser cannot draw itself are converted to a PNG blob first (libraries load only when needed)
+async function toDrawable(file, kind) {
+  if (kind === 'image/heic' || kind === 'image/heif') {
+    const { default: heic2any } = await import('heic2any')
+    const out = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.95 })
+    return read(Array.isArray(out) ? out[0] : out)
+  }
+  if (kind === 'image/tiff') {
+    const UTIF = (await import('utif')).default || (await import('utif'))
+    const buf = await file.arrayBuffer()
+    const ifd = UTIF.decode(buf)[0]
+    if (!ifd) throw new Error('Could not read that TIFF image.')
+    UTIF.decodeImage(buf, ifd)
+    const c = document.createElement('canvas'); c.width = ifd.width; c.height = ifd.height
+    const g = c.getContext('2d'); const d = g.createImageData(ifd.width, ifd.height); d.data.set(UTIF.toRGBA8(ifd)); g.putImageData(d, 0, 0)
+    return c.toDataURL('image/png')
+  }
+  return read(file)
+}
+
 export async function compressImage(file, { max = 1200, quality = 0.92, cap = 380 * 1024 } = {}) {
-  if (!file.type?.startsWith('image/')) throw new Error('Please choose an image file (JPG, PNG, WebP).')
-  if (file.type === 'image/gif') { const g = await read(file); if (bytes(g) > 1.5e6) throw new Error('That GIF is too large. Please use a smaller one.'); return g }
-  const src = await read(file)
+  const kind = kindOf(file)
+  if (!kind) throw new Error('Please choose an image file (JPG, PNG, WebP, AVIF, GIF, BMP, SVG, TIFF or HEIC).')
+  if (kind === 'image/gif') { const g = await read(file); if (bytes(g) > 1.5e6) throw new Error('That GIF is too large. Please use a smaller one.'); return g }
+  let src
+  try { src = await toDrawable(file, kind) } catch (e) { throw new Error(e.message?.startsWith('Could not') ? e.message : 'Could not convert that image. Try saving it as JPG or PNG.') }
   const im = await decode(src)
+  if (!im.width || !im.height) { im.width = im.width || 1024; im.height = im.height || 1024 } // SVG without a size
   const long = Math.max(im.width, im.height)
   const s = Math.min(1, max / long)
   const c = document.createElement('canvas')
@@ -22,6 +54,6 @@ export async function compressImage(file, { max = 1200, quality = 0.92, cap = 38
   if (!out.startsWith('data:image/webp')) { type = 'jpeg'; out = c.toDataURL('image/jpeg', q) }
   while (bytes(out) > cap && q > 0.8) { q = Math.round((q - 0.04) * 100) / 100; out = c.toDataURL('image/' + type, q) }
   // already small and not oversized: keep the untouched original (no generation loss at all)
-  if (s === 1 && /^image\/(webp|jpeg|png)$/.test(file.type) && bytes(src) <= bytes(out) && bytes(src) < 500 * 1024) return src
+  if (s === 1 && /^image\/(webp|jpeg|png)$/.test(kind) && bytes(src) <= bytes(out) && bytes(src) < 500 * 1024) return src
   return out
 }

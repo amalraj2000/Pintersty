@@ -27,7 +27,7 @@ export function Hero() {
     if (slides.length <= 1 || paused) return
     const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)')
     if (mq?.matches) return
-    const t = setInterval(() => setIdx((i) => (i + 1) % slides.length), 6000)
+    const t = setInterval(() => setIdx((i) => (i + 1) % slides.length), 2500)
     return () => clearInterval(t)
   }, [slides.length, paused])
 

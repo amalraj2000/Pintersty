@@ -9,7 +9,7 @@
 /* hero banner */
 .hero2{padding:22px 0 8px}
 .hero-carousel{position:relative;border-radius:34px;overflow:hidden;min-height:clamp(300px,36vw,430px);background:linear-gradient(115deg,#fde1ec,#fcd0e1 60%,#fbc0d8);box-shadow:var(--shadow)}
-.hero-banner-slide{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .7s var(--ease),visibility .7s}
+.hero-banner-slide{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .5s var(--ease),visibility .5s}
 .hero-banner-slide.on{opacity:1;visibility:visible}
 .hero-banner-bg,.hero-banner-bg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .hero-banner-bg{left:38%;width:62%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 35%);mask-image:linear-gradient(90deg,transparent,#000 35%)}
@@ -106,16 +106,16 @@
 
 /* entrance + hover motion */
 .cc-w{flex:none}
-.hero-banner-slide.on .hero-glass-panel>*{animation:heroIn .9s var(--ease) both}
+.hero-banner-slide.on .hero-glass-panel>*{animation:heroIn .6s var(--ease) both}
 .hero-banner-slide.on .hero-glass-panel>*:nth-child(2){animation-delay:.12s}.hero-banner-slide.on .hero-glass-panel>*:nth-child(3){animation-delay:.24s}
-.hero-banner-slide.on .hero-banner-bg{animation:heroZoom 7s ease-out both}
+.hero-banner-slide.on .hero-banner-bg{animation:heroZoom 4s ease-out both}
 @keyframes heroIn{from{opacity:0;transform:translateX(-40px)}}
 @keyframes heroZoom{from{transform:scale(1.08)}}
 .hs-trust>div{transition:transform .3s var(--ease),box-shadow .3s}.hs-trust>div:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
 .rv{transition:opacity .8s var(--ease),transform .8s var(--ease),box-shadow .3s}.rv.in:hover{transform:translateY(-6px);box-shadow:var(--shadow)}
 
 /* Featured Products: pink panel with white cards (as in the reference) */
-.hs-prod.is-panel{margin-top:34px;padding:26px;border-radius:32px;background:linear-gradient(180deg,#fdd2e4,#fde1ec 50%,#fde8f1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}
+.hs-prod.is-panel{width:auto;margin:34px var(--pad) 0;padding:26px;border-radius:32px;background:linear-gradient(180deg,#fdd2e4,#fde1ec 50%,#fde8f1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}
 .hs-prod.is-panel .sh h2{color:#c01a66}.hs-prod.is-panel .sh-ic{color:#ffb400;fill:#ffb400}
 .hs-prod.is-panel .sh-all{background:rgba(255,255,255,.55);border-color:transparent;color:#c01a66}
 .hs-prod.is-panel .sh-all:hover{background:#e6287c;color:#fff}
@@ -156,3 +156,8 @@
   .hero-carousel:has(.hero-banner-slide.on.xmas),.hero-carousel:has(.hero-banner-slide.on.newyear){min-height:min(336px,90vw)}
   .hero-banner-slide.xmas .hero-banner-bg,.hero-banner-slide.newyear .hero-banner-bg{height:88%}
 }
+
+/* hero: quick slide-in instead of a plain fade */
+.hero-banner-slide{transform:translateX(70px);transition:opacity .4s var(--ease),transform .45s var(--ease),visibility .4s}
+.hero-banner-slide.on{transform:translateX(0)}
+@media(prefers-reduced-motion:reduce){.hero-banner-slide{transform:none}}
