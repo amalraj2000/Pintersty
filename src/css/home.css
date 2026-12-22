@@ -150,3 +150,9 @@
 .hero-banner-slide.newyear .hero-banner-bg img{object-fit:contain;object-position:right bottom}
 .hero-banner-slide.newyear .hero-burst{background:linear-gradient(135deg,#ffb81f,#ff4f93)}
 @media(max-width:700px){.hero-banner-slide.newyear .hero-banner-bg{left:30%;width:70%;bottom:0;top:auto;height:78%}.hero-banner-slide.newyear .hero-burst{top:8px;right:8px;width:78px}}
+
+/* phones: the Christmas / New Year slides have less content than the others, so trim the card height while they show (no dead space above the heading) */
+@media(max-width:700px){
+  .hero-carousel:has(.hero-banner-slide.on.xmas),.hero-carousel:has(.hero-banner-slide.on.newyear){min-height:min(336px,90vw)}
+  .hero-banner-slide.xmas .hero-banner-bg,.hero-banner-slide.newyear .hero-banner-bg{height:88%}
+}
