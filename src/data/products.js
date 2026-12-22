@@ -5,11 +5,13 @@ export { defaultSettings }
 export const GIFT_STEPS = [499, 999, 1499]
 export const FREE_GIFT_MIN = GIFT_STEPS[0]
 export const FREE_GIFT_FROM = '2026-12-22' // orders placed on/after this date count (older orders were placed before the offer)
+// gifts are counted on the amount paid for items + shipping, so the shipping charge counts too
+export const giftBase = (sub) => sub + (sub === 0 || sub >= FREE_SHIP ? 0 : SHIP_FEE)
 export const giftCount = (sub) => GIFT_STEPS.filter((n) => sub >= n).length
 // how many free gifts did this order earn? (items total, before shipping / coupon)
 export const giftsEarned = (o) => {
   if ((o?.date && String(o.date).slice(0, 10) < FREE_GIFT_FROM) || o?.status === 'Cancelled') return 0
-  return giftCount((o?.items || []).reduce((n, i) => n + Number(i.price || 0) * Number(i.qty || 0), 0))
+  return giftCount(giftBase((o?.items || []).reduce((n, i) => n + Number(i.price || 0) * Number(i.qty || 0), 0)))
 }
 export const giftEarned = (o) => giftsEarned(o) > 0
 export let settings, FREE_SHIP, SHIP_FEE, GIFT_TIERS

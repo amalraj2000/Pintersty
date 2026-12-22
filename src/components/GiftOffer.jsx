@@ -1,23 +1,28 @@
 import { Link } from 'react-router-dom'
-import { GIFT_STEPS, giftCount, FREE_SHIP, money } from '../data/products.js'
+import { GIFT_STEPS, giftCount, giftBase, FREE_SHIP, money } from '../data/products.js'
 import { Icon } from './Icons.jsx'
 
 // Cart / drawer / checkout note: ₹499 → 1 gift, ₹999 → 2, ₹1499 → 3, then free shipping at the store's free-shipping amount
 export default function GiftOffer({ subtotal, className = '', onNavigate }) {
   if (!(subtotal > 0)) return null
-  const got = giftCount(subtotal)
-  const next = GIFT_STEPS.find((n) => subtotal < n)
+  const amount = giftBase(subtotal) // order value including the shipping charge
+  const got = giftCount(amount)
+  const next = GIFT_STEPS.find((n) => amount < n)
   const shipLeft = Math.max(0, FREE_SHIP - subtotal)
-  const goal = next ?? (shipLeft > 0 ? FREE_SHIP : subtotal)
-  const left = Math.max(0, goal - subtotal)
-  const prev = [...GIFT_STEPS, FREE_SHIP].filter((n) => n <= subtotal).pop() || 0
-  const pct = left === 0 ? 100 : Math.min(100, Math.max(4, Math.round(((subtotal - prev) / (goal - prev)) * 100)))
+  const goal = next ?? (shipLeft > 0 ? FREE_SHIP : amount)
+  const cur = next ? amount : subtotal
+  const left = Math.max(0, goal - cur)
+  const prev = (next ? GIFT_STEPS : [FREE_SHIP]).filter((n) => n <= cur).pop() || 0
+  const pct = left === 0 ? 100 : Math.min(100, Math.max(4, Math.round(((cur - prev) / (goal - prev)) * 100)))
   const done = got > 0
   const gifts = (n) => `${n} free gift${n > 1 ? 's' : ''}`
   let title, sub
-  if (next) {
-    title = <>Add <span className="go-amt">{money(left)}</span> more to get {gifts(got + 1)}!</>
-    sub = got ? `🎉 ${gifts(got)} unlocked · tap to see the gifts →` : `Shop ${money(GIFT_STEPS[0])}+ for 1 gift, ${money(GIFT_STEPS[1])}+ for 2, ${money(GIFT_STEPS[2])}+ for 3 →`
+  if (next && got) {
+    title = <>🎉 {gifts(got)} unlocked!</>
+    sub = <>Add <b className="go-amt">{money(left)}</b> more to get {gifts(got + 1)} →</>
+  } else if (next) {
+    title = <>Add <span className="go-amt">{money(left)}</span> more to get 1 free gift!</>
+    sub = `Shop ${money(GIFT_STEPS[0])}+ for 1 gift, ${money(GIFT_STEPS[1])}+ for 2, ${money(GIFT_STEPS[2])}+ for 3 →`
   } else if (shipLeft > 0) {
     title = <>🎉 3 free gifts unlocked! Add <span className="go-amt">{money(shipLeft)}</span> more for free shipping</>
     sub = 'Tap to see the gifts →'
