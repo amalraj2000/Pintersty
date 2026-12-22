@@ -40,7 +40,7 @@ export default function Admins() {
 
   const stats = useMemo(() => {
     const total = admins.length
-    const supers = admins.filter((a) => a.role === 'super').length
+    const supers = admins.filter((a) => a.role === 'super' || a.role === 'developer').length
     const subs = total - supers
     const active = admins.filter((a) => a.status === 'active').length
     return { total, supers, subs, active }
@@ -63,7 +63,7 @@ export default function Admins() {
   const shown = filtered.slice(cur * PAGE, cur * PAGE + PAGE)
 
   const accessSummary = (a) => {
-    if (a.role === 'super') return 'Full workspace access'
+    if (a.role === 'super' || a.role === 'developer') return 'Full workspace access'
     if (!a.perms?.length) return 'No sections assigned'
     return a.perms.map((p) => PERMS.find(([k]) => k === p)?.[1] || p).join(' · ')
   }
@@ -263,7 +263,7 @@ export default function Admins() {
                 <tbody>
                   {shown.map((a) => {
                     const isSelf = a.id === me.id
-                    const isSuper = a.role === 'super'
+                    const isSuper = a.role === 'super' || a.role === 'developer'
                     return (
                       <tr key={a.id}>
                         <td>
@@ -334,7 +334,7 @@ export default function Admins() {
             <div className="tm-mobile-list">
               {shown.map((a) => {
                 const isSelf = a.id === me.id
-                const isSuper = a.role === 'super'
+                const isSuper = a.role === 'super' || a.role === 'developer'
                 return (
                   <article className="tm-card" key={a.id}>
                     <div className="tm-card-top">

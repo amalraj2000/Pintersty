@@ -29,9 +29,14 @@ const NAV = [
 
 const SETTINGS_SUB = [['store', 'Store'], ['banners', 'Banners'], ['shipping', 'Shipping & storefront'], ['social', 'Social links']]
 
-function Guard({ perm, children }) {
+// Sections shown as "Coming soon" to super admins (developers keep full access)
+const SOON = ['/admin/transactions', '/admin/coupons', '/admin/blog', '/admin/reviews', '/admin/subscribers', '/admin/customers']
+const isSoon = (me, to) => me?.role === 'super' && SOON.includes(to)
+
+function Guard({ perm, children, soon }) {
   const { can, me } = useAdmin()
-  if (perm === 'super' ? me.role !== 'super' : perm && !can(perm)) return <div className="card nope"><span className="lk"><Ico n="lock" size={34} /></span><h2>No access</h2><p>You don't have permission to view this page.</p></div>
+  if (soon && isSoon(me, soon)) return <div className="card nope"><span className="lk"><Ico n="lock" size={34} /></span><h2>Coming soon</h2><p>This section isn't available yet.</p></div>
+  if (perm === 'super' ? !['super', 'developer'].includes(me.role) : perm && !can(perm)) return <div className="card nope"><span className="lk"><Ico n="lock" size={34} /></span><h2>No access</h2><p>You don't have permission to view this page.</p></div>
   return children
 }
 
@@ -48,7 +53,7 @@ function Shell() {
   const settingsTab = pathname.split('/')[3] || 'store'
   const setOpenSub = subOpen ?? pathname.startsWith('/admin/settings')
   const bannerCount = withSeasonal(Array.isArray(settings?.banners) && settings.banners.length ? settings.banners : defaultSettings.banners).length
-  const groups = NAV.map((g) => ({ ...g, links: g.links.filter(([, , , p]) => !p || (p === 'super' ? me.role === 'super' : can(p))) })).filter((g) => g.links.length)
+  const groups = NAV.map((g) => ({ ...g, links: g.links.filter(([, , , p]) => !p || (p === 'super' ? ['super', 'developer'].includes(me.role) : can(p))) })).filter((g) => g.links.length)
   const currentPage = NAV.flatMap((group) => group.links).find(([to, , , , end]) => end ? pathname === to : pathname.startsWith(to))
   return (
     <div className="adm">
@@ -65,7 +70,7 @@ function Shell() {
             <button type="button" className={`nav-parent${pathname.startsWith(to) ? ' active' : ''}`} aria-expanded={setOpenSub} onClick={() => { if (!pathname.startsWith(to)) nav('/admin/settings/store'); setSubOpen(!setOpenSub) }}><i><Ico n={ic} size={19} /></i>{label}<b className="chev" aria-hidden="true" /></button>
             {setOpenSub && <div className="nav-sub">{SETTINGS_SUB.map(([id, l]) => <Link key={id} to={`/admin/settings/${id}`} onClick={() => setOpen(false)} className={pathname.startsWith(to) && settingsTab === id ? 'on' : ''}>{l}{id === 'banners' && <em>{bannerCount}</em>}</Link>)}</div>}
           </div>
-        ) : <NavLink key={to} to={to} end={end} onClick={() => setOpen(false)}><i><Ico n={ic} size={19} /></i>{label}</NavLink>)}</section>)}</nav>
+        ) : <NavLink key={to} to={to} end={end} onClick={() => setOpen(false)}><i><Ico n={ic} size={19} /></i>{label}{isSoon(me, to) && <em style={{ marginLeft: 'auto', fontSize: 10, opacity: .7 }}>soon</em>}</NavLink>)}</section>)}</nav>
         <a className="view-site" href="/" target="_blank" rel="noreferrer">View storefront</a>
       </aside>
       {open && <div className="side-back" onClick={() => setOpen(false)} />}
@@ -89,14 +94,14 @@ function Shell() {
           <Routes>
             <Route path="/admin" element={<Dashboard />} />
             <Route path="/admin/orders" element={<Guard perm="orders"><Orders /></Guard>} />
-            <Route path="/admin/customers" element={<Guard perm="orders"><Customers /></Guard>} />
+            <Route path="/admin/customers" element={<Guard perm="orders" soon="/admin/customers"><Customers /></Guard>} />
             <Route path="/admin/products" element={<Guard perm="products"><Products /></Guard>} />
             <Route path="/admin/categories" element={<Guard perm="categories"><Categories /></Guard>} />
-            <Route path="/admin/reviews" element={<Guard perm="reviews"><Reviews /></Guard>} />
-            <Route path="/admin/blog" element={<Guard perm="blog"><Blog /></Guard>} />
-            <Route path="/admin/transactions" element={<Guard perm="orders"><Transactions /></Guard>} />
-            <Route path="/admin/coupons" element={<Guard perm="coupons"><Coupons /></Guard>} />
-            <Route path="/admin/subscribers" element={<Guard perm="subscribers"><Subscribers /></Guard>} />
+            <Route path="/admin/reviews" element={<Guard perm="reviews" soon="/admin/reviews"><Reviews /></Guard>} />
+            <Route path="/admin/blog" element={<Guard perm="blog" soon="/admin/blog"><Blog /></Guard>} />
+            <Route path="/admin/transactions" element={<Guard perm="orders" soon="/admin/transactions"><Transactions /></Guard>} />
+            <Route path="/admin/coupons" element={<Guard perm="coupons" soon="/admin/coupons"><Coupons /></Guard>} />
+            <Route path="/admin/subscribers" element={<Guard perm="subscribers" soon="/admin/subscribers"><Subscribers /></Guard>} />
             <Route path="/admin/admins" element={<Guard perm="super"><Admins /></Guard>} />
             <Route path="/admin/settings" element={<Navigate to="/admin/settings/store" replace />} />
             <Route path="/admin/settings/:section" element={<Guard perm="settings"><Settings /></Guard>} />
@@ -130,7 +135,7 @@ function UserMenu({ me, logout }) {
       </button>
       {open && (
         <div className="who-menu" role="menu">
-          <div className="who-head"><b>{me.name}</b><small>{me.role === 'super' ? 'Super admin' : 'Sub admin'} · {me.email}</small></div>
+          <div className="who-head"><b>{me.name}</b><small>{me.role === 'developer' ? 'Developer' : me.role === 'super' ? 'Super admin' : 'Sub admin'} · {me.email}</small></div>
           <Link to="/admin/profile" role="menuitem">My profile</Link>
           <button type="button" role="menuitem" className="out" onClick={() => { setOpen(false); logout() }}>Log out</button>
         </div>

@@ -88,7 +88,7 @@ export default function Profile() {
   const pwDiffOk = pw.next.length > 0 && pw.next !== pw.cur
 
   const accessList = useMemo(() => {
-    if (me.role === 'super') return PERMS.map(([, label]) => label)
+    if (['super', 'developer'].includes(me.role)) return PERMS.map(([, label]) => label)
     return (me.perms || []).map((k) => PERMS.find(([id]) => id === k)?.[1] || k)
   }, [me])
 
@@ -160,8 +160,8 @@ export default function Profile() {
             <h2>{me.name}</h2>
             <p>{me.email}</p>
             <div className="pf-role-line">
-              <span className={`tm-role-txt${me.role === 'super' ? ' super' : ''}`}>
-                {me.role === 'super' ? 'Super admin' : 'Sub admin'}
+              <span className={`tm-role-txt${['super', 'developer'].includes(me.role) ? ' super' : ''}`}>
+                {me.role === 'developer' ? 'Developer' : ['super', 'developer'].includes(me.role) ? 'Super admin' : 'Sub admin'}
               </span>
               <span aria-hidden="true">·</span>
               <span className={`tm-status-txt${me.status === 'disabled' ? ' disabled' : ''}`}>
@@ -182,7 +182,7 @@ export default function Profile() {
               </div>
               <div className="pf-info-row">
                 <dt>Access scope</dt>
-                <dd>{me.role === 'super' ? 'All sections' : `${accessList.length} of ${PERMS.length}`}</dd>
+                <dd>{['super', 'developer'].includes(me.role) ? 'All sections' : `${accessList.length} of ${PERMS.length}`}</dd>
               </div>
             </dl>
 
@@ -204,7 +204,7 @@ export default function Profile() {
           </div>
 
           <div className="pf-summary-foot">
-            {me.role === 'super' && (
+            {['super', 'developer'].includes(me.role) && (
               <Link to="/admin/admins" className="abtn ghost" style={{ width: '100%' }}>
                 <Svg n="users" size={15} /> Manage team access
               </Link>

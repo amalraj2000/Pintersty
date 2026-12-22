@@ -70,7 +70,7 @@ export function AdminProvider({ children }) {
   const api2 = {
     status, me, toasts, dismiss, notify: setFlash, reload: load,
     admins: data?.admins || [], products: data?.products || [], categories: data?.categories || [], orders: data?.orders || [], customers: data?.customers || [], reviews: data?.reviews || [], posts: data?.posts || [], settings: data?.settings || {},
-    can: (p) => !!me && (me.role === 'super' || me.perms.includes(p)),
+    can: (p) => !!me && ((me.role === 'super' || me.role === 'developer') || me.perms.includes(p)),
     login: async (email, password) => {
       try {
         const r = await api('/api/admin/login', { method: 'POST', body: { email: String(email || '').trim().toLowerCase(), password: String(password || '') } })

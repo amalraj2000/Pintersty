@@ -128,13 +128,14 @@ async function readBody(req, limit = 262144) {
 const onlineSwitch = async (c) => (await c.execute("SELECT value FROM settings WHERE key='online_pay'")).rows[0]?.value !== 'off'
 const getSettings = async () => { if (_mem.settings && Date.now() - _mem.settings.t < 20000) return _mem.settings.v; const r = await db().execute("SELECT value FROM settings WHERE key='site'"); const v = { ...defaultSettings, ...(r.rows[0] ? JSON.parse(r.rows[0].value) : {}) }; _mem.settings = { t: Date.now(), v }; return v }
 
+const isTop = (a) => a.role === 'super' || a.role === 'developer' // developer = super + protected account
 async function requireAdmin(req, perm) {
   const p = verify((req.headers.authorization || '').replace(/^Bearer\s+/i, ''))
   if (!p || p.cid) fail(401, 'Please log in again.')
   const r = await db().execute({ sql: 'SELECT * FROM admins WHERE id=?', args: [p.id] })
   const a = r.rows[0] && mapAdmin(r.rows[0])
   if (!a || a.status !== 'active' || p.k !== fingerprint(r.rows[0].password_hash)) fail(401, 'Please log in again.')
-  if (perm === 'super' ? a.role !== 'super' : perm && a.role !== 'super' && !a.perms.includes(perm)) fail(403, 'You do not have permission for this.')
+  if (perm === 'super' ? !isTop(a) : perm && !isTop(a) && !a.perms.includes(perm)) fail(403, 'You do not have permission for this.')
   return a
 }
 
@@ -635,11 +636,11 @@ async function route(req, res) {
     if (seg[0] === 'admin') {
       const me = await requireAdmin(req)
       if (m !== 'GET') memClear() // public catalog cache is only cleared by authenticated changes
-      const can = (p) => me.role === 'super' || me.perms.includes(p)
+      const can = (p) => isTop(me) || me.perms.includes(p)
       const need = async (p) => { if (!can(p)) fail(403, 'You do not have permission for this.') }
 
       if (m === 'GET' && key === 'admin/data') {
-        const [prods, cats, ords, revs, adms, settings, custs, posts] = await Promise.all([c.execute(`SELECT ${PRODUCT_COLS} FROM products ORDER BY id`), c.execute(`SELECT ${CATEGORY_COLS} FROM categories ORDER BY position`), c.execute('SELECT * FROM orders ORDER BY date DESC'), c.execute('SELECT * FROM reviews ORDER BY date DESC'), me.role === 'super' ? c.execute('SELECT * FROM admins ORDER BY id') : { rows: [] }, getSettings(), can('orders') ? c.execute('SELECT * FROM customers ORDER BY id DESC') : { rows: [] }, can('blog') ? c.execute('SELECT * FROM posts ORDER BY date DESC, id DESC') : { rows: [] }])
+        const [prods, cats, ords, revs, adms, settings, custs, posts] = await Promise.all([c.execute(`SELECT ${PRODUCT_COLS} FROM products ORDER BY id`), c.execute(`SELECT ${CATEGORY_COLS} FROM categories ORDER BY position`), c.execute('SELECT * FROM orders ORDER BY date DESC'), c.execute('SELECT * FROM reviews ORDER BY date DESC'), isTop(me) ? c.execute(me.role === 'developer' ? 'SELECT * FROM admins ORDER BY id' : "SELECT * FROM admins WHERE role!='developer' ORDER BY id") : { rows: [] }, getSettings(), can('orders') ? c.execute('SELECT * FROM customers ORDER BY id DESC') : { rows: [] }, can('blog') ? c.execute('SELECT * FROM posts ORDER BY date DESC, id DESC') : { rows: [] }])
         return send(res, 200, { me, customers: custs.rows.map(mapCustomer), products: prods.rows.map(mapProduct).map(slimProduct), categories: cats.rows.map(mapCategory).map(slimCategory), orders: can('orders') ? await publicOrders(c, ords.rows) : [], reviews: can('reviews') ? revs.rows.map(mapReview) : [], admins: adms.rows.map(mapAdmin), posts: posts.rows.map(mapPost).map(slimPost), settings })
       }
       if (m === 'PUT' && seg[1] === 'products' && seg[2]) {
@@ -909,7 +910,7 @@ async function route(req, res) {
         }
         if (m === 'PATCH' && seg[2]) {
           const id = Number(seg[2]); const t = await c.execute({ sql: 'SELECT role FROM admins WHERE id=?', args: [id] })
-          if (!t.rows[0]) fail(404, 'Admin not found.'); if (t.rows[0].role === 'super') fail(400, 'The super admin cannot be changed here.')
+          if (!t.rows[0]) fail(404, 'Admin not found.'); if (t.rows[0].role === 'super' || t.rows[0].role === 'developer') fail(400, 'The super admin cannot be changed here.')
           if (body.email !== undefined && !EMAIL_RE.test(String(body.email).trim().toLowerCase())) fail(400, 'Please enter a valid email address.')
           if (body.password) { const w = weakPassword(body.password); if (w) fail(400, w) }
           const sets = [], args = []
@@ -918,7 +919,7 @@ async function route(req, res) {
           if (sets.length) try { await c.execute({ sql: `UPDATE admins SET ${sets.join(',')} WHERE id=?`, args: [...args, id] }) } catch { fail(409, 'That email is already used.') }
           return send(res, 200, { ok: true })
         }
-        if (m === 'DELETE' && seg[2]) { await c.execute({ sql: "DELETE FROM admins WHERE id=? AND role!='super'", args: [Number(seg[2])] }); return send(res, 200, { ok: true }) }
+        if (m === 'DELETE' && seg[2]) { await c.execute({ sql: "DELETE FROM admins WHERE id=? AND role NOT IN ('super','developer')", args: [Number(seg[2])] }); return send(res, 200, { ok: true }) }
       }
     }
     return send(res, 404, { error: 'Not found' })
