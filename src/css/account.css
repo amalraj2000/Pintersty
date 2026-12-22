@@ -446,3 +446,38 @@ label.fld>input:-webkit-autofill,label.fld>input:-webkit-autofill:focus{-webkit-
   .pf-top>.btn,.pf-top>button{flex:none}
   .pf-card{padding-left:16px;padding-right:16px}
 }
+
+/* Google first: email login stays tucked away until asked for */
+.auth-alt{display:block;margin:14px auto 2px;background:none;border:0;color:var(--pink);font:600 .92rem var(--font);cursor:pointer;padding:8px 12px;border-radius:999px;transition:background .2s}
+.auth-alt:hover{background:var(--blush)}
+.auth-email-form{animation:authEmailIn .28s var(--ease) both}
+@keyframes authEmailIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+
+/* phones: centre the login popup instead of docking it to the bottom */
+@media(max-width:700px){
+  .modal:has(.auth-modal){align-items:center;justify-content:center;padding:16px}
+  .auth-modal{border-radius:26px;max-width:400px}
+}
+
+/* phones: make the login popup bigger and easier to read/tap */
+@media(max-width:700px){
+  .auth-modal{padding:34px 22px 28px;gap:22px;font-size:1.1rem}
+  .auth-modal img{max-height:none}
+  .auth-modal .auth-tabs button{font-size:1.15rem;padding:14px 0}
+  .auth-modal .fld input{font-size:1.05rem;min-height:54px}
+  .auth-modal .btn{font-size:1.1rem;min-height:54px}
+  .auth-modal .auth-alt{font-size:1.05rem}
+  .auth-modal p,.auth-modal .muted{font-size:1.05rem}
+}
+
+/* phones: wider popup (was capped at 400px) */
+@media(max-width:700px){
+  .modal:has(.auth-modal){padding:12px}
+  .auth-modal{width:100%;max-width:none;padding:36px 22px 30px}
+}
+
+/* phones: force the popup to nearly full screen width */
+@media(max-width:700px){
+  .modal.auth-modal-bg{display:flex;align-items:center;justify-content:center;padding:10px}
+  .modal.auth-modal-bg .auth-modal{width:calc(100vw - 20px)!important;max-width:none!important;box-sizing:border-box}
+}

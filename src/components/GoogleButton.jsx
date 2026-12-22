@@ -10,10 +10,10 @@ const loadGsi = () => gsi ||= new Promise((ok, no) => {
   document.head.appendChild(s)
 })
 
-export default function GoogleButton({ onLogin, onError }) {
+export default function GoogleButton({ onLogin, onError, onAvailable }) {
   const box = useRef(null)
   const [clientId, setClientId] = useState('')
-  useEffect(() => { api('/api/customer/google-config').then((r) => setClientId(r.clientId || '')).catch(() => {}) }, [])
+  useEffect(() => { api('/api/customer/google-config').then((r) => { setClientId(r.clientId || ''); onAvailable?.(!!r.clientId) }).catch(() => onAvailable?.(false)) }, [])
   useEffect(() => {
     if (!clientId) return
     let dead = false

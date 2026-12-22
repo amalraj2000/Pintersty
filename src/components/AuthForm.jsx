@@ -12,6 +12,8 @@ export default function AuthForm({ initialMode = 'login', heading = true }) {
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [googleOk, setGoogleOk] = useState(null) // null = still checking, true / false once known
+  const [emailOpen, setEmailOpen] = useState(false) // Google first: the email form stays hidden until the customer asks for it
   const root = useRef(null)
   const busyFlip = useRef(false)
 
@@ -65,14 +67,20 @@ export default function AuthForm({ initialMode = 'login', heading = true }) {
         <h1>{mode === 'login' ? 'Hello again!' : 'Join Pintersty'}</h1>
         <p className="muted">{mode === 'login' ? 'Log in to see your orders and wishlist.' : 'Create an account in a few seconds.'}</p>
       </>}
-      <GoogleButton onLogin={login} onError={setError} />
-      <form onSubmit={submit} className="stack" key={mode}>
+      <GoogleButton onLogin={login} onError={setError} onAvailable={setGoogleOk} />
+      {googleOk && !emailOpen && (
+        <button type="button" className="auth-alt" onClick={() => setEmailOpen(true)}>
+          {mode === 'login' ? 'Log in with email instead' : 'Sign up with email instead'}
+        </button>
+      )}
+      {googleOk && error && !emailOpen && <p role="alert" className="auth-err">{error}</p>}
+      {(googleOk === false || emailOpen) && <form onSubmit={submit} className="stack auth-email-form" key={mode}>
         {mode === 'signup' && <label className="fld"><input name="name" required placeholder="Full name" autoComplete="name" /></label>}
         <label className="fld"><input name="email" type="email" required placeholder="Email address" autoComplete="email" /></label>
         <label className="fld"><input name="password" type={show ? 'text' : 'password'} required minLength={6} placeholder="Password (6+ characters)" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} /><button type="button" className="eye" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'}><Icon n="eye" size={20} /></button></label>
         {error && <p role="alert" className="auth-err">{error}</p>}
         <button className="btn block big" disabled={busy}>{busy ? <><span className="btn-spin" aria-hidden="true" /> Please wait…</> : mode === 'login' ? 'Log in' : 'Create my account'}</button>
-      </form>
+      </form>}
     </div>
   )
 }
