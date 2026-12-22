@@ -4,6 +4,7 @@ import { useStore } from '../context/Store.jsx'
 import { Art } from './ProductCard.jsx'
 import { Icon } from './Icons.jsx'
 import { money, FREE_SHIP, SHIP_FEE } from '../data/products.js'
+import GiftOffer from './GiftOffer.jsx'
 
 const GLITTER_COLORS = ['#FF1A75', '#FF66A3', '#FFD166', '#FFE58F', '#FFB3D9', '#FFFFFF']
 const GLITTER_SHAPES = ['✦', '✧', '✨', '•', '◆', '⋆']
@@ -155,6 +156,8 @@ export default function CartDrawer() {
             </div>
           </div>
         </div>
+
+        <GiftOffer subtotal={subtotal} className="in-drawer" onNavigate={closeDrawer} />
 
         <div className="drawer-body">
           {lines.length === 0 && (

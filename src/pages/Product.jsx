@@ -13,7 +13,6 @@ import { NotFound } from './Static.jsx'
 import { PageLoader } from '../components/Skeleton.jsx'
 
 const WA = <svg viewBox="0 0 32 32" width="20" height="20" fill="currentColor"><path d="M16 3a13 13 0 0 0-11 19.8L3 29l6.4-2A13 13 0 1 0 16 3Zm0 23.6c-2 0-3.9-.6-5.5-1.6l-.4-.2-3.8 1.2 1.2-3.7-.3-.4A10.6 10.6 0 1 1 16 26.6Zm5.8-7.9c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2l-1 1.2c-.2.2-.4.3-.7.1a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.7.1-.2 0-.4 0-.5l-1-2.3c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1.1 1.1-1.1 2.6s1.1 3 1.3 3.2c.2.2 2.2 3.4 5.4 4.7 2 .8 2.8.9 3.8.7.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4Z" /></svg>
-const XI = <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8L17.8 3Zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5Z" /></svg>
 const LinkI = <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>
 
 function ShareMenu({ product, img }) {
@@ -30,16 +29,11 @@ function ShareMenu({ product, img }) {
   const url = typeof window !== 'undefined' ? window.location.href : ''
   const text = `Check out ${product.name} at Pintersty`
   const u = encodeURIComponent(url), t = encodeURIComponent(text)
-  const abs = img && /^https?:/.test(img) ? img : ''
-  const links = [
-    ['WhatsApp', WA, `https://wa.me/?text=${t}%20${u}`],
-    ['Facebook', Social.Facebook, `https://www.facebook.com/sharer/sharer.php?u=${u}`],
-    ['Pinterest', Social.Pinterest, `https://pinterest.com/pin/create/button/?url=${u}&description=${t}${abs ? `&media=${encodeURIComponent(abs)}` : ''}`],
-    ['X', XI, `https://twitter.com/intent/tweet?text=${t}&url=${u}`],
-    ['Email', <Icon key="m" n="mail" size={19} />, `mailto:?subject=${t}&body=${u}`],
-  ]
+  const wa = `https://wa.me/?text=${t}%20${u}`
   const copy = async () => { try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1800) } catch { window.prompt('Copy this link', url) } }
-  const more = async () => { try { await navigator.share({ title: product.name, url }) } catch { /* cancelled */ } setOpen(false) }
+  // Instagram and YouTube have no web share link, so copy the product link, then open the app/site to paste it into a post, story, message or comment
+  const [appCopied, setAppCopied] = useState('')
+  const copyThenOpen = async (name, site) => { try { await navigator.clipboard.writeText(url) } catch { window.prompt(`Copy this link, then paste it in ${name}`, url) } setAppCopied(name); setTimeout(() => setAppCopied(''), 2200); window.open(site, '_blank', 'noopener,noreferrer') }
   return (
     <div className="shm" ref={ref}>
       <button type="button" className="pdp-ic" aria-haspopup="menu" aria-expanded={open} aria-label="Share" onClick={() => setOpen(!open)}><Icon n="share" size={20} /></button>
@@ -48,10 +42,10 @@ function ShareMenu({ product, img }) {
         <div className="shm-pop" role="menu">
           <b>Share this product</b>
           <div className="shm-grid">
-            {links.map(([n, ic, href]) => <a key={n} role="menuitem" href={href} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}><span>{ic}</span>{n}</a>)}
+            <a role="menuitem" href={wa} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}><span>{WA}</span>WhatsApp</a>
+            <button type="button" role="menuitem" onClick={() => copyThenOpen('Instagram', 'https://www.instagram.com/')}><span>{Social.Instagram}</span>{appCopied === 'Instagram' ? 'Link copied!' : 'Instagram'}</button>
             <button type="button" role="menuitem" onClick={copy}><span>{LinkI}</span>{copied ? 'Copied!' : 'Copy link'}</button>
           </div>
-          {typeof navigator !== 'undefined' && navigator.share && <button type="button" className="shm-more" onClick={more}>More options…</button>}
         </div>
       </PopWrap>}
     </div>

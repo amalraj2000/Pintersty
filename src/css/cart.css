@@ -266,3 +266,24 @@ body.rzp-open{overflow:hidden;touch-action:none}
 @media(max-height:500px){.oks{place-items:start center}.oks-ring{width:80px;height:80px}.oks-card{padding:18px}}
 /* phones scale the whole page with body{zoom:.92} (base.css); Razorpay mounts on <body>, so undo that for its window or it renders at 92% and off-centre */
 @media(max-width:767px){.razorpay-container{zoom:1.0869565}}
+
+/* free-gift offer note */
+.gift-offer{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,#fff0f7,#ffe0ee);border:1.5px dashed #f08cb8;color:var(--ink);margin:0 0 12px}
+.gift-offer .go-ic{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--pink);box-shadow:0 4px 10px rgba(236,36,96,.18);animation:goBob 2.2s ease-in-out infinite}
+.gift-offer .go-txt{display:grid;gap:3px;min-width:0;flex:1}
+.gift-offer b{font:600 .95rem/1.25 var(--font-head)}
+.gift-offer .go-amt{color:var(--pink)}
+.gift-offer small{color:var(--muted);font-size:.76rem}
+.gift-offer .go-bar{display:block;height:6px;border-radius:99px;background:rgba(255,255,255,.9);overflow:hidden;margin-top:3px}
+.gift-offer .go-bar u{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ff8fc0,var(--pink));transition:width .5s var(--ease)}
+.gift-offer.done{background:linear-gradient(135deg,#eafaf0,#d6f5e2);border-color:#5cc88a}
+.gift-offer.done .go-ic{color:#1f9d57}
+.gift-offer.done .go-bar u{background:linear-gradient(90deg,#6ad69a,#1f9d57)}
+.gift-offer.in-drawer{margin:10px 16px 0}
+@keyframes goBob{50%{transform:translateY(-3px) rotate(-6deg)}}
+@media(prefers-reduced-motion:reduce){.gift-offer .go-ic{animation:none}}
+.gift-offer.go-link{text-decoration:none;cursor:pointer;transition:transform .2s var(--ease),box-shadow .2s}.gift-offer.go-link:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(31,157,87,.2)}
+
+/* free gift line inside a customer's order */
+.oc-gift{display:flex;gap:12px;align-items:center;margin:10px 0;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#fff0f7,#ffe0ee);border:1.5px dashed #f08cb8;color:var(--pink)}
+.oc-gift span{display:grid;gap:2px;color:var(--ink)}.oc-gift b{font:600 .95rem var(--font-head)}.oc-gift small{color:var(--muted);font-size:.8rem}

@@ -9,7 +9,7 @@ import AuthForm from '../components/AuthForm.jsx'
 import { api } from '../api.js'
 import { fetchAddrs } from '../data/addresses.js'
 import { rules, cleanPhone } from '../data/validate.js'
-import { products, byId, money } from '../data/products.js'
+import { products, byId, money, giftEarned, FREE_GIFT_MIN } from '../data/products.js'
 
 const STEPS = ['Order placed', 'Packed', 'Shipped', 'Delivered']
 const stepOf = (status) => ({ Processing: 0, Packed: 1, Shipped: 2, Delivered: 3 }[status] ?? 0)
@@ -69,6 +69,7 @@ export function OrderCard({ o, track }) {
       </div>
       <div className="oc-pay"><span className={`pay-pill ${payInfo(o).cls}`}>{payInfo(o).label}</span></div>
       {o.status !== 'Cancelled' && <Timeline status={o.status} />}
+      {giftEarned(o) && <div className="oc-gift"><Icon n="gift" size={18} sw={1.9} /><span><b>Free gift included 🎁</b><small>You spent ₹{FREE_GIFT_MIN} or more, so a free gift comes with this order.</small></span></div>}
       {o.tracking?.number && <div className="oc-track"><Icon n="truck" size={16} /> {o.tracking.courier || 'Courier'} · Tracking no. <b>{o.tracking.number}</b>{o.tracking.note ? ` · ${o.tracking.note}` : ''}</div>}
       <div className="oc-items">
         {items.map((i) => (

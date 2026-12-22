@@ -1032,3 +1032,5 @@ a.side-logo:hover .adm-brand-meta strong{color:var(--adm-pink)}
 .cp-code:hover,.cp-code:focus-visible{background:#ffe8ee;color:var(--adm-pink,#ee2761);outline:none}
 .cp-code:hover svg,.cp-code:focus-visible svg{opacity:1;transform:none}
 .cp-code:active{background:#ffd3df}
+
+.od-gift{margin:10px 0 0;padding:9px 12px;border-radius:10px;background:#fff4dd;border:1px dashed #f0b44c;color:#6b4300;font-size:.9rem}

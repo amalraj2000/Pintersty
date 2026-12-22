@@ -1,6 +1,14 @@
 export const BRAND = { name: 'Pintersty', tagline: 'Every gift tells a story', logoWord: 'PINTERSTEY' }
 import { defaultSettings, defaultCategories, defaultProducts } from './seed.js'
 export { defaultSettings }
+// free-gift offer: orders of this amount or more get a free gift
+export const FREE_GIFT_MIN = 499
+export const FREE_GIFT_FROM = '2026-12-22' // orders placed on/after this date count (older orders were placed before the offer)
+// did this order earn the free gift? (items total, before shipping / coupon)
+export const giftEarned = (o) => {
+  const sub = (o?.items || []).reduce((n, i) => n + Number(i.price || 0) * Number(i.qty || 0), 0)
+  return sub >= FREE_GIFT_MIN && !(o?.date && String(o.date).slice(0, 10) < FREE_GIFT_FROM) && o?.status !== 'Cancelled'
+}
 export let settings, FREE_SHIP, SHIP_FEE, GIFT_TIERS
 export function setSettings(obj = {}) {
   settings = {
