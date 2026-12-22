@@ -289,7 +289,7 @@ async function route(req, res) {
       const RULES = [
         ['POST', /^orders$/, 'order', 8, 600], ['GET', /^orders\/track$/, 'track', 20, 600], ['POST', /^orders\/lookup$/, 'lookup', 30, 600],
         ['POST', /^reviews$/, 'review', 5, 3600], ['POST', /^subscribe$/, 'sub', 6, 3600],
-        ['POST', /^coupons\/validate$/, 'coupon', 40, 600], ['POST', /^payments\//, 'pay', 80, 600], ['POST', /^customer\/signup$/, 'signup', 8, 3600], ['POST', /^customer\/login$/, 'clogin', 30, 900], ['POST', /^admin\/(login|setup)$/, 'alogin', 30, 900],
+        ['POST', /^coupons\/validate$/, 'coupon', 40, 600], ['POST', /^payments\//, 'pay', 80, 600], ['POST', /^customer\/signup$/, 'signup', 8, 3600], ['POST', /^customer\/login$/, 'clogin', 30, 900], ['POST', /^customer\/google$/, 'cgoogle', 30, 900], ['POST', /^admin\/(login|setup)$/, 'alogin', 30, 900],
         ['*', /^customer\//, 'cust', 120, 600],
       ]
       let hit = null
@@ -514,6 +514,26 @@ async function route(req, res) {
       try { await c.execute({ sql: 'INSERT INTO customers (id,name,email,phone,password_hash,status,created) VALUES (?,?,?,?,?,?,?)', args: [id, name, email, String(body.phone || '').slice(0, 20), hashPassword(password), 'active', new Date().toISOString()] }) } catch (e) { if (/UNIQUE|constraint/i.test(String(e?.message))) fail(409, 'An account with this email already exists. Please log in.'); throw e }
       const row = (await c.execute({ sql: 'SELECT * FROM customers WHERE id=?', args: [id] })).rows[0]
       return send(res, 201, { token: customerToken(id, row.password_hash), customer: mapCustomer(row) })
+    }
+    // Google sign-in (optional): needs GOOGLE_CLIENT_ID. The browser gets a Google ID token; we verify it with Google and log in / create the customer.
+    if (m === 'GET' && key === 'customer/google-config') return send(res, 200, { clientId: (process.env.GOOGLE_CLIENT_ID || '').trim() })
+    if (m === 'POST' && key === 'customer/google') {
+      const clientId = (process.env.GOOGLE_CLIENT_ID || '').trim()
+      if (!clientId) fail(503, 'Google sign-in is not set up.')
+      const cred = String(body.credential || '')
+      if (!cred || cred.length > 4000) fail(400, 'Google sign-in failed. Please try again.')
+      let info
+      try { const gr = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(cred), { signal: AbortSignal.timeout(8000) }); info = gr.ok ? await gr.json() : null } catch { info = null }
+      if (!info || info.aud !== clientId || !['accounts.google.com', 'https://accounts.google.com'].includes(info.iss) || String(info.email_verified) !== 'true' || !info.email || Number(info.exp) * 1000 < Date.now()) fail(401, 'Google sign-in failed. Please try again.')
+      const email = String(info.email).toLowerCase()
+      let row = (await c.execute({ sql: 'SELECT * FROM customers WHERE email=?', args: [email] })).rows[0]
+      if (row && row.status !== 'active') fail(403, 'This account is inactive. Please contact support.')
+      if (!row) {
+        const id = Date.now()
+        try { await c.execute({ sql: 'INSERT INTO customers (id,name,email,phone,password_hash,status,created) VALUES (?,?,?,?,?,?,?)', args: [id, String(info.name || email.split('@')[0]).trim().slice(0, 80), email, '', hashPassword(crypto.randomBytes(24).toString('hex')), 'active', new Date().toISOString()] }) } catch (e) { if (!/UNIQUE|constraint/i.test(String(e?.message))) throw e }
+        row = (await c.execute({ sql: 'SELECT * FROM customers WHERE email=?', args: [email] })).rows[0]
+      }
+      return send(res, 200, { token: customerToken(row.id, row.password_hash), customer: { ...mapCustomer(row), photo: row.photo || '' } })
     }
     if (m === 'POST' && key === 'customer/login') {
       const em = String(body.email || '').trim().toLowerCase()

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Icon } from './Icons.jsx'
 import { api } from '../api.js'
+import GoogleButton from './GoogleButton.jsx'
 import { useStore } from '../context/Store.jsx'
 
 // Login / sign-up form backed by the customers table. Used by the popup and the /login page.
@@ -64,6 +65,7 @@ export default function AuthForm({ initialMode = 'login', heading = true }) {
         <h1>{mode === 'login' ? 'Hello again!' : 'Join Pintersty'}</h1>
         <p className="muted">{mode === 'login' ? 'Log in to see your orders and wishlist.' : 'Create an account in a few seconds.'}</p>
       </>}
+      <GoogleButton onLogin={login} onError={setError} />
       <form onSubmit={submit} className="stack" key={mode}>
         {mode === 'signup' && <label className="fld"><input name="name" required placeholder="Full name" autoComplete="name" /></label>}
         <label className="fld"><input name="email" type="email" required placeholder="Email address" autoComplete="email" /></label>
