@@ -375,3 +375,6 @@
 
 /* phones, account page only: a bit more room above the footer */
 @media(max-width:767px){body:has(.container.dash) .ft{margin-top:240px}}
+
+/* phones: keep the footer wave clear of the Check out button on cart / checkout */
+@media(max-width:767px){body:has(.summary) .ft{margin-top:110px}}

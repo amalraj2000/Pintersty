@@ -1,14 +1,17 @@
 export const BRAND = { name: 'Pintersty', tagline: 'Every gift tells a story', logoWord: 'PINTERSTEY' }
 import { defaultSettings, defaultCategories, defaultProducts } from './seed.js'
 export { defaultSettings }
-// free-gift offer: orders of this amount or more get a free gift
-export const FREE_GIFT_MIN = 499
+// free-gift offer (display only, nothing is stored): ₹499 → 1 gift, ₹999 → 2 gifts, ₹1499 → 3 gifts; free shipping comes from the admin setting (₹1999)
+export const GIFT_STEPS = [499, 999, 1499]
+export const FREE_GIFT_MIN = GIFT_STEPS[0]
 export const FREE_GIFT_FROM = '2026-12-22' // orders placed on/after this date count (older orders were placed before the offer)
-// did this order earn the free gift? (items total, before shipping / coupon)
-export const giftEarned = (o) => {
-  const sub = (o?.items || []).reduce((n, i) => n + Number(i.price || 0) * Number(i.qty || 0), 0)
-  return sub >= FREE_GIFT_MIN && !(o?.date && String(o.date).slice(0, 10) < FREE_GIFT_FROM) && o?.status !== 'Cancelled'
+export const giftCount = (sub) => GIFT_STEPS.filter((n) => sub >= n).length
+// how many free gifts did this order earn? (items total, before shipping / coupon)
+export const giftsEarned = (o) => {
+  if ((o?.date && String(o.date).slice(0, 10) < FREE_GIFT_FROM) || o?.status === 'Cancelled') return 0
+  return giftCount((o?.items || []).reduce((n, i) => n + Number(i.price || 0) * Number(i.qty || 0), 0))
 }
+export const giftEarned = (o) => giftsEarned(o) > 0
 export let settings, FREE_SHIP, SHIP_FEE, GIFT_TIERS
 export function setSettings(obj = {}) {
   settings = {
@@ -19,7 +22,7 @@ export function setSettings(obj = {}) {
     youtube: obj.youtube ?? defaultSettings.youtube,
     facebook: obj.facebook ?? defaultSettings.facebook,
   }
-  FREE_SHIP = Number(settings.freeShip) || 1000; SHIP_FEE = Number(settings.shipFee) || 0
+  FREE_SHIP = Number(settings.freeShip) || 1999; SHIP_FEE = Number(settings.shipFee) || 0
   GIFT_TIERS = [FREE_SHIP]
 }
 setSettings()

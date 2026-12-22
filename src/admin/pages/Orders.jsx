@@ -4,7 +4,7 @@ import { api } from '../../api.js'
 import { useAdmin } from '../adminStore.jsx'
 import { AdmSelect, Badge, ConfirmModal, DataTable, Field, IconBtn, Modal, Svg, fdate, fmt, Stats } from '../ui.jsx'
 import { STATUSES } from './Dashboard.jsx'
-import { giftEarned, FREE_GIFT_MIN } from '../../data/products.js'
+import { giftsEarned } from '../../data/products.js'
 
 function escapeCsv(val) {
   const s = String(val ?? '')
@@ -315,7 +315,7 @@ export default function Orders() {
                       {sel.customer?.email}{sel.customer?.phone ? ` · ${sel.customer.phone}` : ''}<br />
                       {[sel.customer?.address, sel.customer?.apt, sel.customer?.city, sel.customer?.state, sel.customer?.pin].filter(Boolean).join(', ') || 'No address provided'}
                     </p>
-                    {giftEarned(sel) && <p className="od-gift">🎁 <b>Free gift:</b> this order is ₹{FREE_GIFT_MIN}+ — add the free gift to the parcel.</p>}
+                    {giftsEarned(sel) > 0 && <p className="od-gift">🎁 <b>Free gifts: {giftsEarned(sel)}</b> — add {giftsEarned(sel)} free gift{giftsEarned(sel) > 1 ? 's' : ''} to the parcel.</p>}
                   </div>
                 </section>
 
