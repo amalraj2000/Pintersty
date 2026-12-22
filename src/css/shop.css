@@ -312,3 +312,19 @@
   .pdp-gallery .pdp-thumbs{max-height:520px}
   .pdp-info{margin-left:-48px}
 }
+
+/* product page photo: keep its size even when there is a single image (no thumbnail strip) */
+@media(min-width:900px){.pdp-media .art{max-width:520px;margin-inline:auto}}
+
+/* desktop product page: a bit more compact photo + details, centred */
+@media(min-width:900px){
+  .pdp{max-width:1300px;margin-inline:auto}
+  .pdp-gallery .art,.pdp-media .art{max-width:480px}
+  .pdp-gallery .pdp-thumb{width:76px;height:76px}
+  .pdp-gallery .pdp-thumbs{grid-template-columns:auto;max-height:480px}
+  .pdp-gallery{grid-template-columns:76px minmax(0,1fr)}
+  .pdp-info{padding:26px;gap:13px;margin-left:0}
+  .pdp-info h1{font-size:clamp(24px,2.8vw,34px)}
+  .pdp-buy .qpill{height:50px}.pdp-buy .qpill button{width:42px;height:48px}
+  .pdp-add{min-height:50px;font-size:16.5px}
+}

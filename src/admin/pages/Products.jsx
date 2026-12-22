@@ -21,6 +21,7 @@ const blank = {
   gift: false,
   featured: false,
   fresh: false,
+  bestseller: false,
   status: 'active',
 }
 
@@ -295,7 +296,8 @@ export default function Products() {
                 {p.gift && <Badge s="gift">Gift pick</Badge>}
                 {p.featured && <Badge s="featured">Featured</Badge>}
                 {p.fresh && <Badge s="fresh">Fresh drop</Badge>}
-                {!p.gift && !p.featured && !p.fresh && <span className="adm-mute">—</span>}
+                {p.bestseller && <Badge s="featured">Best seller</Badge>}
+                {!p.gift && !p.featured && !p.fresh && !p.bestseller && <span className="adm-mute">—</span>}
               </div>
             ),
           },
@@ -516,6 +518,7 @@ export default function Products() {
                 ['gift', 'Gift pick'],
                 ['featured', 'Featured product'],
                 ['fresh', 'Fresh drop'],
+                ['bestseller', 'Best seller'],
               ].map(([k, l]) => (
                 <label key={k}>
                   <input

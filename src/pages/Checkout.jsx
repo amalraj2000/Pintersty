@@ -124,7 +124,7 @@ export default function Checkout() {
           const rz = new window.Razorpay({
             key: order.pay.keyId, amount: order.pay.amount, currency: order.pay.currency, order_id: order.pay.rzpOrderId,
             name: 'Pintersty', description: `Order #${order.id}`,
-            prefill: { name: v.customer.name, email: v.customer.email, contact: v.customer.phone },
+            prefill: { name: v.customer.name, ...(v.customer.email ? { email: v.customer.email } : {}), contact: v.customer.phone },
             theme: { color: '#e6287c' },
             handler: (resp) => { document.body.classList.remove('rzp-open'); resolve({ resp }) },
             modal: { ondismiss: () => { document.body.classList.remove('rzp-open'); resolve({ dismissed: true }) }, escape: true, confirm_close: true, backdropclose: false },
@@ -217,7 +217,7 @@ export default function Checkout() {
             <div className="stack" key={`${sel}-${editing}`} style={(sel !== 'new' && !editing) || loadingAddrs ? { display: 'none' } : undefined}>
               {(() => { const c = addrs.find((x) => x.id === sel); return (<>
               <label>Name<input name="name" required maxLength={60} defaultValue={c ? c.name : user?.name || ''} autoComplete="name" {...fp('name')} /><Err f="name" /></label>
-              <label>Email<input name="email" type="email" required maxLength={120} defaultValue={user?.email || ''} autoComplete="email" inputMode="email" autoCapitalize="none" spellCheck="false" {...fp('email')} /><Err f="email" /></label>
+              <label>Email <small style={{ fontWeight: 400, opacity: .7 }}>(optional)</small><input name="email" type="email" maxLength={120} defaultValue={user?.email || ''} autoComplete="email" inputMode="email" autoCapitalize="none" spellCheck="false" {...fp('email')} /><Err f="email" /></label>
               <label>Phone<input name="phone" type="tel" required maxLength={10} pattern="[0-9]*" placeholder="10-digit mobile number" defaultValue={c ? c.phone : ''} autoComplete="tel-national" inputMode="numeric" {...fp('phone')} onInput={(e) => { let d = e.target.value.replace(/\D/g, ''); if (d.length > 10 && d.startsWith('91')) d = d.slice(2); if (d.length > 10 && d.startsWith('0')) d = d.slice(1); e.target.value = d.slice(0, 10) }} /><Err f="phone" /></label>
               <label>Address<textarea name="address" required maxLength={250} placeholder="House no., street, area" defaultValue={c ? c.address : ''} autoComplete="street-address" rows="3" {...fp('address')} /><Err f="address" /></label>
               <div className="two-in"><label>City<input name="city" required maxLength={60} defaultValue={c ? c.city : ''} autoComplete="address-level2" {...fp('city')} /><Err f="city" /></label><label>PIN code<input name="pincode" inputMode="numeric" required maxLength={6} pattern="[0-9]*" placeholder="6 digits" defaultValue={c ? c.pincode : ''} autoComplete="postal-code" {...fp('pincode')} onInput={(e) => { e.target.value = e.target.value.replace(/\D/g, '') }} /><Err f="pincode" /></label></div>

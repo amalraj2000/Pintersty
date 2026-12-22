@@ -27,7 +27,7 @@ export async function api(path, { method = 'GET', body, admin, customer, timeout
           await wait(Math.min(4000, (ra > 0 ? ra * 1000 : 500 * 2 ** attempt)) + Math.random() * 300)
           continue
         }
-        const e = new Error(data.error || (RETRY_STATUS.includes(res.status) ? 'We are very busy right now. Please try again in a moment.' : `Request failed (${res.status})`)); e.status = res.status; if (data.fields) e.fields = data.fields; throw e
+        const e = new Error(data.error || (RETRY_STATUS.includes(res.status) ? 'We are very busy right now. Please try again in a moment.' : (res.status >= 500 ? 'Something went wrong on our side. Please try again in a moment.' : 'That did not go through. Please try again.'))); e.status = res.status; if (data.fields) e.fields = data.fields; throw e
       }
       return data
     } catch (err) {

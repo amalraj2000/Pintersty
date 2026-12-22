@@ -27,7 +27,7 @@ export const rules = {
   },
   email(v) {
     const s = String(v ?? '').trim()
-    if (!s) return 'Please enter your email.'
+    if (!s) return '' // optional at checkout
     if (s.length > 120 || !EMAIL_RE.test(s) || s.includes('..')) return 'Enter a valid email, like name@example.com.'
     return ''
   },

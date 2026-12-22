@@ -161,3 +161,24 @@
 .hero-banner-slide{transform:translateX(70px);transition:opacity .4s var(--ease),transform .45s var(--ease),visibility .4s}
 .hero-banner-slide.on{transform:translateX(0)}
 @media(prefers-reduced-motion:reduce){.hero-banner-slide{transform:none}}
+
+/* bigger category circles */
+.cc{width:124px;gap:12px}.cc-ic{width:112px;height:112px}.cc b{font-size:1rem}
+@media(max-width:700px){.cc{width:104px}.cc-ic{width:94px;height:94px}.cc b{font-size:.88rem}}
+@media(max-width:700px){.hs-prod.is-panel{padding:12px 10px;border-radius:22px}}
+
+/* categories: endless, smooth auto-sliding marquee on every screen size */
+.cc-row{overflow:hidden;justify-content:flex-start!important;-webkit-mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent);mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}
+.cc-track{display:flex;width:max-content;gap:clamp(14px,2.4vw,30px);padding-right:clamp(14px,2.4vw,30px);animation:ccMarq 45s linear infinite;will-change:transform}
+.cc-dup{display:block}
+.cc-row:hover .cc-track,.cc-row:active .cc-track{animation-play-state:paused}
+@keyframes ccMarq{to{transform:translateX(-50%)}}
+@media(max-width:700px){.cc-track{animation-duration:32s}}
+@media(prefers-reduced-motion:reduce){.cc-track{animation:none!important}.cc-row{overflow-x:auto}}
+
+/* phones: every hero slide (incl. Christmas / New Year) uses the same card height and a full-height photo */
+@media(max-width:700px){
+  .hero-carousel,.hero-carousel:has(.hero-banner-slide.on.xmas),.hero-carousel:has(.hero-banner-slide.on.newyear){min-height:min(400px,108vw)}
+  .hero-banner-slide.xmas .hero-banner-bg,.hero-banner-slide.newyear .hero-banner-bg{top:0;bottom:auto;height:100%}
+  .hero-banner-slide.xmas .hero-burst,.hero-banner-slide.newyear .hero-burst{top:10px;right:10px;width:84px}
+}

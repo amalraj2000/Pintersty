@@ -47,7 +47,7 @@ function Shell() {
   const nav = useNavigate()
   const { pathname } = useLocation()
   if (status === 'loading') return <PageLoader full />
-  if (status === 'error') return <div className="adm-load">Couldn't reach the database.<button className="abtn" onClick={reload}>Try again</button></div>
+  if (status === 'error') return <div className="adm-load"><div style={{ fontSize: 40 }} aria-hidden="true">🌸</div><b style={{ color: 'var(--adm-text, #4a1230)', fontSize: 18 }}>We'll be right back</b><span style={{ maxWidth: 340, textAlign: 'center' }}>Something is taking a little longer than usual. Please check your internet connection and try again in a moment.</span><button className="abtn" onClick={reload}>Try again</button></div>
   if (!me) return <Login />
   const brandName = settings?.storeName || 'Pinterstey'
   const settingsTab = pathname.split('/')[3] || 'store'

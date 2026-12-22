@@ -105,7 +105,7 @@ export default function App({ ready = true }) {
   }
 
   const bare = pathname === '/checkout'
-  useEffect(() => { document.body.classList.toggle('is-home', ['/', '/collections/all', '/collections/gift-picks'].includes(pathname)); return () => document.body.classList.remove('is-home') }, [pathname])
+  useEffect(() => { document.body.classList.toggle('is-home', (['/', '/search'].includes(pathname) || pathname.startsWith('/collections/') || pathname.startsWith('/products/'))); return () => document.body.classList.remove('is-home') }, [pathname])
 
   return (
     <>

@@ -128,6 +128,8 @@ function SearchOverlay({ onClose }) {
 
 function MobileMenu({ open, onClose }) {
   const { user, openAuth } = useStore()
+  const [catOpen, setCatOpen] = useState(false)
+  useEffect(() => { if (!open) setCatOpen(false) }, [open])
   return (
     <>
       <div className={`mnav-overlay ${open ? 'show' : ''}`} onClick={onClose} />
@@ -136,6 +138,18 @@ function MobileMenu({ open, onClose }) {
         <div className="mnav-body">
           <div className="mview">
             <Link className="mrow" to="/" onClick={onClose}>Home</Link>
+            <button type="button" className={`mrow mrow-cats${catOpen ? ' open' : ''}`} onClick={() => setCatOpen((v) => !v)} aria-expanded={catOpen}>Categories<Icon n="chevD" size={18} sw={2.2} /></button>
+            <div className={`mcats${catOpen ? ' open' : ''}`} aria-hidden={!catOpen}>
+              <div className="mcats-in">
+                {categories.map((c) => (
+                  <Link key={c.slug} className="mcat" to={`/collections/${c.slug}`} onClick={onClose} tabIndex={catOpen ? 0 : -1}>
+                    <span className="mthumb"><img loading="lazy" decoding="async" src={c.image || categoryImg(c.slug)} alt="" /></span>
+                    <span>{c.name}</span>
+                  </Link>
+                ))}
+                <Link className="mcat mcat-all" to="/collections/all" onClick={onClose} tabIndex={catOpen ? 0 : -1}>View all products →</Link>
+              </div>
+            </div>
             <Link className="mrow" to="/collections/all" onClick={onClose}>Shop</Link>
             <Link className="mrow" to="/collections/gift-picks" onClick={onClose}>Gift Picks</Link>
             {user ? <Link className="mrow" to="/account" onClick={onClose}>My Account</Link> : <button className="mrow" onClick={() => { onClose(); openAuth('login') }}>Log in / Sign up</button>}
@@ -246,11 +260,14 @@ export default function Header() {
   const { count, wishlist, user, orders, openDrawer, openAuth, logout } = useStore()
   const [menu, setMenu] = useState(false)
   const [search, setSearch] = useState(false)
+  const [dsClosing, setDsClosing] = useState(false)
+  const closeDs = () => { setDsClosing(true); setTimeout(() => { setDsearch(false); setDsClosing(false) }, 160) }
+  const [dsearch, setDsearch] = useState(false) // desktop: search starts as an icon next to Account and expands on click
   const { pathname, search: qs } = useLocation()
   const onAccount = /^\/account/.test(pathname) && !!user
   const acctTab = new URLSearchParams(qs).get('tab') || 'overview'
   const deskTab = acctTab === 'overview' ? 'orders' : acctTab
-  useEffect(() => { setMenu(false); setSearch(false) }, [pathname])
+  useEffect(() => { setMenu(false); setSearch(false); setDsearch(false) }, [pathname])
   useEffect(() => { document.body.style.overflow = menu ? 'hidden' : '' }, [menu])
   const wish = user
     ? <Link className="hd-ic" to="/wishlist" aria-label="Wishlist"><Icon n="heart" size={26} /><span>Wishlist</span>{wishlist.length > 0 && <i>{wishlist.length}</i>}</Link>
@@ -273,11 +290,13 @@ export default function Header() {
               ))}
               <button type="button" className="acct-out" onClick={logout} aria-label="Log out" title="Log out"><Icon n="logout" size={20} /></button>
             </nav>
-          ) : <div className="hdr-search d-only"><SearchBox /></div>}
+          ) : null}
           <div className="hdr-icons">
             <button className={`hd-ic m-only${onAccount ? ' no-m' : ''}`} onClick={() => setSearch(true)} aria-label="Search"><Icon n="search" size={26} /></button>
             {/* on the account page these two are already in the tab row, so they are not repeated */}
             {!onAccount && (<>
+            {dsearch && <div className={`ds-wrap d-only${dsClosing ? ' closing' : ''}`} onKeyDown={(e) => { if (e.key === 'Escape') closeDs() }} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) closeDs() }}><SearchBox autoFocus onDone={closeDs} /></div>}
+            {!dsearch && <span className="d-only"><button type="button" className="hd-ic ds-btn" onClick={() => setDsearch(true)} aria-label="Search"><Icon n="search" size={26} /><span>Search</span></button></span>}
             <span className="d-only">{user ? <AccountMenu /> : <button type="button" className="hd-ic" onClick={() => openAuth('login')} aria-label="Log in or sign up"><Icon n="user" size={26} /><span>Account</span></button>}</span>
             <span className={`d-only${user ? ' in-hide' : ''}`}>{wish}</span>
             </>)}
@@ -287,9 +306,9 @@ export default function Header() {
         {!onAccount && (
         <nav className="hdr-nav d-only" aria-label="Main">
           <div className="container hn-in">
-            <AllCats />
             <div className="hn-links">
               <NavLink to="/" end><Icon n="home" size={18} />Home</NavLink>
+              <AllCats />
               <NavLink to="/collections/all" end><Icon n="grid" size={18} />Shop</NavLink>
               <NavLink to="/collections/gift-picks"><Icon n="heart" size={18} />Gift Picks</NavLink>
             </div>

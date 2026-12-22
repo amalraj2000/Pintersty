@@ -32,7 +32,7 @@
 @media(max-width:700px){
   /* phones: 2 x 2 grid of compact vertical cards */
   .fgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-  .fc-info{padding:10px 12px 2px;gap:3px}.fc-name{min-height:2.6em;font-size:.9rem}
+  .fc-info{padding:10px 12px 2px;gap:3px}.fc-name{min-height:0;font-size:.9rem}
   .fc-price b{font-size:1rem}.fc-price s{font-size:.78rem}.fc-price{gap:6px;flex-wrap:wrap}
   .fc-add{margin:6px 12px 12px;padding:9px 10px;font-size:.88rem}
   .sale-badge{top:8px;left:8px;font-size:.7rem;padding:3px 10px}.pc-heart{width:32px;height:32px;top:8px;right:8px}
@@ -88,3 +88,67 @@
 .slide-dots{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:5px;z-index:2;pointer-events:none}
 .slide-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.65);box-shadow:0 0 3px rgba(0,0,0,.25);transition:all .3s}
 .slide-dots i.on{width:16px;border-radius:3px;background:#fff}
+
+/* "You may also love": all products in one sliding row */
+.rel-slider .slider-track{gap:18px;padding:6px 4px 18px}
+.rel-slider .slider-track>.pcard{flex:none;width:clamp(220px,19vw,290px);scroll-snap-align:start}
+@media(max-width:640px){
+  /* phones: two rows, sliding sideways */
+  .rel-slider .slider-track{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:min(44vw,200px);gap:12px}
+  .rel-slider .slider-track>.pcard{width:auto;align-self:start}
+  .rel-slider .pcard>.pc-info{flex:0 0 auto}
+  /* compact cards so they don't look stretched */
+  .rel-slider .pcard-img{aspect-ratio:1/1}
+  .rel-slider .pc-info{padding:10px 12px 2px;gap:3px}
+  .rel-slider .pc-name{min-height:0;font-size:.9rem}
+  .rel-slider .pprice b{font-size:1rem}.rel-slider .pprice s{font-size:.78rem}
+  .rel-slider .pc-foot{padding:4px 12px 12px;gap:6px}
+  .rel-slider .pc-add{padding:9px 10px;font-size:.86rem}
+}
+
+/* whole site: product cards keep their natural height (no stretching to match a taller neighbour, no reserved blank lines) */
+.fgrid,.grid,.dash-grid,.section>.grid:has(>.pcard){align-items:start}
+.fcard,.pcard{align-self:start;height:auto}
+.fcard>.fc-info,.pcard>.pc-info{flex:0 0 auto}
+.fc-name,.pc-name{min-height:0}
+
+/* Best seller on the product page: small animated pill above the title */
+.bs-badge{display:inline-flex;align-items:center;gap:4px;position:relative;overflow:hidden;padding:5px 10px;border-radius:999px;background:linear-gradient(135deg,#ffcf4a,#ff9f1c);color:#5a2a00;font:700 .72rem/1 var(--font-head);justify-self:start}
+.bs-badge::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:45%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.85),transparent);transform:skewX(-20deg);animation:bsShine 2.6s ease-in-out infinite}
+@keyframes bsShine{0%{left:-60%}55%,100%{left:130%}}
+
+/* Sale sits bottom-left of the photo */
+.sale-badge{top:auto!important;bottom:12px;left:12px}
+@media(max-width:640px){.sale-badge{bottom:8px;left:8px}}
+
+/* Best seller on cards: a folded pink ribbon tag on the top-left of the product, poking a little outside it */
+.fcard,.pcard{overflow:visible}
+.fc-img,.pcard-img{border-radius:var(--r-lg) var(--r-lg) 0 0}
+.bs-sign{position:absolute;top:-9px;left:-10px;z-index:6;width:92px;pointer-events:none;transform-origin:15% 80%;animation:bsWave 3s ease-in-out infinite;filter:drop-shadow(0 6px 6px rgba(150,15,80,.3))}
+.bs-sign svg{display:block;width:100%;height:auto;overflow:visible}
+@keyframes bsWave{0%,100%{transform:rotate(-1.5deg) translateY(0)}50%{transform:rotate(1.5deg) translateY(-2px)}}
+@media(max-width:640px){.bs-sign{width:72px;left:-7px;top:-7px}}
+@media(prefers-reduced-motion:reduce){.bs-sign,.bs-badge::after{animation:none}}
+.slider .slider-track{padding-top:16px}.slider.rel-slider .slider-track{padding-left:14px}
+
+/* every slider: all cards in a row share the same height (buttons line up at the bottom) */
+.slider .slider-track>.fcard,.slider .slider-track>.pcard,.slider.rel-slider .slider-track>.pcard,.slider.rel-slider .slider-track>.fcard{align-self:stretch}
+.slider .slider-track>.fcard>.fc-info,.slider .slider-track>.pcard>.pc-info,.slider.rel-slider .pcard>.pc-info{flex:1 1 auto}
+.slider .slider-track>.bud{align-self:stretch}
+
+/* Best seller ribbon on the product page: inside the top-left corner of the main photo */
+.bs-sign.bs-sign-pdp{top:-12px;left:-14px;width:128px;z-index:6}
+@media(max-width:640px){.bs-sign.bs-sign-pdp{width:96px;top:-9px;left:-10px}}
+/* the photo box lets the ribbon poke out past its edge; the photos themselves keep the rounded clip */
+.art.has-bs{overflow:visible}
+.art.has-bs .lazy-img-wrap,.art.has-bs .slide{border-radius:inherit;overflow:hidden}
+
+/* product names stay on one line; a long name ends with "..." */
+.fc-name,.pc-name{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-line-clamp:unset;min-height:0;max-width:100%}
+
+/* long names slide back and forth */
+.fc-name .mq,.pc-name .mq{display:inline-block;white-space:nowrap}
+.fc-name.mq-on,.pc-name.mq-on{text-overflow:clip}
+.mq-on .mq{animation:mqSlide var(--mq-t,6s) ease-in-out infinite alternate}
+@keyframes mqSlide{0%,18%{transform:translateX(0)}82%,100%{transform:translateX(calc(-1 * var(--mq-d)))}}
+@media(prefers-reduced-motion:reduce){.mq-on .mq{animation:none}.fc-name.mq-on,.pc-name.mq-on{text-overflow:ellipsis}}

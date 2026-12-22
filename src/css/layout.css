@@ -323,8 +323,8 @@
 @keyframes nyTwinkle{0%,100%{opacity:.15;transform:scale(.5) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(90deg)}}
 @keyframes nyPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
 @media(prefers-reduced-motion:reduce){.ny-conf i,.ny-year{animation:none}.ny-conf i{opacity:.8}}
-@media(max-width:767px){.ft{margin-top:160px}}
-@media(min-width:768px){.ft{margin-top:240px}}
+@media(max-width:767px){.ft{margin-top:24px}}
+@media(min-width:768px){.ft{margin-top:48px}}
 /* tablet/desktop: once logged in only the Account button stays in the header */
 @media(min-width:768px){.hdr-icons .in-hide{display:none!important}}
 
@@ -336,3 +336,42 @@
 .hn-allbtn:hover{background:rgba(255,255,255,.75);color:var(--pink)}
 .hn-in{gap:4px}
 .hn-allbtn{margin:0;padding:10px 18px;gap:7px}
+
+/* desktop search: an icon beside Account that reveals leftwards, in place (GPU-friendly clip reveal, no layout jank) */
+.ds-wrap{width:min(440px,34vw);will-change:clip-path,opacity;animation:dsOpen .24s cubic-bezier(.22,1,.36,1) both}
+.ds-wrap .search{width:100%}
+@keyframes dsOpen{from{clip-path:inset(-40px -40px -900px 86%);opacity:0}to{clip-path:inset(-40px -40px -900px 0);opacity:1}}
+@keyframes dsClose{from{clip-path:inset(-40px -40px -900px 0);opacity:1}to{clip-path:inset(-40px -40px -900px 86%);opacity:0}}
+.ds-wrap.closing{animation:dsClose .16s cubic-bezier(.45,0,.2,1) both;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.ds-wrap,.ds-wrap.closing{animation:none}}
+
+/* phones/tablets: bigger logo (Santa cap scaled to match) */
+@media(max-width:1023px){
+  .hdr-logo .logo-img{height:54px}
+  .logo-cap{width:36px;top:-19px}
+}
+
+.hn-links .hn-all .cat-panel{left:0}
+
+/* mobile menu: Categories accordion */
+.mrow-cats svg{transition:transform .25s var(--ease)}.mrow-cats.open svg{transform:rotate(180deg)}.mrow-cats.open{color:var(--pink)}
+.mcats{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--ease)}
+.mcats.open{grid-template-rows:1fr}
+.mcats-in{overflow:hidden;min-height:0;display:grid;gap:2px;padding:0 4px;opacity:0;transition:opacity .25s}
+.mcats.open .mcats-in{opacity:1;padding-bottom:6px}
+.mcat{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:14px;color:var(--ink);font-weight:500;font-size:.95rem}
+.mcat:hover{background:var(--blush);color:var(--pink)}
+.mcat .mthumb{width:40px;height:40px}
+.mcat-all{color:var(--pink);font-weight:700;padding-left:14px}
+
+/* tablet + desktop: bigger logo (Santa cap scaled to match); phones keep their own size above */
+@media(min-width:768px){
+  .hdr-logo .logo-img{height:64px}
+  .logo-cap{width:43px;top:-23px}
+}
+/* keep the header row the same height as before the bigger logo (the extra logo size overflows via negative margins) */
+@media(min-width:768px){.hdr-logo .logo-img{display:block;margin-block:-5px}}
+@media(min-width:1024px){.hdr-logo .logo-img{margin-block:-9px}}
+
+/* phones, account page only: a bit more room above the footer */
+@media(max-width:767px){body:has(.container.dash) .ft{margin-top:240px}}

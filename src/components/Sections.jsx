@@ -24,12 +24,21 @@ export function CatCircles() {
   return (
     <section className="container hs-cats" aria-label="Shop by category">
       <div className="cc-row">
-        {list.map((c, i) => (
-          <Reveal key={c.slug} dir="zoom" delay={Math.min(i, 8) * 70} className="cc-w"><Link to={`/collections/${c.slug}`} className="cc">
-            <span className="cc-ic"><LazyImage src={c.image || categoryImg(c.slug)} alt="" eager={i < 8} /></span>
-            <b>{c.name}</b>
-          </Link></Reveal>
-        ))}
+        <div className="cc-track">
+          {list.map((c, i) => (
+            <Reveal key={c.slug} dir="zoom" delay={Math.min(i, 8) * 70} className="cc-w"><Link to={`/collections/${c.slug}`} className="cc">
+              <span className="cc-ic"><LazyImage src={c.image || categoryImg(c.slug)} alt="" eager={i < 8} /></span>
+              <b>{c.name}</b>
+            </Link></Reveal>
+          ))}
+          {/* second copy so the tablet / desktop marquee loops seamlessly */}
+          {list.map((c) => (
+            <div key={`d-${c.slug}`} className="cc-w cc-dup" aria-hidden="true"><Link to={`/collections/${c.slug}`} className="cc" tabIndex={-1}>
+              <span className="cc-ic"><LazyImage src={c.image || categoryImg(c.slug)} alt="" /></span>
+              <b>{c.name}</b>
+            </Link></div>
+          ))}
+        </div>
       </div>
     </section>
   )

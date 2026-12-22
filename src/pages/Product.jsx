@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import Slider from '../components/Slider.jsx'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import ProductCard from '../components/ProductCard.jsx'
+import ProductCard, { BestSellerRibbon } from '../components/ProductCard.jsx'
 import { Icon, Social } from '../components/Icons.jsx'
 import { LazyImage } from '../components/Skeleton.jsx'
 import { productImg } from '../data/images.js'
@@ -70,6 +70,7 @@ export default function Product() {
   const { addToCart, toggleWish, wishlist, goCheckout } = useStore()
   const [qty, setQty] = useState(1)
   const [activeImg, setActiveImg] = useState(0)
+  const [galHold, setGalHold] = useState(false)
   const [activeColor, setActiveColor] = useState(-1)
   const [colorErr, setColorErr] = useState(false)
   const [picked, setPicked] = useState({})
@@ -111,10 +112,18 @@ export default function Product() {
       : [productImg(product)]
   ).filter(Boolean)
   const currentSrc = gallery[activeImg] || productImg(product)
+  // auto-advance through the photos (restarts after a manual pick, paused while hovered / touched or with reduced motion)
+  const galLen = gallery.length
+  useEffect(() => {
+    if (galLen < 2 || galHold || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const t = setTimeout(() => setActiveImg((i) => (i + 1) % galLen), 2500)
+    return () => clearTimeout(t)
+  }, [galLen, galHold, activeImg])
 
   const reviews = approvedFor(product.id)
   const stats = reviewStats(product.id)
-  const related = products.filter((p) => p.category === product.category && p.id !== product.id).slice(0, 4)
+  // every other product, same category first, shown in one sliding row
+  const related = products.filter((p) => p.id !== product.id).sort((a, b) => (b.category === product.category) - (a.category === product.category))
 
   return (
     <>
@@ -136,9 +145,21 @@ export default function Product() {
               ))}
             </div>
           )}
-          <div className="art art-photo art-big">
-            <LazyImage src={currentSrc} alt={product.name} eager />
-          </div>
+          {gallery.length > 1 ? (
+            <div className={`art art-photo art-big art-slides${product.bestseller && !product.soldOut ? ' has-bs' : ''}`} onPointerEnter={(e) => { if (e.pointerType === 'mouse') setGalHold(true) }} onPointerLeave={() => setGalHold(false)} onTouchStart={() => setGalHold(true)} onTouchEnd={() => setTimeout(() => setGalHold(false), 2500)}>
+              {gallery.map((src, i) => (
+                <div key={`${i}-${src.slice(-16)}`} className={`slide ${i === activeImg ? 'on' : ''}`} aria-hidden={i !== activeImg}>
+                  <LazyImage src={src} alt={i === activeImg ? product.name : ''} eager={i === 0} />
+                </div>
+              ))}
+              {product.bestseller && !product.soldOut && <BestSellerRibbon className="bs-sign-pdp" />}
+            </div>
+          ) : (
+            <div className={`art art-photo art-big${product.bestseller && !product.soldOut ? ' has-bs' : ''}`}>
+              <LazyImage src={currentSrc} alt={product.name} eager />
+              {product.bestseller && !product.soldOut && <BestSellerRibbon className="bs-sign-pdp" />}
+            </div>
+          )}
         </div>
         <div className="pdp-info">
           <Link className="muted" to={`/collections/${product.category}`}>{product.category.replaceAll('-', ' ')}</Link>
@@ -234,7 +255,7 @@ export default function Product() {
           })}
         </Slider>
       </section>}
-      {related.length > 0 && <section className="container section"><h2 className="page-h">You may also love</h2><div className="grid">{related.map((p) => <ProductCard key={p.id} p={p} />)}</div></section>}
+      {related.length > 0 && <section className="container section"><h2 className="page-h">Featured Products</h2><Slider className="rel-slider" auto={2500}>{related.map((p) => <ProductCard key={p.id} p={p} instant />)}</Slider></section>}
     </>
   )
 }
