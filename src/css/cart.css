@@ -254,3 +254,15 @@ label input.bad,label textarea.bad,.summary input.bad{border-color:#e5484d!impor
 
 /* phones: the summary is not sticky, so make it the anchor the confetti falls inside (top to bottom) */
 @media(max-width:1023px){.summary{position:relative}}
+
+/* Razorpay window: fill the real visible screen on phones/tablets (100dvh follows the browser bar) and respect notches */
+.razorpay-container{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;z-index:2147483647!important}
+.razorpay-container iframe.razorpay-checkout-frame{width:100%!important;height:100%!important;max-width:100vw}
+@supports(height:100dvh){.razorpay-container,.razorpay-container iframe.razorpay-checkout-frame{height:100dvh!important}}
+body.rzp-open{overflow:hidden;touch-action:none}
+/* success screen: scrolls on short landscape phones, clears notches */
+.oks{overflow-y:auto;padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+@media(max-width:480px){.oks-card{padding:26px 18px 22px;border-radius:22px}.oks-card h2{font-size:1.45rem}.oks-ring{width:100px;height:100px}}
+@media(max-height:500px){.oks{place-items:start center}.oks-ring{width:80px;height:80px}.oks-card{padding:18px}}
+/* phones scale the whole page with body{zoom:.92} (base.css); Razorpay mounts on <body>, so undo that for its window or it renders at 92% and off-centre */
+@media(max-width:767px){.razorpay-container{zoom:1.0869565}}

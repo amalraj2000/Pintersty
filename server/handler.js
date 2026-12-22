@@ -124,6 +124,8 @@ async function readBody(req, limit = 262144) {
 }
 
 // settings are read on nearly every order: keep them for 20s in memory (cleared whenever an admin saves anything)
+// admin switch for online payment (separate row so it never collides with the site settings JSON); on unless explicitly turned off
+const onlineSwitch = async (c) => (await c.execute("SELECT value FROM settings WHERE key='online_pay'")).rows[0]?.value !== 'off'
 const getSettings = async () => { if (_mem.settings && Date.now() - _mem.settings.t < 20000) return _mem.settings.v; const r = await db().execute("SELECT value FROM settings WHERE key='site'"); const v = { ...defaultSettings, ...(r.rows[0] ? JSON.parse(r.rows[0].value) : {}) }; _mem.settings = { t: Date.now(), v }; return v }
 
 async function requireAdmin(req, perm) {
@@ -351,7 +353,7 @@ async function route(req, res) {
         return sendDataUri(res, seg[3] === 'i' ? row.image : row.images?.[Number(seg[3])], 'p/' + seg[2] + '/' + seg[3])
       }
     }
-    if (m === 'GET' && key === 'payments/config') return send(res, 200, { online: rzpEnabled() })
+    if (m === 'GET' && key === 'payments/config') return send(res, 200, { online: rzpEnabled() && await onlineSwitch(c) })
     if (m === 'POST' && key === 'payments/verify') {
       const ordId = String(body.orderId || ''), rid = String(body.razorpay_order_id || ''), pid = String(body.razorpay_payment_id || '')
       const ord = (await c.execute({ sql: 'SELECT * FROM orders WHERE id=? AND rzp_order_id=?', args: [ordId, rid] })).rows[0]
@@ -413,7 +415,7 @@ async function route(req, res) {
       if (!items.length) fail(400, 'Your cart is empty.')
       const settings = await getSettings()
       if (payment === 'cod' && !settings.codEnabled) fail(400, 'Cash on delivery is not available.')
-      if (payment === 'online' && !rzpEnabled()) fail(400, 'Online payment is not available right now.')
+      if (payment === 'online' && !(rzpEnabled() && await onlineSwitch(c))) fail(400, 'Online payment is not available right now.')
       if (payment === 'online') await expireStalePending(c)
       const merged = new Map()
       for (const i of items) {
@@ -699,13 +701,19 @@ async function route(req, res) {
         if (!r.rowsAffected) fail(404, 'Customer not found.')
         return send(res, 200, { ok: true, status: st })
       }
+      if (m === 'PUT' && key === 'admin/payments/online') {
+        await need('settings')
+        const on = body.on === true
+        await c.execute({ sql: "INSERT OR REPLACE INTO settings (key,value) VALUES ('online_pay',?)", args: [on ? 'on' : 'off'] })
+        return send(res, 200, { ok: true, switchOn: on })
+      }
       if (m === 'GET' && key === 'admin/transactions') {
         await need('orders')
         await expireStalePending(c)
         const r = await c.execute("SELECT t.*, json_extract(o.customer,'$.name') AS cname, json_extract(o.customer,'$.email') AS cemail FROM transactions t LEFT JOIN orders o ON o.id=t.order_id ORDER BY t.created DESC LIMIT 1000")
         const rf = await c.execute('SELECT id, tx_id, amount, status, reason, created FROM refunds ORDER BY created DESC')
         const byTx = {}; rf.rows.forEach((x) => { (byTx[x.tx_id] ||= []).push({ id: x.id, amount: Number(x.amount), status: x.status, reason: x.reason, created: x.created }) })
-        return send(res, 200, { enabled: rzpEnabled(), canRefund: can('refunds'), transactions: r.rows.map((x) => ({ id: x.id, orderId: x.order_id, paymentId: x.rzp_payment_id || '', refunded: Number(x.refunded || 0), refunds: byTx[x.id] || [], amount: Number(x.amount), currency: x.currency, status: x.status, method: x.method || '', error: x.error || '', created: x.created, paidAt: x.paid_at || '', customer: x.cname || '', email: x.cemail || '' })) })
+        return send(res, 200, { enabled: rzpEnabled(), switchOn: await onlineSwitch(c), canToggle: can('settings'), canRefund: can('refunds'), transactions: r.rows.map((x) => ({ id: x.id, orderId: x.order_id, paymentId: x.rzp_payment_id || '', refunded: Number(x.refunded || 0), refunds: byTx[x.id] || [], amount: Number(x.amount), currency: x.currency, status: x.status, method: x.method || '', error: x.error || '', created: x.created, paidAt: x.paid_at || '', customer: x.cname || '', email: x.cemail || '' })) })
       }
       if (m === 'POST' && seg[1] === 'transactions' && seg[2] && seg[3] === 'refund') {
         await need('refunds')

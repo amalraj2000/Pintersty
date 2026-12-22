@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAdmin } from '../adminStore.jsx'
 import { api } from '../../api.js'
-import { Badge, DataTable, Field, Modal, Stats, Svg, fmt } from '../ui.jsx'
+import { Badge, DataTable, Field, Modal, Stats, Svg, Switch, fmt } from '../ui.jsx'
 
 const STATUS = { paid: ['paid', 'Paid'], created: ['pending', 'Awaiting payment'], failed: ['cancelled', 'Failed'], refunded: ['draft', 'Refunded'] }
 const METHOD = { upi: 'UPI', card: 'Card', netbanking: 'Netbanking', wallet: 'Wallet', emi: 'EMI', paylater: 'Pay later' }
@@ -37,6 +37,12 @@ export default function Transactions() {
     } catch (x) { setRfErr(x.message || 'The refund could not be processed.') }
     setBusy(false)
   }
+  const toggleOnline = async (on) => {
+    setBusy(true)
+    try { await api('/api/admin/payments/online', { method: 'PUT', admin: true, body: { on } }); setData((d) => ({ ...d, switchOn: on })); notify(on ? 'Online payment is on: customers can pay with Razorpay' : 'Online payment is off: checkout now offers cash on delivery only') }
+    catch (x) { notify(x.message || 'Could not change this.', 'error') }
+    setBusy(false)
+  }
   const copy = async (text) => { try { await navigator.clipboard.writeText(text); notify(`Copied ${text}`) } catch { notify('Could not copy.', 'error') } }
 
   return (
@@ -54,6 +60,18 @@ export default function Transactions() {
       {data && !data.enabled && (
         <div className="card" style={{ padding: '14px 18px', marginBottom: 14, borderLeft: '4px solid #e6a100' }}>
           <b>Online payment is switched off.</b> Add <code>RAZORPAY_KEY_ID</code> and <code>RAZORPAY_KEY_SECRET</code> to the server environment (and redeploy) to let customers pay online.
+        </div>
+      )}
+
+      {data && (
+        <div className="card" style={{ padding: '14px 18px', marginBottom: 14 }}>
+          <div className="toggle-row">
+            <div className="toggle-row-txt">
+              <strong>Accept online payments</strong>
+              <small>{!data.enabled ? 'Razorpay keys are not set on the server yet, so online payment is unavailable whatever this switch says.' : data.switchOn ? 'Customers can pay with UPI, cards, netbanking and wallets at checkout.' : 'Switched off: checkout shows cash on delivery only. Existing transactions and refunds are not affected.'}</small>
+            </div>
+            <Switch on={data.switchOn} onChange={toggleOnline} disabled={busy || !data.canToggle} label="Toggle online payments" />
+          </div>
         </div>
       )}
 

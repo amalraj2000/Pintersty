@@ -39,7 +39,7 @@ function Roll({ value, prefix = '' }) {
 export default function Checkout() {
   const { lines, subtotal, placeOrder, confirmOnline, abandonOnline, user, openAuth } = useStore()
   const [onlineOn, setOnlineOn] = useState(false)
-  useEffect(() => { api('/api/payments/config').then((r) => setOnlineOn(!!r.online)).catch(() => {}) }, [])
+  useEffect(() => { api('/api/payments/config').then((r) => { setOnlineOn(!!r.online); if (r.online) loadRazorpay().catch(() => {}) }).catch(() => {}) }, []) // warm the Razorpay script up front so the window opens instantly
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [placed, setPlaced] = useState(null)
@@ -126,10 +126,12 @@ export default function Checkout() {
             name: 'Pintersty', description: `Order #${order.id}`,
             prefill: { name: v.customer.name, email: v.customer.email, contact: v.customer.phone },
             theme: { color: '#e6287c' },
-            handler: (resp) => resolve({ resp }),
-            modal: { ondismiss: () => resolve({ dismissed: true }), escape: true },
+            handler: (resp) => { document.body.classList.remove('rzp-open'); resolve({ resp }) },
+            modal: { ondismiss: () => { document.body.classList.remove('rzp-open'); resolve({ dismissed: true }) }, escape: true, confirm_close: true, backdropclose: false },
+            retry: { enabled: true, max_count: 3 },
           })
           rz.on('payment.failed', (f) => resolve({ failed: f?.error?.description || 'Payment failed' }))
+          document.body.classList.add('rzp-open')
           rz.open()
         })
         if (!paid.resp) {
@@ -138,10 +140,18 @@ export default function Checkout() {
           setError(paid.failed ? `Payment failed: ${paid.failed}. You were not charged. Please try again.` : 'Payment was cancelled. Your cart is safe, try again when you are ready.')
           return
         }
-        const confirmed = await confirmOnline(order, paid.resp)
-        idemRef.current = null
-        setPlaced(confirmed)
-        setTimeout(() => navigate('/account', { state: { orderId: order.id } }), 2600)
+        // Razorpay already reported success: show "Order placed" immediately and let our server verify the signature in the background
+        setPlaced(order)
+        try {
+          const confirmed = await confirmOnline(order, paid.resp)
+          idemRef.current = null
+          setPlaced(confirmed)
+        } catch (err) {
+          setPlaced(null)
+          setError(err.message || 'We could not verify your payment. If money was deducted it will be refunded.')
+          return
+        }
+        setTimeout(() => navigate('/account', { state: { orderId: order.id } }), 1800)
         return
       }
       idemRef.current = null
