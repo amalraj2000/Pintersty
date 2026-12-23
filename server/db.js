@@ -138,6 +138,19 @@ const MIGRATIONS = [
   `CREATE INDEX IF NOT EXISTS idx_reviews_order ON reviews(order_id)`,
   `CREATE INDEX IF NOT EXISTS idx_posts_status_date ON posts(status, date DESC)`,
   `CREATE INDEX IF NOT EXISTS idx_rate_reset ON rate_limits(reset)`,
+  // lookups added for speed: payment webhooks / verification, stale-payment expiry, admin lists, storefront reviews + categories
+  `CREATE INDEX IF NOT EXISTS idx_orders_rzp ON orders(rzp_order_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_orders_status_pay ON orders(status, pay_status, date)`,
+  `CREATE INDEX IF NOT EXISTS idx_tx_status ON transactions(status)`,
+  `CREATE INDEX IF NOT EXISTS idx_tx_payment ON transactions(rzp_payment_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_refunds_tx ON refunds(tx_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_refunds_created ON refunds(created DESC)`,
+  `CREATE INDEX IF NOT EXISTS idx_reviews_status_date ON reviews(status, date DESC)`,
+  `CREATE INDEX IF NOT EXISTS idx_categories_status_pos ON categories(status, position)`,
+  `CREATE INDEX IF NOT EXISTS idx_addresses_cust_def ON addresses(customer_id, is_default DESC, id DESC)`,
+  `CREATE INDEX IF NOT EXISTS idx_coupons_created ON coupons(created DESC)`,
+  `CREATE INDEX IF NOT EXISTS idx_subscribers_date ON subscribers(date DESC)`,
+  `CREATE INDEX IF NOT EXISTS idx_customers_created ON customers(created DESC)`,
 ]
 
 export function ensure() {

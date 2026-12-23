@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useAdmin } from '../adminStore.jsx'
 import { api } from '../../api.js'
 import Logo from '../../components/Logo.jsx'
@@ -84,7 +83,7 @@ export default function Login() {
             )}
           </button>
           <p className="alogin-note"><Icon n="check" size={13} /> Secure sign-in · Session ends automatically</p>
-          <Link to="/" className="back">← Back to store</Link>
+          <a href="/" className="back">← Back to store</a>
         </form>
       </div>
     </div>

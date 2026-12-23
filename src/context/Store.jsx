@@ -73,6 +73,7 @@ export function StoreProvider({ children }) {
       // called after a successful login / sign-up; finishes any "Add to Pouch" that triggered the popup
       login: ({ token, customer }) => {
         setCustomerToken(token); setUser(customer)
+        if (customer?.email) fetchAddrs(customer.email).catch(() => {}) // load their saved addresses right at login so checkout opens with them already there
         const pending = auth?.pending
         setAuth(null)
         if (pending?.checkout) { navigate('/checkout'); return }

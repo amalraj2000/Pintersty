@@ -433,6 +433,8 @@ async function route(req, res) {
         merged.set(mk, { pid, color, qty: (cur?.qty || 0) + qty })
       }
       const ids = [...new Set([...merged.values()].map((m) => m.pid))]
+      const crP = String(code || '').trim() ? c.execute({ sql: 'SELECT * FROM coupons WHERE code=?', args: [String(code).trim().toUpperCase()] }) : null // fetched alongside the products
+      if (crP) crP.catch(() => {})
       const pr = await c.execute({ sql: `SELECT id,handle,name,category,price,mrp,stock,colors,options,status FROM products WHERE status='active' AND id IN (${ids.map(() => '?').join(',')})`, args: ids })
       const byId = Object.fromEntries(pr.rows.map((r) => [Number(r.id), mapProduct(r)]))
       const lines = [...merged.values()].map((m) => ({ p: byId[m.pid], qty: m.qty, color: m.color }))
@@ -448,7 +450,7 @@ async function route(req, res) {
       let discount = 0
       const usedCode = String(code || '').trim().toUpperCase()
       if (usedCode) {
-        const cr = (await c.execute({ sql: 'SELECT * FROM coupons WHERE code=?', args: [usedCode] })).rows[0]
+        const cr = (await crP).rows[0]
         const cd = couponDiscount(cr ? mapCoupon(cr) : null, subtotal)
         if (!cd.ok) fail(400, cd.error)
         discount = cd.discount
@@ -752,11 +754,15 @@ async function route(req, res) {
       }
       if (m === 'GET' && key === 'admin/transactions') {
         await need('orders')
-        await expireStalePending(c)
-        const r = await c.execute("SELECT t.*, json_extract(o.customer,'$.name') AS cname, json_extract(o.customer,'$.email') AS cemail FROM transactions t LEFT JOIN orders o ON o.id=t.order_id ORDER BY t.created DESC LIMIT 1000")
-        const rf = await c.execute('SELECT id, tx_id, amount, status, reason, created FROM refunds ORDER BY created DESC')
+        // everything the page needs is fetched at the same time
+        const [, r, rf, sw] = await Promise.all([
+          expireStalePending(c).catch(() => {}),
+          c.execute("SELECT t.*, json_extract(o.customer,'$.name') AS cname, json_extract(o.customer,'$.email') AS cemail FROM transactions t LEFT JOIN orders o ON o.id=t.order_id ORDER BY t.created DESC LIMIT 1000"),
+          c.execute('SELECT id, tx_id, amount, status, reason, created FROM refunds ORDER BY created DESC LIMIT 3000'),
+          onlineSwitch(c),
+        ])
         const byTx = {}; rf.rows.forEach((x) => { (byTx[x.tx_id] ||= []).push({ id: x.id, amount: Number(x.amount), status: x.status, reason: x.reason, created: x.created }) })
-        return send(res, 200, { enabled: rzpEnabled(), switchOn: await onlineSwitch(c), canToggle: can('settings'), canRefund: can('refunds'), transactions: r.rows.map((x) => ({ id: x.id, orderId: x.order_id, paymentId: x.rzp_payment_id || '', refunded: Number(x.refunded || 0), refunds: byTx[x.id] || [], amount: Number(x.amount), currency: x.currency, status: x.status, method: x.method || '', error: x.error || '', created: x.created, paidAt: x.paid_at || '', customer: x.cname || '', email: x.cemail || '' })) })
+        return send(res, 200, { enabled: rzpEnabled(), switchOn: sw, canToggle: can('settings'), canRefund: can('refunds'), transactions: r.rows.map((x) => ({ id: x.id, orderId: x.order_id, paymentId: x.rzp_payment_id || '', refunded: Number(x.refunded || 0), refunds: byTx[x.id] || [], amount: Number(x.amount), currency: x.currency, status: x.status, method: x.method || '', error: x.error || '', created: x.created, paidAt: x.paid_at || '', customer: x.cname || '', email: x.cemail || '' })) })
       }
       if (m === 'POST' && seg[1] === 'transactions' && seg[2] && seg[3] === 'refund') {
         await need('refunds')

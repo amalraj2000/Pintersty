@@ -61,6 +61,7 @@ export default function App({ ready = true }) {
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
 
   useAutoReveal(pathname + (ready ? '1' : '0'))
+  useEffect(() => { document.body.classList.toggle('is-home', (['/', '/search'].includes(pathname) || pathname.startsWith('/collections/') || pathname.startsWith('/products/'))); return () => document.body.classList.remove('is-home') }, [pathname])
   const admin = pathname.startsWith('/admin')
   if (admin) {
     return (
@@ -105,7 +106,6 @@ export default function App({ ready = true }) {
   }
 
   const bare = pathname === '/checkout'
-  useEffect(() => { document.body.classList.toggle('is-home', (['/', '/search'].includes(pathname) || pathname.startsWith('/collections/') || pathname.startsWith('/products/'))); return () => document.body.classList.remove('is-home') }, [pathname])
 
   return (
     <>
