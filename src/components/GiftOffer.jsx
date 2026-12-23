@@ -22,7 +22,7 @@ export default function GiftOffer({ subtotal, className = '', onNavigate }) {
     sub = <>Add <b className="go-amt">{money(left)}</b> more to get {gifts(got + 1)} →</>
   } else if (next) {
     title = <>Add <span className="go-amt">{money(left)}</span> more to get 1 free gift!</>
-    sub = `Shop ${money(GIFT_STEPS[0])}+ for 1 gift, ${money(GIFT_STEPS[1])}+ for 2, ${money(GIFT_STEPS[2])}+ for 3 →`
+    sub = 'Tap to see the gifts →'
   } else if (shipLeft > 0) {
     title = <>🎉 3 free gifts unlocked! Add <span className="go-amt">{money(shipLeft)}</span> more for free shipping</>
     sub = 'Tap to see the gifts →'
