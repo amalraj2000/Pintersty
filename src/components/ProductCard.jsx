@@ -43,12 +43,12 @@ function SlideArt({ p, eager }) {
     if (!many || hold || !vis || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
     let t
     const tick = () => { if (!document.hidden) setI((n) => { const k = (n + 1) % list.length; setSeen((m) => Math.max(m, Math.min(list.length, k + 2))); return k }) }
-    const start = setTimeout(() => { t = setInterval(tick, 1500) }, (p.id % 5) * 300)
+    const start = setTimeout(() => { t = setInterval(tick, 650) }, (p.id % 5) * 120)
     return () => { clearTimeout(start); clearInterval(t) }
   }, [many, hold, vis, list.length, p.id])
   if (!many) return <Art p={p} eager={eager} />
   return (
-    <div ref={box} className="art art-photo art-slides" onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHold(true) }} onPointerLeave={() => setHold(false)}>
+    <div ref={box} className="art art-photo art-slides">
       {list.map((src, n) => (n < Math.max(seen, 2) || n === i) && (
         <div key={src} className={`slide ${n === i ? 'on' : ''}`} aria-hidden={n !== i}>
           <LazyImage src={src} alt={n === i ? p.name : ''} eager={eager && n === 0} />

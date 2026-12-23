@@ -167,7 +167,7 @@ export default function Product() {
   const onVideo = !!video && activeImg === galLen
   useEffect(() => {
     if (galLen < 2 || galHold || onVideo || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-    const t = setTimeout(() => setActiveImg((i) => (i + 1) % galLen), 2500)
+    const t = setTimeout(() => setActiveImg((i) => (i + 1) % galLen), 700)
     return () => clearTimeout(t)
   }, [galLen, galHold, activeImg, onVideo])
 
@@ -204,7 +204,7 @@ export default function Product() {
           )}
           <div className="pdp-stage">
           {gallery.length > 1 ? (
-            <div className={`art art-photo art-big art-slides${product.bestseller && !product.soldOut ? ' has-bs' : ''}`} onPointerEnter={(e) => { if (e.pointerType === 'mouse') setGalHold(true) }} onPointerLeave={() => setGalHold(false)} onTouchStart={() => setGalHold(true)} onTouchEnd={() => setTimeout(() => setGalHold(false), 2500)}>
+            <div className={`art art-photo art-big art-slides${product.bestseller && !product.soldOut ? ' has-bs' : ''}`} onTouchStart={() => setGalHold(true)} onTouchEnd={() => setTimeout(() => setGalHold(false), 2500)}>
               {gallery.map((src, i) => (
                 <div key={`${i}-${src.slice(-16)}`} className={`slide ${i === activeImg ? 'on' : ''}`} aria-hidden={i !== activeImg}>
                   <LazyImage src={src} alt={i === activeImg ? product.name : ''} eager={i === 0} />
