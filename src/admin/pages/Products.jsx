@@ -313,11 +313,9 @@ export default function Products() {
             label: 'Home tags',
             render: (p) => (
               <div className="tagcell">
-                {p.gift && <Badge s="gift">Gift pick</Badge>}
-                {p.featured && <Badge s="featured">Featured</Badge>}
-                {p.fresh && <Badge s="fresh">Fresh drop</Badge>}
+                {p.fresh && <Badge s="fresh">New arrival</Badge>}
                 {p.bestseller && <Badge s="featured">Best seller</Badge>}
-                {!p.gift && !p.featured && !p.fresh && !p.bestseller && <span className="adm-mute">—</span>}
+                {!p.fresh && !p.bestseller && <span className="adm-mute">—</span>}
               </div>
             ),
           },
@@ -567,9 +565,7 @@ export default function Products() {
 
             <div className="af span checks">
               {[
-                ['gift', 'Gift pick'],
-                ['featured', 'Featured product'],
-                ['fresh', 'Fresh drop'],
+                ['fresh', 'New arrival'],
                 ['bestseller', 'Best seller'],
               ].map(([k, l]) => (
                 <label key={k}>

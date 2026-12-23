@@ -47,7 +47,7 @@ export default function Footer() {
             </div>
           </div>
           <div className="ft-col"><h4>Shop & Explore</h4>
-            <Link to="/collections/new-arrivals">New Arrivals</Link><Link to="/collections/popular">Crowd Favourites</Link><Link to="/collections/gift-picks">Gift Picks</Link><Link to="/collections/all">All Products</Link>
+            <Link to="/collections/new-arrivals">New Arrivals</Link><Link to="/collections/popular">Crowd Favourites</Link><Link to="/collections/all">All Products</Link>
           </div>
           <div className="ft-col"><h4>Explore More</h4>
             <Link to="/about">About</Link><Link to="/blog">Blog</Link><Link to="/faq">FAQ</Link><Link to="/contact">Contact</Link>
