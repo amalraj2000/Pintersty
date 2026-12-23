@@ -167,7 +167,7 @@ export default function Product() {
   const onVideo = !!video && activeImg === galLen
   useEffect(() => {
     if (galLen < 2 || galHold || onVideo || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-    const t = setTimeout(() => setActiveImg((i) => (i + 1) % galLen), 700)
+    const t = setTimeout(() => setActiveImg((i) => (i + 1) % galLen), 1600)
     return () => clearTimeout(t)
   }, [galLen, galHold, activeImg, onVideo])
 

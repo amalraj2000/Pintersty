@@ -43,7 +43,7 @@ function SlideArt({ p, eager }) {
     if (!many || hold || !vis || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
     let t
     const tick = () => { if (!document.hidden) setI((n) => { const k = (n + 1) % list.length; setSeen((m) => Math.max(m, Math.min(list.length, k + 2))); return k }) }
-    const start = setTimeout(() => { t = setInterval(tick, 650) }, (p.id % 5) * 120)
+    const start = setTimeout(() => { t = setInterval(tick, 1600) }, (p.id % 5) * 250)
     return () => { clearTimeout(start); clearInterval(t) }
   }, [many, hold, vis, list.length, p.id])
   if (!many) return <Art p={p} eager={eager} />
