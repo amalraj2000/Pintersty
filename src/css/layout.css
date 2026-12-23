@@ -385,3 +385,16 @@
 .hn-drop.shut .cat-panel{transition-delay:0s}
 .acct-pop{animation-duration:.12s}
 .dd-menu{animation-duration:.1s}
+
+/* search suggestions: always above the nav bar below the header, tidy heading spacing */
+.hdr-search{position:relative;z-index:300}
+.suggest{z-index:310;background:#fff;padding:12px}
+.hdr-nav{position:relative;z-index:1}
+.hdr-nav .hn-in,.hdr-nav .hn-links,.hdr-nav .hn-allbtn,.hdr-nav .cat-panel{z-index:auto}
+.sg-h{padding:4px 10px 8px;margin-top:2px}
+.sg-h svg{flex:none}
+.suggest a+.sg-h,.suggest .sg-h~.sg-h{margin-top:10px}
+/* the whole top bar (logo / search / icons) sits above the nav bar so the open search results cover it */
+.hdr-main{position:relative;z-index:300}
+.ds-wrap{position:relative;z-index:310}
+.ds-wrap .suggest{z-index:320}
