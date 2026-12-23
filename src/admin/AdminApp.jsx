@@ -14,8 +14,10 @@ const Subscribers = lazy(() => import('./pages/Subscribers.jsx'))
 const Blog = lazy(() => import('./pages/Blog.jsx'))
 const Admins = lazy(() => import('./pages/Admins.jsx'))
 const Profile = lazy(() => import('./pages/Profile.jsx'))
+const Notifications = lazy(() => import('./pages/Notifications.jsx'))
 const Settings = lazy(() => import('./pages/Settings.jsx'))
-import { Ico } from './ui.jsx'
+import { Ico, Svg } from './ui.jsx'
+import { useOrderNotices, timeAgo } from './orderNotices.js'
 import { PageLoader } from '../components/Skeleton.jsx'
 import { withSeasonal } from '../data/season.js'
 import { defaultSettings } from '../data/seed.js'
@@ -88,6 +90,7 @@ function Shell() {
         <header className="top">
           <button className="burger2" onClick={() => setOpen(true)} aria-label="Menu"><Ico n="menu" size={20} /></button>
           <div className="crumb">{currentPage?.[2] || 'Admin'}</div>
+          {can('orders') && <Bell />}
           <UserMenu me={me} logout={logout} />
         </header>
         </div>
@@ -106,6 +109,7 @@ function Shell() {
             <Route path="/admin/admins" element={<Guard perm="super"><Admins /></Guard>} />
             <Route path="/admin/settings" element={<Navigate to="/admin/settings/store" replace />} />
             <Route path="/admin/settings/:section" element={<Guard perm="settings"><Settings /></Guard>} />
+            <Route path="/admin/notifications" element={<Guard perm="orders"><Notifications /></Guard>} />
             <Route path="/admin/profile" element={<Profile />} />
             <Route path="*" element={<Navigate to="/admin" />} />
           </Routes></Suspense>
@@ -113,6 +117,62 @@ function Shell() {
         <footer className="adm-foot">© {new Date().getFullYear()} {brandName}. All rights reserved.</footer>
       </div>
       <div className="atoasts" aria-live="polite">{toasts.map((t) => <div key={t.id} className={`atoast ${t.type}`} role="status"><span className="ti"><Ico n={t.type === 'error' ? 'close' : 'check'} size={15} /></span><p>{t.msg}</p><button onClick={() => dismiss(t.id)} aria-label="Close"><Ico n="close" size={14} /></button><i /></div>)}</div>
+    </div>
+  )
+}
+
+// bell with the number of new orders: click opens a small panel with the latest ones and a "View all" link;
+// checks for new orders every minute while the tab is open
+function Bell() {
+  const { reload, notify } = useAdmin()
+  const { list, unread, seen, markAllRead } = useOrderNotices()
+  const [open, setOpen] = useState(false)
+  const ref = useRef(null)
+  const prev = useRef(null)
+  const { pathname } = useLocation()
+  useEffect(() => setOpen(false), [pathname])
+  useEffect(() => {
+    const t = setInterval(() => { if (!document.hidden) reload() }, 60000)
+    return () => clearInterval(t)
+  }, [reload])
+  useEffect(() => {
+    if (prev.current != null && unread.length > prev.current) notify(`New order received${unread[0] ? ` · #${unread[0].id}` : ''}`)
+    prev.current = unread.length
+  }, [unread.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!open) return
+    const off = (e) => { if (e.type === 'keydown' ? e.key === 'Escape' : !ref.current?.contains(e.target)) setOpen(false) }
+    document.addEventListener('mousedown', off); document.addEventListener('keydown', off); document.addEventListener('touchstart', off)
+    return () => { document.removeEventListener('mousedown', off); document.removeEventListener('keydown', off); document.removeEventListener('touchstart', off) }
+  }, [open])
+  const n = unread.length
+  const who = (o) => (o.customer ? `${o.customer.first || ''} ${o.customer.last || ''}`.trim() || o.customer.email || 'Customer' : 'Customer')
+  return (
+    <div className="bell-wrap" ref={ref}>
+      <button type="button" className="bell" aria-haspopup="true" aria-expanded={open} aria-label={n ? `${n} new orders` : 'Notifications'} onClick={() => { setOpen((v) => !v); if (!open) reload() }}>
+        <Svg n="bell" size={20} />
+        {n > 0 && <span className="bell-n">{n > 99 ? '99+' : n}</span>}
+      </button>
+      {open && (
+        <div className="bell-pop" role="dialog" aria-label="Notifications">
+          <div className="bell-head">
+            <b>Notifications</b>
+            <button type="button" disabled={!n} onClick={markAllRead}>Mark all read</button>
+          </div>
+          {!list.length && <p className="bell-empty">No orders yet.</p>}
+          {list.slice(0, 5).map((o) => {
+            const isNew = new Date(o.date).getTime() > seen
+            return (
+              <Link key={o.id} to={`/admin/orders?order=${encodeURIComponent(o.id)}`} className={`bell-item${isNew ? ' new' : ''}`}>
+                <span className="bell-dot" aria-hidden="true" />
+                <span className="bell-txt"><b>New order #{o.id}</b><small>{who(o)} · ₹{Number(o.total || 0).toLocaleString('en-IN')}</small></span>
+                <time>{timeAgo(o.date)}</time>
+              </Link>
+            )
+          })}
+          <Link to="/admin/notifications" className="bell-all">View all notifications</Link>
+        </div>
+      )}
     </div>
   )
 }

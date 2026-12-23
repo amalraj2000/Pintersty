@@ -11,7 +11,7 @@ function suggest(q) {
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean)
   const hits = words.length ? products.filter((p) => words.every((w) => hay(p).includes(w))).slice(0, 6) : []
   const catHits = words.length ? categories.filter((c) => words.every((w) => `${c.name} ${(c.subs || []).join(' ')}`.toLowerCase().includes(w))).slice(0, 3) : []
-  const trending = [...products].filter((p) => !p.soldOut).sort((a, b) => (b.popular ? 1 : 0) - (a.popular ? 1 : 0) || (b.reviews || 0) - (a.reviews || 0)).slice(0, 5)
+  const trending = (() => { const ok = products.filter((p) => !p.soldOut); const fresh = ok.filter((p) => p.fresh).sort((a, b) => (b.id || 0) - (a.id || 0)); return (fresh.length ? fresh : ok.sort((a, b) => (b.popular ? 1 : 0) - (a.popular ? 1 : 0) || (b.reviews || 0) - (a.reviews || 0))).slice(0, 5) })() // default list = products tagged "New arrival" (newest first)
   return { words, hits, catHits, trending }
 }
 export function SearchBox({ onDone, autoFocus }) {
@@ -24,7 +24,7 @@ export function SearchBox({ onDone, autoFocus }) {
   // suggestions come straight from the live catalog (products + categories tables)
   const hits = words.length ? products.filter((p) => words.every((w) => hay(p).includes(w))).slice(0, 6) : []
   const catHits = words.length ? categories.filter((c) => words.every((w) => `${c.name} ${(c.subs || []).join(' ')}`.toLowerCase().includes(w))).slice(0, 3) : []
-  const trending = [...products].filter((p) => !p.soldOut).sort((a, b) => (b.popular ? 1 : 0) - (a.popular ? 1 : 0) || (b.reviews || 0) - (a.reviews || 0)).slice(0, 5)
+  const trending = (() => { const ok = products.filter((p) => !p.soldOut); const fresh = ok.filter((p) => p.fresh).sort((a, b) => (b.id || 0) - (a.id || 0)); return (fresh.length ? fresh : ok.sort((a, b) => (b.popular ? 1 : 0) - (a.popular ? 1 : 0) || (b.reviews || 0) - (a.reviews || 0))).slice(0, 5) })() // default list = products tagged "New arrival" (newest first)
   const list = words.length ? hits : trending
   const close = () => { setOpen(false); setCur(-1) }
   const finish = () => { setQ(''); close(); onDone?.() }
@@ -46,7 +46,7 @@ export function SearchBox({ onDone, autoFocus }) {
       <button aria-label="Search"><Icon n="search" size={20} /></button>
       {open && (
         <div className="suggest" onMouseDown={(e) => e.preventDefault()}>
-          {!words.length && <div className="sg-h"><Icon n="flame" size={15} sw={2} /> Trending now</div>}
+          {!words.length && <div className="sg-h"><Icon n="sparkles" size={15} sw={2} /> New arrivals</div>}
           {words.length > 0 && catHits.length > 0 && <div className="sg-cats">{catHits.map((c) => <Link key={c.slug} to={`/collections/${c.slug}`} onClick={finish}><img src={c.image || categoryImg(c.slug)} alt="" />{c.name}</Link>)}</div>}
           {words.length > 0 && hits.length > 0 && <div className="sg-h">Products</div>}
           {list.map((p, i) => (
@@ -56,7 +56,7 @@ export function SearchBox({ onDone, autoFocus }) {
             </Link>
           ))}
           {words.length > 0 && !hits.length && !catHits.length && (
-            <div className="sg-none">No match for “{q}”. Try another word, or see what's trending:
+            <div className="sg-none">No match for “{q}”. Try another word, or see our new arrivals:
               {trending.slice(0, 3).map((p) => <Link key={p.id} to={`/products/${p.handle}`} onClick={finish}>{p.name}</Link>)}
             </div>
           )}
@@ -105,14 +105,14 @@ function SearchOverlay({ onClose }) {
                 </>
               ) : !catHits.length && (
                 <>
-                  <p className="msx-none">No matches for “{term}”. Try another word, or see what's trending:</p>
+                  <p className="msx-none">No matches for “{term}”. Try another word, or see our new arrivals:</p>
                   {trending.slice(0, 3).map((p) => <Link key={p.id} className="msx-hit" to={`/products/${p.handle}`} onClick={onClose}><img loading="lazy" decoding="async" src={p.image || productImg(p)} alt="" /><span>{p.name}</span><b className="pr">{money(p.price)}</b></Link>)}
                 </>
               )}
             </>
           ) : (
             <>
-              <div className="msx-h">Trending now</div>
+              <div className="msx-h">New arrivals</div>
               {trending.map((p) => <Link key={p.id} className="msx-hit" to={`/products/${p.handle}`} onClick={onClose}><img loading="lazy" decoding="async" src={p.image || productImg(p)} alt="" /><span>{p.name}</span><b className="pr">{money(p.price)}</b></Link>)}
               <div className="msx-h">Popular categories</div>
               <div className="msx-chips">
