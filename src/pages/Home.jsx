@@ -1,6 +1,7 @@
 import { Hero, BannerToo, BannerCool } from '../components/Banners.jsx'
 import { CatCircles, ProductSection, TrustStrip, Budget, Reviews } from '../components/Sections.jsx'
 import { products } from '../data/products.js'
+import RecentShowcase from '../components/RecentShowcase.jsx'
 import WatchShop from '../components/WatchShop.jsx'
 
 // Landing page, built from the supplied mockup:
@@ -11,6 +12,7 @@ export default function Home() {
     <>
       <Hero />
       <CatCircles />
+      <RecentShowcase />
       <ProductSection title="New Arrivals" to="/collections/new-arrivals" icon="sparkles" list={arrivals} panel />
       <TrustStrip />
       <BannerToo />
