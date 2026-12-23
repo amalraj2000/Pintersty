@@ -17,7 +17,7 @@ const Profile = lazy(() => import('./pages/Profile.jsx'))
 const Notifications = lazy(() => import('./pages/Notifications.jsx'))
 const Settings = lazy(() => import('./pages/Settings.jsx'))
 import { Ico, Svg } from './ui.jsx'
-import { useOrderNotices, timeAgo } from './orderNotices.js'
+import { useOrderNotices, useStatusWatcher, timeAgo } from './orderNotices.js'
 import { PageLoader } from '../components/Skeleton.jsx'
 import { withSeasonal } from '../data/season.js'
 import { defaultSettings } from '../data/seed.js'
@@ -126,6 +126,7 @@ function Shell() {
 function Bell() {
   const { reload, notify } = useAdmin()
   const { list, unread, seen, markAllRead } = useOrderNotices()
+  useStatusWatcher()
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
   const prev = useRef(null)
@@ -136,7 +137,7 @@ function Bell() {
     return () => clearInterval(t)
   }, [reload])
   useEffect(() => {
-    if (prev.current != null && unread.length > prev.current) notify(`New order received${unread[0] ? ` · #${unread[0].id}` : ''}`)
+    if (prev.current != null && unread.length > prev.current && unread[0]) notify(`${unread[0].title} · ${unread[0].sub}`)
     prev.current = unread.length
   }, [unread.length]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -146,10 +147,9 @@ function Bell() {
     return () => { document.removeEventListener('mousedown', off); document.removeEventListener('keydown', off); document.removeEventListener('touchstart', off) }
   }, [open])
   const n = unread.length
-  const who = (o) => (o.customer ? `${o.customer.first || ''} ${o.customer.last || ''}`.trim() || o.customer.email || 'Customer' : 'Customer')
   return (
     <div className="bell-wrap" ref={ref}>
-      <button type="button" className="bell" aria-haspopup="true" aria-expanded={open} aria-label={n ? `${n} new orders` : 'Notifications'} onClick={() => { setOpen((v) => !v); if (!open) reload() }}>
+      <button type="button" className="bell" aria-haspopup="true" aria-expanded={open} aria-label={n ? `${n} new notifications` : 'Notifications'} onClick={() => { setOpen((v) => !v); if (!open) reload() }}>
         <Svg n="bell" size={20} />
         {n > 0 && <span className="bell-n">{n > 99 ? '99+' : n}</span>}
       </button>
@@ -159,17 +159,16 @@ function Bell() {
             <b>Notifications</b>
             <button type="button" disabled={!n} onClick={markAllRead}>Mark all read</button>
           </div>
-          {!list.length && <p className="bell-empty">No orders yet.</p>}
-          {list.slice(0, 5).map((o) => {
-            const isNew = new Date(o.date).getTime() > seen
-            return (
-              <Link key={o.id} to={`/admin/orders?order=${encodeURIComponent(o.id)}`} className={`bell-item${isNew ? ' new' : ''}`}>
-                <span className="bell-dot" aria-hidden="true" />
-                <span className="bell-txt"><b>New order #{o.id}</b><small>{who(o)} · ₹{Number(o.total || 0).toLocaleString('en-IN')}</small></span>
-                <time>{timeAgo(o.date)}</time>
-              </Link>
-            )
-          })}
+          {!unread.length && <p className="bell-empty">{list.length ? 'You are all caught up.' : 'Nothing yet.'}</p>}
+          <div className="bell-list">
+          {unread.slice(0, 30).map((n) => (
+            <Link key={n.key} to={n.to} className={`bell-item${n.at > seen ? ' new' : ''} t-${n.type}`}>
+              <span className="bell-dot" aria-hidden="true" />
+              <span className="bell-txt"><b>{n.title}</b><small>{n.sub}</small></span>
+              <time>{timeAgo(n.at)}</time>
+            </Link>
+          ))}
+          </div>
           <Link to="/admin/notifications" className="bell-all">View all notifications</Link>
         </div>
       )}

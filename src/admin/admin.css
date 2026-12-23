@@ -1189,3 +1189,12 @@ a.side-logo:hover .adm-brand-meta strong{color:var(--adm-pink)}
 .bell-item time{flex:none;font-size:11.5px;color:var(--adm-muted)}
 .bell-all{display:block;text-align:center;padding:12px;border-top:1px solid var(--adm-line);font-weight:600;font-size:13px;color:var(--adm-pink,#e6287c);text-decoration:none;background:#fffafc}
 .bell-all:hover{background:#fff0f6}
+
+.nt-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.nt-tabs button{padding:7px 14px;border-radius:999px;border:1px solid var(--adm-line);background:#fff;color:#665760;font:600 13px Inter,system-ui,sans-serif;cursor:pointer}
+.nt-tabs button.on{background:var(--adm-pink,#e6287c);border-color:var(--adm-pink,#e6287c);color:#fff}
+.nt-item.t-user .nt-ic{background:#e4f3ec;color:#1f7a4c}
+.nt-item.t-status .nt-ic{background:#e8e4ff;color:#5b47c9}
+
+.bell-list{max-height:min(380px,60vh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#e9cfdc transparent}
+.bell-list::-webkit-scrollbar{width:6px}.bell-list::-webkit-scrollbar-thumb{background:#e9cfdc;border-radius:6px}

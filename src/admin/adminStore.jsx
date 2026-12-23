@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import ConfirmLogout from '../components/ConfirmLogout.jsx'
 import { useNavigate } from 'react-router-dom'
+import { noteOwnChange } from './noticeSnap.js'
 import { api, getToken, setToken } from '../api.js'
 import { setCatalog, setSettings } from '../data/products.js'
 import { setApproved } from '../data/reviews.js'
@@ -120,7 +121,7 @@ export function AdminProvider({ children }) {
     setReviews: (list) => { const old = ref.current.reviews; patch({ reviews: list }); return run(() => syncList('reviews', old, list, 'id')) },
     savePosts: (list) => { const old = ref.current.posts || []; patch({ posts: list }); return run(async () => { await syncList('posts', old, list, 'id'); await load() }) },
     saveSettings: (s) => { patch({ settings: s }); return run(() => api('/api/admin/settings', { method: 'PUT', admin: true, body: s })) },
-    updateOrder: (id, p) => { patch({ orders: ref.current.orders.map((o) => o.id === id ? { ...o, ...p } : o) }); return run(() => api(`/api/admin/orders/${id}`, { method: 'PATCH', admin: true, body: p })) },
+    updateOrder: (id, p) => { { const cur = ref.current.orders.find((o) => o.id === id); if (cur) noteOwnChange(ref.current.me?.id, cur, p) } patch({ orders: ref.current.orders.map((o) => o.id === id ? { ...o, ...p } : o) }); return run(() => api(`/api/admin/orders/${id}`, { method: 'PATCH', admin: true, body: p })) },
     deleteOrder: (id) => { patch({ orders: ref.current.orders.filter((o) => o.id !== id) }); return run(() => api(`/api/admin/orders/${id}`, { method: 'DELETE', admin: true })) },
   }
   const doLogout = () => { setAskOut(false); setToken(null); setData(null); setStatus('out'); navigate('/admin', { replace: true }) }
