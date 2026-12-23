@@ -86,6 +86,7 @@ export default function Products() {
   const [drag, setDrag] = useState(false)
   const [customHex, setCustomHex] = useState('#ee2761')
   const [customName, setCustomName] = useState('')
+  const [colorOpen, setColorOpen] = useState(false) // the colour picker appears once "+ Color" is pressed (or the product already has colours)
   const [formErr, setFormErr] = useState({})
 
   const catName = (s) => categories.find((c) => c.slug === s)?.name || s
@@ -517,8 +518,39 @@ export default function Products() {
                   {['Size', 'Material', 'Style'].filter((n) => !(f.options || []).some((o) => o.name.toLowerCase() === n.toLowerCase())).map((n) => (
                     <button type="button" key={n} className="abtn ghost" onClick={() => setF((cur) => ({ ...cur, options: [...(cur.options || []), { name: n, text: '' }] }))}>+ {n}</button>
                   ))}
+                  {!(colorOpen || (f.colors || []).length > 0) && <button type="button" className="abtn ghost" onClick={() => setColorOpen(true)}>+ Color</button>}
                   {(f.options || []).length < 6 && <button type="button" className="abtn ghost" onClick={() => setF((cur) => ({ ...cur, options: [...(cur.options || []), { name: '', text: '' }] }))}>+ Custom</button>}
                 </div>
+                {(colorOpen || (f.colors || []).length > 0) && (
+                  <div className="opt-colors">
+                    <strong style={{ fontSize: '.9rem' }}>Colours</strong>
+                    <div className="clr-presets">
+                      {COLOR_PRESETS.map((c) => {
+                        const on = (f.colors || []).some((x) => x.hex.toLowerCase() === c.hex.toLowerCase())
+                        return (
+                          <button type="button" key={c.hex} className={`clr-preset${on ? ' on' : ''}`} onClick={() => toggleColorPreset(c)}>
+                            <i className="clr-dot" style={{ background: c.hex }} />{c.name}
+                          </button>
+                        )
+                      })}
+                    </div>
+                    <div className="clr-custom">
+                      <input type="color" value={customHex} onChange={(e) => setCustomHex(e.target.value)} aria-label="Pick a colour" />
+                      <input type="text" value={customName} placeholder="Colour name (e.g. Ocean Blue)" maxLength={24} onChange={(e) => setCustomName(e.target.value)} />
+                      <button type="button" className="abtn ghost" onClick={addCustomColor}>Add colour</button>
+                    </div>
+                    {(f.colors || []).length > 0 && (
+                      <div className="clr-selected">
+                        {f.colors.map((c) => (
+                          <span className="clr-chip" key={c.hex}>
+                            <i className="clr-dot" style={{ background: c.hex }} />{c.name}
+                            <button type="button" aria-label={`Remove ${c.name}`} onClick={() => removeColor(c.hex)}><Svg n="close" size={12} /></button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </Field>
 

@@ -10,8 +10,13 @@ const loadGsi = () => gsi ||= new Promise((ok, no) => {
   document.head.appendChild(s)
 })
 
+// Google draws its button at a fixed 40px height; on phones we enlarge it so it is easier to see and tap (desktop stays normal size)
+const scaleNow = () => (typeof window !== 'undefined' && window.matchMedia?.('(max-width:767px)').matches ? 1.3 : 1)
+
 export default function GoogleButton({ onLogin, onError, onAvailable }) {
-  const box = useRef(null)
+  const box = useRef(null), wrap = useRef(null)
+  const [SCALE, setScale] = useState(scaleNow)
+  useEffect(() => { const f = () => setScale(scaleNow()); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f) }, [])
   const [clientId, setClientId] = useState('')
   useEffect(() => { api('/api/customer/google-config').then((r) => { setClientId(r.clientId || ''); onAvailable?.(!!r.clientId) }).catch(() => onAvailable?.(false)) }, [])
   useEffect(() => {
@@ -25,10 +30,10 @@ export default function GoogleButton({ onLogin, onError, onAvailable }) {
           try { onLogin(await api('/api/customer/google', { method: 'POST', body: { credential } })) } catch (e) { onError?.(e.message || 'Google sign-in failed.') }
         },
       })
-      window.google.accounts.id.renderButton(box.current, { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', width: Math.max(200, Math.min(360, Math.floor(box.current.clientWidth || 280))) })
+      window.google.accounts.id.renderButton(box.current, { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', width: Math.max(200, Math.min(400, Math.floor((wrap.current?.clientWidth || 300) / SCALE))) })
     }).catch(() => {})
     return () => { dead = true }
-  }, [clientId])
+  }, [clientId, SCALE])
   if (!clientId) return null
-  return <><div ref={box} style={{ width: '100%', minWidth: 0, maxWidth: '100%', overflow: 'hidden', display: 'flex', justifyContent: 'center', minHeight: 44, boxSizing: 'border-box' }} /><p className="muted" style={{ textAlign: 'center', margin: '10px 0' }}>or use email</p></>
+  return <><div ref={wrap} style={{ width: '100%', minWidth: 0, height: Math.round(40 * SCALE) + 4, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'visible' }}><div ref={box} style={{ width: 'fit-content', display: 'flex', justifyContent: 'center', transform: `scale(${SCALE})`, transformOrigin: 'center center' }} /></div><p className="muted" style={{ textAlign: 'center', margin: '10px 0' }}>or use email</p></>
 }
