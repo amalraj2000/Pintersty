@@ -1106,3 +1106,24 @@ a.side-logo:hover .adm-brand-meta strong{color:var(--adm-pink)}
 .tx-fit .cell2 .badge{margin:0}
 .tx-fit .cell2 .badge{font-size:12px;padding:4px 12px}
 .tx-fit .cell2 .badge{width:96px;justify-content:center;text-align:center;white-space:nowrap}
+
+/* table that fits the page width (no sideways scroll on desktop) */
+.fit-table .table-scroll{overflow-x:visible}
+.fit-table .table-scroll table{white-space:normal;table-layout:auto}
+.fit-table .table-scroll th,.fit-table .table-scroll td{padding:10px 8px;overflow-wrap:anywhere}
+.fit-table .table-scroll th{white-space:nowrap}
+.fit-table .acts{gap:5px;flex-wrap:nowrap}
+.fit-table .acts .icon-btn{width:30px;height:30px;min-height:30px;border-radius:8px;flex:none}
+.fit-table .rv-stars{white-space:nowrap}
+@media(max-width:900px){.fit-table .table-scroll{overflow-x:auto}.fit-table .table-scroll table{white-space:nowrap}}
+
+/* instant hover / focus tooltip with the button's name (icon-only buttons) */
+.icon-btn{position:relative}
+.icon-btn[data-tip]:hover::after,.icon-btn[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 7px);left:50%;transform:translateX(-50%);z-index:60;padding:5px 10px;border-radius:8px;background:#2d1f27;color:#fff;font:600 12px/1.2 Inter,system-ui,sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 6px 16px rgba(40,10,30,.25)}
+.icon-btn[data-tip]:hover::before,.icon-btn[data-tip]:focus-visible::before{content:"";position:absolute;bottom:calc(100% + 2px);left:50%;transform:translateX(-50%);z-index:60;border:5px solid transparent;border-top-color:#2d1f27;border-bottom:0;pointer-events:none}
+
+.rv-pimg{display:block;width:44px;height:44px;border-radius:10px;object-fit:cover;border:1px solid var(--adm-line,#ecdfe6);background:#fdf2f7}
+.rv-pimg-none{display:grid;place-items:center;font-weight:700;color:#c01a66}
+
+.rv-pick{display:flex;align-items:center;gap:12px}.rv-pick>:last-child{flex:1;min-width:0}
+.rv-pimg-lg{width:56px;height:56px;border-radius:12px;flex:none}

@@ -27,6 +27,12 @@ export default function Reviews() {
   const [deleting, setDeleting] = useState(null)
   const [delBusy, setDelBusy] = useState(false)
 
+  const pthumb = (id, cls = 'rv-pimg') => {
+    const pr = products.find((x) => x.id === Number(id))
+    const src = pr?.image || (Array.isArray(pr?.images) && pr.images[0]) || ''
+    const nm = pr?.name || ''
+    return src ? <img className={cls} src={src} alt={nm} title={nm} loading="lazy" /> : id ? <span className={`${cls} rv-pimg-none`} title={nm}>{nm.charAt(0)}</span> : null
+  }
   const pname = (id) => products.find((p) => p.id === Number(id))?.name || `Product #${id}`
 
   const stats = useMemo(() => {
@@ -145,6 +151,7 @@ export default function Reviews() {
         { label: 'Average rating', value: stats.avg, sub: 'Out of 5.0' },
       ]} />
 
+      <div className="fit-table">
       <DataTable
         rows={rows}
         pageSize={8}
@@ -160,7 +167,14 @@ export default function Reviews() {
         ]}
         empty="No reviews yet. Click Add review to create your first one."
         columns={[
-          { key: 'p', label: 'Product', render: (r) => <b>{pname(r.productId)}</b> },
+          { key: 'p', label: 'Product', render: (r) => {
+            const pr = products.find((x) => x.id === Number(r.productId))
+            const src = pr?.image || (Array.isArray(pr?.images) && pr.images[0]) || ''
+            const nm = pname(r.productId)
+            return src
+              ? <img className="rv-pimg" src={src} alt={nm} title={nm} loading="lazy" />
+              : <span className="rv-pimg rv-pimg-none" title={nm}>{nm.charAt(0)}</span>
+          } },
           { key: 'n', label: 'Customer', render: (r) => r.name },
           { key: 'r', label: 'Rating', render: (r) => <Stars rating={r.rating} /> },
           { key: 't', label: 'Review', cls: 'rv-text', render: (r) => r.text },
@@ -203,11 +217,14 @@ export default function Reviews() {
           },
         ]}
       />
+      </div>
 
       {form && (
         <Modal title={form.id ? 'Edit review' : 'Add review'} wide onClose={() => !busy && setForm(null)}>
           <form className="aform" onSubmit={save} noValidate>
             <Field label="Product" span error={formErr.productId}>
+              <div className="rv-pick">
+              {pthumb(form.productId, 'rv-pimg rv-pimg-lg')}
               <AdmSelect
                 fullWidth
                 searchable
@@ -219,6 +236,7 @@ export default function Reviews() {
                 }}
                 options={productOpts}
               />
+              </div>
             </Field>
 
             <Field label="Customer name" error={formErr.name}>

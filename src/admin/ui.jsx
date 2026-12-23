@@ -470,7 +470,7 @@ export function IconBtn({ children, title, danger, busy = false, ...props }) {
     <button
       type="button"
       className={`icon-btn${danger ? ' danger' : ''}`}
-      title={title}
+      data-tip={title}
       aria-label={title}
       aria-busy={busy}
       disabled={busy || props.disabled}
@@ -771,3 +771,4 @@ export function Stats({ items, label, cols: colsProp }) {
     </div>
   )
 }
+
