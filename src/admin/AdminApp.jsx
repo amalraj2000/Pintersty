@@ -16,6 +16,7 @@ const Admins = lazy(() => import('./pages/Admins.jsx'))
 const Profile = lazy(() => import('./pages/Profile.jsx'))
 const Notifications = lazy(() => import('./pages/Notifications.jsx'))
 const Settings = lazy(() => import('./pages/Settings.jsx'))
+import { NOTIFICATIONS } from '../featureFlags.js'
 import { Ico, Svg } from './ui.jsx'
 import { useOrderNotices, useStatusWatcher, timeAgo } from './orderNotices.js'
 import { PageLoader } from '../components/Skeleton.jsx'
@@ -90,7 +91,7 @@ function Shell() {
         <header className="top">
           <button className="burger2" onClick={() => setOpen(true)} aria-label="Menu"><Ico n="menu" size={20} /></button>
           <div className="crumb">{currentPage?.[2] || 'Admin'}</div>
-          {(can('orders') || can('reviews')) && <Bell />}
+          {NOTIFICATIONS && (can('orders') || can('reviews')) && <Bell />}
           <UserMenu me={me} logout={logout} />
         </header>
         </div>
@@ -109,7 +110,7 @@ function Shell() {
             <Route path="/admin/admins" element={<Guard perm="super"><Admins /></Guard>} />
             <Route path="/admin/settings" element={<Navigate to="/admin/settings/store" replace />} />
             <Route path="/admin/settings/:section" element={<Guard perm="settings"><Settings /></Guard>} />
-            <Route path="/admin/notifications" element={<Guard perm={can('orders') ? 'orders' : 'reviews'}><Notifications /></Guard>} />
+            {NOTIFICATIONS && <Route path="/admin/notifications" element={<Guard perm={can('orders') ? 'orders' : 'reviews'}><Notifications /></Guard>} />}
             <Route path="/admin/profile" element={<Profile />} />
             <Route path="*" element={<Navigate to="/admin" />} />
           </Routes></Suspense>

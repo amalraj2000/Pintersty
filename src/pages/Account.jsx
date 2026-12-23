@@ -11,6 +11,7 @@ import { fetchAddrs } from '../data/addresses.js'
 import { rules, cleanPhone } from '../data/validate.js'
 import { products, byId, money, giftsEarned, deliveryLeft } from '../data/products.js'
 import { useOrderAlerts, alertAgo } from '../data/orderAlerts.js'
+import { NOTIFICATIONS } from '../featureFlags.js'
 
 const STEPS = ['Order placed', 'Packed', 'Shipped', 'Delivered']
 const stepOf = (status) => ({ Processing: 0, Packed: 1, Shipped: 2, Delivered: 3 }[status] ?? 0)
@@ -107,7 +108,7 @@ export function Login() {
   )
 }
 
-const TABS = [['overview', 'Overview', 'home'], ['orders', 'My orders', 'package'], ['wishlist', 'Wishlist', 'heart'], ['notifications', 'Notifications', 'bell'], ['profile', 'Profile', 'user']]
+const TABS = [['overview', 'Overview', 'home'], ['orders', 'My orders', 'package'], ['wishlist', 'Wishlist', 'heart'], ...(NOTIFICATIONS ? [['notifications', 'Notifications', 'bell']] : []), ['profile', 'Profile', 'user']]
 function useMedia(q) {
   const [m, setM] = useState(() => typeof matchMedia === 'function' && matchMedia(q).matches)
   useEffect(() => { const mq = matchMedia(q), on = () => setM(mq.matches); on(); mq.addEventListener('change', on); return () => mq.removeEventListener('change', on) }, [q])
@@ -320,7 +321,7 @@ export function Account() {
   // phones get the account hub as the landing page; tablet/desktop land on My orders
   const tab = raw === 'overview' && wide ? 'orders' : raw
   const go = (k) => setParams(k === 'overview' ? {} : { tab: k })
-  const alerts = useOrderAlerts(user.email)
+  const alerts = useOrderAlerts(NOTIFICATIONS ? user.email : null)
   const saved = products.filter((p) => wishlist.includes(p.id))
   const first = user.name.trim().split(' ')[0]
 
@@ -348,7 +349,7 @@ export function Account() {
               <div className="ah-tiles">
                 <button className="ah-tile" onClick={() => go('profile')}><Icon n="user" size={24} /><span>Profile</span></button>
                 <button className="ah-tile" onClick={() => go('orders')}><Icon n="package" size={24} /><span>My Orders</span>{orders.length > 0 && <i>{orders.length}</i>}</button>
-                <button className="ah-tile" onClick={() => go('notifications')}><Icon n="bell" size={24} /><span>Notifications</span>{alerts.unread > 0 && <i>{alerts.unread}</i>}</button>
+                {NOTIFICATIONS && <button className="ah-tile" onClick={() => go('notifications')}><Icon n="bell" size={24} /><span>Notifications</span>{alerts.unread > 0 && <i>{alerts.unread}</i>}</button>}
                 <button className="ah-tile" onClick={() => go('wishlist')}><Icon n="heart" size={24} /><span>Wishlist</span>{wishlist.length > 0 && <i>{wishlist.length}</i>}</button>
                 <button className="ah-tile" onClick={openDrawer}><Icon n="bag" size={24} /><span>Cart</span>{count > 0 && <i>{count}</i>}</button>
               </div>
