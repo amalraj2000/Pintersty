@@ -570,11 +570,6 @@ export default function Products() {
                 onChange={(e) => setF({ ...f, video: e.target.value })}
                 placeholder="https://youtube.com/watch?v=… · Instagram reel · Vimeo · or a .mp4 link"
               />
-              <label className="adm-mute" style={{ cursor: 'pointer', display: 'inline-block', margin: '6px 0' }}>
-                <input type="file" accept="video/mp4,video/webm,video/quicktime" hidden onChange={uploadVideo} />
-                <b style={{ color: 'var(--pink)' }}>{vidBusy ? 'Uploading video…' : '⬆ Upload a video file instead (plays with no logos or buttons)'}</b>
-              </label>
-              <br />
               <small className="adm-mute">Shown as the last item in the product photo gallery. Leave empty for no video.</small>
             </Field>
 
