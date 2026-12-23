@@ -110,6 +110,7 @@ function Shell() {
             <Route path="*" element={<Navigate to="/admin" />} />
           </Routes></Suspense>
         </div>
+        <footer className="adm-foot">© {new Date().getFullYear()} {brandName}. All rights reserved.</footer>
       </div>
       <div className="atoasts" aria-live="polite">{toasts.map((t) => <div key={t.id} className={`atoast ${t.type}`} role="status"><span className="ti"><Ico n={t.type === 'error' ? 'close' : 'check'} size={15} /></span><p>{t.msg}</p><button onClick={() => dismiss(t.id)} aria-label="Close"><Ico n="close" size={14} /></button><i /></div>)}</div>
     </div>
