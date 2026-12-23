@@ -110,10 +110,11 @@ export default function App({ ready = true }) {
   return (
     <>
       <RouteProgress pathname={pathname} />
+      {!ready && <PageLoader full />}
       {!bare && <Header />}
       <main key={pathname} className="page-in">
         <Suspense fallback={<PageLoader />}>
-        {!ready ? <PageLoader /> : (
+        {!ready ? null : (
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/collections/:slug" element={<Collection />} />
