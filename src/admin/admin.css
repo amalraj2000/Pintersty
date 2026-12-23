@@ -1036,3 +1036,8 @@ a.side-logo:hover .adm-brand-meta strong{color:var(--adm-pink)}
 .od-gift{margin:10px 0 0;padding:9px 12px;border-radius:10px;background:#fff4dd;border:1px dashed #f0b44c;color:#6b4300;font-size:.9rem}
 
 .opt-colors{margin-top:14px;padding-top:12px;border-top:1px dashed var(--adm-line);display:grid;gap:4px}
+
+/* banner preview in settings: same as the storefront, the picture fills the whole banner under the text */
+.bn-preview.hero img{left:0!important;width:100%!important;object-fit:cover!important;object-position:center!important;-webkit-mask-image:none!important;mask-image:none!important}
+/* light fade only on the left, behind the text */
+.bn-preview.hero .bn-preview-scrim{display:block!important;background:linear-gradient(90deg,rgba(253,225,236,.9) 0,rgba(253,225,236,.62) 28%,rgba(253,225,236,0) 55%)}
