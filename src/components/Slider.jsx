@@ -24,16 +24,19 @@ export default function Slider({ children, className = '', auto = 0, drag = fals
   useEffect(() => {
     const el = r.current
     if (!drift || !el || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-    let raf = 0, pos = el.scrollLeft
+    let raf = 0, pos = el.scrollLeft, lastSet = pos
+    // do not write scrollLeft while the visitor scrolls (kills touch momentum = glitch); our own writes are told apart from theirs
+    const onScroll = () => { if (Math.abs(el.scrollLeft - lastSet) > 2.5) { pos = el.scrollLeft; lastSet = pos; pause(700) } }
+    el.addEventListener('scroll', onScroll, { passive: true })
+    let half = el.scrollWidth / 2, visible = true
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { half = el.scrollWidth / 2 }) : null
+    ro?.observe(el)
+    const io = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver(([e]) => { visible = e.isIntersecting }) : null
+    io?.observe(el)
     const tick = () => {
-      const half = el.scrollWidth / 2
-      const rc = el.getBoundingClientRect(), visible = rc.bottom > 0 && rc.top < innerHeight && !document.hidden
-      if (Date.now() > pausedUntil.current && half > el.clientWidth) {
-        if (visible) { pos += 1.6; if (pos >= half) pos -= half; el.scrollLeft = pos }
-      } else {
-        pos = el.scrollLeft
-        if (half > 0 && pos >= half) { pos -= half; el.scrollLeft = pos }
-        else if (half > 0 && pos <= 0 && Date.now() <= pausedUntil.current) { pos = half; el.scrollLeft = pos }
+      if (Date.now() > pausedUntil.current && half > el.clientWidth && visible && !document.hidden) {
+        pos += 1.6; if (pos >= half) pos -= half
+        el.scrollLeft = pos; lastSet = pos
       }
       raf = requestAnimationFrame(tick)
     }
@@ -42,7 +45,7 @@ export default function Slider({ children, className = '', auto = 0, drag = fals
     el.addEventListener('touchstart', tStart, { passive: true }); el.addEventListener('touchend', tEnd, { passive: true }); el.addEventListener('touchcancel', tEnd, { passive: true })
     window.addEventListener('pointerup', hold)
     raf = requestAnimationFrame(tick)
-    return () => { cancelAnimationFrame(raf); el.removeEventListener('pointerdown', hold); el.removeEventListener('wheel', hold); el.removeEventListener('touchstart', tStart); el.removeEventListener('touchend', tEnd); el.removeEventListener('touchcancel', tEnd); window.removeEventListener('pointerup', hold) }
+    return () => { cancelAnimationFrame(raf); ro?.disconnect(); io?.disconnect(); el.removeEventListener('scroll', onScroll); el.removeEventListener('pointerdown', hold); el.removeEventListener('wheel', hold); el.removeEventListener('touchstart', tStart); el.removeEventListener('touchend', tEnd); el.removeEventListener('touchcancel', tEnd); window.removeEventListener('pointerup', hold) }
   }, [drift])
   // drag: mouse click-and-drag and the vertical wheel scroll the row sideways (touch already scrolls natively)
   useEffect(() => {

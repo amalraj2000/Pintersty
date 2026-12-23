@@ -27,18 +27,22 @@ export function CatCircles() {
   useEffect(() => {
     const row = rowRef.current
     if (!row || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    let raf = 0, pausedUntil = 0, pos = row.scrollLeft
+    let raf = 0, pausedUntil = 0, pos = row.scrollLeft, lastSet = pos
     const pause = (ms = 2500) => { pausedUntil = Date.now() + ms }
+    // never write scrollLeft while the visitor is scrolling (that kills touch momentum and makes it glitch):
+    // any scroll we did not cause keeps the auto-slide paused until ~0.7s after it stops
+    const onScroll = () => { if (Math.abs(row.scrollLeft - lastSet) > 2.5) { pos = row.scrollLeft; lastSet = pos; pause(700) } }
+    row.addEventListener('scroll', onScroll, { passive: true })
+    // measure once (and on resize) instead of reading layout every frame; idle frames do no work at all
+    let half = row.scrollWidth / 2
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { half = row.scrollWidth / 2 }) : null
+    ro?.observe(row)
     const tick = () => {
-      const half = row.scrollWidth / 2
       if (Date.now() > pausedUntil && half > row.clientWidth) {
         pos += 1.6
         if (pos >= half) pos -= half
         row.scrollLeft = pos
-      } else {
-        pos = row.scrollLeft
-        if (half > 0 && pos >= half) { pos -= half; row.scrollLeft = pos }
-        else if (pos <= 0 && Date.now() <= pausedUntil && half > 0) { pos = half; row.scrollLeft = pos }
+        lastSet = pos
       }
       raf = requestAnimationFrame(tick)
     }
@@ -61,7 +65,7 @@ export function CatCircles() {
     row.addEventListener('click', noClick, true); row.addEventListener('dragstart', noDrag)
     row.addEventListener('wheel', wheel, { passive: false });
     raf = requestAnimationFrame(tick)
-    return () => { cancelAnimationFrame(raf); row.removeEventListener('wheel', wheel); row.removeEventListener('pointerdown', dn); window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); row.removeEventListener('click', noClick, true); row.removeEventListener('dragstart', noDrag); row.removeEventListener('pointerdown', hold); row.removeEventListener('touchstart', tStart); row.removeEventListener('touchend', tEnd); row.removeEventListener('touchcancel', tEnd) }
+    return () => { cancelAnimationFrame(raf); ro?.disconnect(); row.removeEventListener('scroll', onScroll); row.removeEventListener('wheel', wheel); row.removeEventListener('pointerdown', dn); window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); row.removeEventListener('click', noClick, true); row.removeEventListener('dragstart', noDrag); row.removeEventListener('pointerdown', hold); row.removeEventListener('touchstart', tStart); row.removeEventListener('touchend', tEnd); row.removeEventListener('touchcancel', tEnd) }
   }, [list.length])
   return (
     <section className="hs-cats-band" aria-label="Shop by category">

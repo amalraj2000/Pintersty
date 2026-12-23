@@ -297,3 +297,24 @@
 .hs-budget .slider-track{scroll-snap-type:none;scroll-behavior:auto}
 
 .hero-carousel{touch-action:pan-y;-webkit-user-select:none;user-select:none}
+
+/* smoother touch scrolling on phones: no mask / blur layers repainting while the rows move */
+@media(max-width:900px){
+  .hs-cats-band .cc-row,.cc-row{-webkit-mask-image:none;mask-image:none}
+  .hs-budget .bud-go{backdrop-filter:none;-webkit-backdrop-filter:none}
+  .hs-cats-band .cc-row,.hs-budget .slider-track{overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+  .hs-cats-band .cc,.hs-budget .bud{transition:none}
+  .hs-cats-band .cc::before,.hs-budget .bud-img{box-shadow:0 4px 10px rgba(214,60,150,.14)}
+}
+
+/* perf: no per-card mask (it repaints on every scroll frame). The notch is a cheap static white overlay instead. */
+.hs-cats-band .cc{--nr:27px;--no:14px}
+.hs-cats-band .cc-ic{-webkit-mask-image:none!important;mask-image:none!important}
+.hs-cats-band .cc::after{content:"";position:absolute;top:8px;left:8px;width:var(--w);height:var(--w);border-radius:20px;pointer-events:none;z-index:1;background:radial-gradient(circle var(--nr) at calc(100% - var(--no)) var(--no),#fff calc(var(--nr) - 1px),transparent var(--nr))}
+.hs-cats-band .cc-go{z-index:2}
+@media(max-width:560px){.hs-cats-band .cc{--nr:30px;--no:15px}}
+.hs-cats-band .cc::before{box-shadow:0 4px 12px rgba(214,60,150,.16)}
+.hs-cats-band .cc:hover::before{box-shadow:0 8px 18px rgba(214,60,150,.24)}
+.hs-budget .bud-img{box-shadow:0 4px 12px rgba(214,60,150,.14)}
+.hs-cats-band .cc-row,.hs-budget .slider-track{contain:layout paint;transform:translateZ(0)}
+.hs-cats-band .cc,.hs-budget .bud{backface-visibility:hidden}
