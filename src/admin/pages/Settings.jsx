@@ -196,7 +196,7 @@ function BannerSlideCard({
 
       <div className="bn-body">
         <div className="bn-visual">
-          <div className={`bn-preview${onMove ? ' hero' : ''}${banner.id === XMAS_ID ? ' xmas' : banner.id === NEWYEAR_ID ? ' newyear' : ''}`} aria-label={`Live preview of slide ${idx + 1}`}>
+          <div className={`bn-preview${onMove ? ' hero' : ''}${banner.imageOnly ? ' img-only' : ''}${banner.id === XMAS_ID ? ' xmas' : banner.id === NEWYEAR_ID ? ' newyear' : ''}`} aria-label={`Live preview of slide ${idx + 1}`}>
             {previewSrc && (
               <img
                 src={previewSrc}
@@ -292,6 +292,15 @@ function BannerSlideCard({
         </div>
 
         <div className="bn-fields">
+          {(
+            <div className="span toggle-row" style={{ marginBottom: 2 }}>
+              <div className="toggle-row-txt">
+                <strong>Show the image only</strong>
+                <small>Hides the headline, badge, subtitle and button, so your uploaded banner picture is shown on its own. Clicking it still opens the button link below.</small>
+              </div>
+              <Switch on={!!banner.imageOnly} onChange={(v) => onChange({ imageOnly: v })} label={`Show slide ${idx + 1} as image only`} />
+            </div>
+          )}
           <Field label="Headline">
             <input
               value={banner.title || ''}
@@ -360,6 +369,7 @@ function BannerSlideCard({
 export default function Settings() {
   const { settings, saveSettings, notify } = useAdmin()
   const [s, setS] = useState(() => makeState(settings))
+  const [bnTab, setBnTab] = useState(0) // 0 = Banner 1 (hero slider), 1 / 2 = the two promo banners
   const [savedJson, setSavedJson] = useState(() => JSON.stringify(makeState(settings)))
   const [saving, setSaving] = useState(false)
   const [qs] = useSearchParams()
@@ -638,6 +648,12 @@ export default function Settings() {
 
       {tab === 'banners' && (
         <div className="set-stack">
+          <nav className="set-tabs sub" aria-label="Banners">
+            {['Banner 1 · Hero slider', ...s.promos.map((_, i) => `Banner ${i + 2} · ${i === 0 ? 'Gifts promo' : 'Cosy corner promo'}`)].map((label, i) => (
+              <button key={i} type="button" className={bnTab === i ? 'on' : ''} aria-current={bnTab === i ? 'true' : undefined} onClick={() => setBnTab(i)}>{label}</button>
+            ))}
+          </nav>
+          {bnTab === 0 && <>
           <div className="bn-head">
             <div>
               <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: 'var(--adm-text)' }}>
@@ -678,8 +694,9 @@ export default function Settings() {
               />
             ))}
           </div>
+          </>}
 
-          {s.promos.map((p, i) => (
+          {s.promos.map((p, i) => bnTab === i + 1 && (
             <div key={p.id} className="set-stack">
               <h2 style={{ margin: '14px 0 0', fontSize: 18, fontWeight: 700, color: 'var(--adm-text)' }}>
                 Banner {i + 2} · {i === 0 ? 'Gifts promo' : 'Cosy corner promo'}

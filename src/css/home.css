@@ -189,3 +189,12 @@
 /* the light fade is only on the left, behind the text; the rest of the picture is untouched */
 .hero-banner-scrim{display:block!important;background:linear-gradient(90deg,rgba(253,225,236,.9) 0,rgba(253,225,236,.62) 28%,rgba(253,225,236,0) 55%)!important}
 @media(max-width:700px){.hero-banner-scrim{background:linear-gradient(90deg,rgba(253,225,236,.88) 0,rgba(253,225,236,.6) 45%,rgba(253,225,236,0) 85%)!important}}
+
+/* a slide set to "image only" in admin: just the picture, no text / badge / button / fade (the whole slide is a link) */
+.hero-banner-slide.img-only .hero-banner-scrim,.hero-banner-slide.img-only .hero-burst,.hero-banner-slide.img-only .xmas-snow{display:none!important}
+.hero-banner-slide.img-only .hero-glass-panel{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.hero-full-link{position:absolute;inset:0;z-index:3}
+.hero-nav,.hero-dots2{z-index:5}
+
+/* promo banner set to "image only": just the picture (still a link), no text / badge / button / fade */
+.real-bn.img-only .real-bn-glass{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;padding:0}

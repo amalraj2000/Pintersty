@@ -49,7 +49,7 @@ export function Hero() {
             return (
               <div
                 key={b.id || i}
-                className={`hero-banner-slide ${active ? 'on' : ''}${b.id === XMAS_ID ? ' xmas' : b.id === NEWYEAR_ID ? ' newyear' : ''}`}
+                className={`hero-banner-slide ${active ? 'on' : ''}${b.id === XMAS_ID ? ' xmas' : b.id === NEWYEAR_ID ? ' newyear' : ''}${b.imageOnly ? ' img-only' : ''}`}
                 aria-hidden={!active}
               >
                 {src && (
@@ -61,7 +61,8 @@ export function Hero() {
                     onError={() => setFailed((f) => ({ ...f, [b.id || i]: true }))}
                   />
                 )}
-                {b.badge && <span className="hero-burst" aria-hidden={!active}><b>{b.badge}</b></span>}
+                {b.imageOnly && <Link className="hero-full-link" tabIndex={active ? 0 : -1} aria-label={b.title || 'Shop now'} to={/^\/(?!\/)/.test(b.ctaLink || '') ? b.ctaLink : '/collections/new-arrivals'} />}
+                {b.badge && !b.imageOnly && <span className="hero-burst" aria-hidden={!active}><b>{b.badge}</b></span>}
                 {b.id === XMAS_ID && <span className="xmas-snow" aria-hidden="true" />}
                 <div className="hero-banner-scrim" aria-hidden="true" />
                 <div className="hero-glass-panel">
@@ -105,7 +106,7 @@ export function Hero() {
   )
 }
 
-function PhotoBanner({ to, imgKey, title, subtitle, cta = 'Shop Now', badge, cls = '' }) {
+function PhotoBanner({ to, imgKey, title, subtitle, cta = 'Shop Now', badge, cls = '', imageOnly = false }) {
   const external = /^https?:\/\//.test(to || '')
   const Wrap = external ? 'a' : Link
   const wrapProps = external ? { href: safeHref(to, '/'), target: '_blank', rel: 'noopener noreferrer' } : { to: to || '/' }
@@ -113,7 +114,7 @@ function PhotoBanner({ to, imgKey, title, subtitle, cta = 'Shop Now', badge, cls
   const src = !err ? bannerImg(imgKey) : ''
   return (
     <Reveal className="container bn-wrap">
-      <Wrap {...wrapProps} className={`real-bn ${cls}`}>
+      <Wrap {...wrapProps} className={`real-bn ${cls}${imageOnly ? ' img-only' : ''}`} aria-label={imageOnly ? title : undefined}>
         {src && (
           <LazyImage
             src={src}
@@ -122,7 +123,7 @@ function PhotoBanner({ to, imgKey, title, subtitle, cta = 'Shop Now', badge, cls
             onError={() => setErr(true)}
           />
         )}
-        <div className="real-bn-scrim" aria-hidden="true" />
+        {!imageOnly && <div className="real-bn-scrim" aria-hidden="true" />}
         <div className="real-bn-glass">
           {badge && <span className="hero-kicker">{badge}</span>}
           <h2>{title}</h2>
@@ -145,7 +146,7 @@ const promo = (n) => {
 export function BannerToo() {
   const p = promo(0)
   if (p.active === false) return null
-  return <PhotoBanner to={p.ctaLink} imgKey={p.image} badge={p.badge} title={p.title} subtitle={p.subtitle} cta={p.ctaText} cls="bn-gifts" />
+  return <PhotoBanner to={p.ctaLink} imgKey={p.image} badge={p.badge} title={p.title} subtitle={p.subtitle} cta={p.ctaText} cls="bn-gifts" imageOnly={!!p.imageOnly} />
 }
 
 export function BannerBite({ to = '/collections/popular' }) {
@@ -165,7 +166,7 @@ export function BannerBite({ to = '/collections/popular' }) {
 export function BannerCool() {
   const p = promo(1)
   if (p.active === false) return null
-  return <PhotoBanner to={p.ctaLink} imgKey={p.image} badge={p.badge} title={p.title} subtitle={p.subtitle} cta={p.ctaText} cls="bn-cozy" />
+  return <PhotoBanner to={p.ctaLink} imgKey={p.image} badge={p.badge} title={p.title} subtitle={p.subtitle} cta={p.ctaText} cls="bn-cozy" imageOnly={!!p.imageOnly} />
 }
 
 export function BannerSmall({ to = '/collections/home-room-decor' }) {

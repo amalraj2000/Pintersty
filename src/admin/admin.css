@@ -1053,3 +1053,26 @@ a.side-logo:hover .adm-brand-meta strong{color:var(--adm-pink)}
 .main>.content{flex:1 0 auto}
 .adm-foot{padding:16px 28px 20px;text-align:center;font-size:12.5px;color:#9a8b94;border-top:1px solid var(--adm-line)}
 @media(max-width:700px){.adm-foot{padding:14px 12px 18px}}
+
+/* slide set to "image only": no text, badge, button or fade, just the picture */
+.bn-preview.img-only .bn-preview-scrim,.bn-preview.img-only .bn-preview-copy,.bn-preview.img-only .bn-burst,.bn-preview.img-only .bn-snow{display:none!important}
+
+/* second row of tabs inside the Banners tab */
+.set-tabs.sub{margin:0 0 4px;background:#fdf6f9}
+.set-tabs button{flex:none;display:inline-flex;align-items:center;padding:9px 15px;border:0;border-radius:10px;background:transparent;color:#786871;font:inherit;font-size:13.5px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s}
+.set-tabs button:hover{background:#fdf1f6;color:#e8267b}
+.set-tabs button.on{background:#ffe9f1;color:#e8267b}
+
+/* ===== tabs, final design ===== */
+/* main sections: clean underline tabs */
+.set-tabs{display:flex;gap:4px;margin:0 0 18px;padding:0;background:transparent;border:0;border-bottom:1px solid var(--adm-line);border-radius:0;overflow-x:auto;scrollbar-width:none}
+.set-tabs a{position:relative;display:inline-flex;align-items:center;gap:8px;padding:12px 16px 13px;margin-bottom:-1px;border-radius:0;background:transparent;color:#786871;font-size:14px;font-weight:600;border-bottom:2px solid transparent}
+.set-tabs a:hover{background:transparent;color:#e8267b}
+.set-tabs a.on{background:transparent;color:#e8267b;border-bottom-color:#e8267b}
+.set-tabs a svg{flex:none}
+/* banner picker: pill chips */
+.set-tabs.sub{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px;padding:0;background:transparent;border:0;overflow:visible}
+.set-tabs.sub button{display:inline-flex;align-items:center;padding:9px 16px;border:1px solid var(--adm-line);border-radius:999px;background:#fff;color:#5f4f58;font:inherit;font-size:13.5px;font-weight:600;line-height:1.2;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s,border-color .15s,box-shadow .15s}
+.set-tabs.sub button:hover{border-color:#f3b6cf;color:#e8267b;background:#fff7fa}
+.set-tabs.sub button.on{background:#e8267b;border-color:#e8267b;color:#fff;box-shadow:0 4px 12px rgba(232,38,123,.25)}
+@media(max-width:700px){.set-tabs a{padding:11px 12px 12px;font-size:13.5px}.set-tabs.sub button{padding:8px 13px;font-size:13px}}
