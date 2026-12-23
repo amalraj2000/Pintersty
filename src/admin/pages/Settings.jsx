@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { withSeasonal, XMAS_ID, NEWYEAR_ID } from '../../data/season.js'
-import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAdmin } from '../adminStore.jsx'
 import { ConfirmModal, Field, IconBtn, Modal, Svg, Switch } from '../ui.jsx'
 import { defaultSettings } from '../../data/seed.js'
@@ -544,6 +544,14 @@ export default function Settings() {
           </a>
         </div>
       </div>
+
+      <nav className="set-tabs" aria-label="Site settings sections">
+        {TABS.map(([id, label, ic]) => (
+          <Link key={id} to={`/admin/settings/${id}`} className={tab === id ? 'on' : ''} aria-current={tab === id ? 'page' : undefined}>
+            <Svg n={ic} size={15} /> {label}
+          </Link>
+        ))}
+      </nav>
 
       {tab === 'store' && (
         <div className="set-cols">

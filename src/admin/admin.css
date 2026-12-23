@@ -1041,3 +1041,10 @@ a.side-logo:hover .adm-brand-meta strong{color:var(--adm-pink)}
 .bn-preview.hero img{left:0!important;width:100%!important;object-fit:cover!important;object-position:center!important;-webkit-mask-image:none!important;mask-image:none!important}
 /* light fade only on the left, behind the text */
 .bn-preview.hero .bn-preview-scrim{display:block!important;background:linear-gradient(90deg,rgba(253,225,236,.9) 0,rgba(253,225,236,.62) 28%,rgba(253,225,236,0) 55%)}
+
+/* Site settings: section tabs at the top of the page */
+.set-tabs{display:flex;gap:6px;margin:0 0 16px;padding:5px;background:#fff;border:1px solid var(--adm-line);border-radius:14px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.set-tabs::-webkit-scrollbar{display:none}
+.set-tabs a{flex:none;display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:10px;color:#786871;font-size:13.5px;font-weight:600;white-space:nowrap;text-decoration:none;transition:background .15s,color .15s}
+.set-tabs a:hover{background:#fdf1f6;color:#e8267b}
+.set-tabs a.on{background:#ffe9f1;color:#e8267b}

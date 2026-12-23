@@ -46,6 +46,7 @@ function Shell() {
   const [subOpen, setSubOpen] = useState(null) // null = open automatically while on a settings page
   const nav = useNavigate()
   const { pathname } = useLocation()
+  useEffect(() => { if (!pathname.startsWith('/admin/settings')) setSubOpen(null) }, [pathname]) // going to any other menu folds the Site settings list away
   if (status === 'loading') return <PageLoader full />
   if (status === 'error') return <div className="adm-load"><div style={{ fontSize: 40 }} aria-hidden="true">🌸</div><b style={{ color: 'var(--adm-text, #4a1230)', fontSize: 18 }}>We'll be right back</b><span style={{ maxWidth: 340, textAlign: 'center' }}>Something is taking a little longer than usual. Please check your internet connection and try again in a moment.</span><button className="abtn" onClick={reload}>Try again</button></div>
   if (!me) return <Login />
@@ -67,7 +68,7 @@ function Shell() {
         </Link>
         <nav>{groups.map((group) => <section className="nav-group" key={group.group}><small>{group.group}</small>{group.links.map(([to, ic, label, , end]) => to === '/admin/settings' ? (
           <div className={`nav-sub-wrap${setOpenSub ? ' open' : ''}`} key={to}>
-            <button type="button" className={`nav-parent${pathname.startsWith(to) ? ' active' : ''}`} aria-expanded={setOpenSub} onClick={() => { if (!pathname.startsWith(to)) nav('/admin/settings/store'); setSubOpen(!setOpenSub) }}><i><Ico n={ic} size={19} /></i>{label}<b className="chev" aria-hidden="true" /></button>
+            <button type="button" className={`nav-parent${pathname.startsWith(to) ? ' active' : ''}`} aria-expanded={setOpenSub} onClick={(e) => { const wrap = e.currentTarget.parentElement; if (!pathname.startsWith(to)) nav('/admin/settings/store'); setSubOpen(!setOpenSub); if (!setOpenSub) setTimeout(() => wrap?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60) /* the sub-menu opens below: scroll the sidebar so all of it is visible */ }}><i><Ico n={ic} size={19} /></i>{label}<b className="chev" aria-hidden="true" /></button>
             {setOpenSub && <div className="nav-sub">{SETTINGS_SUB.map(([id, l]) => <Link key={id} to={`/admin/settings/${id}`} onClick={() => setOpen(false)} className={pathname.startsWith(to) && settingsTab === id ? 'on' : ''}>{l}{id === 'banners' && <em>{bannerCount}</em>}</Link>)}</div>}
           </div>
         ) : <NavLink key={to} to={to} end={end} onClick={() => setOpen(false)}><i><Ico n={ic} size={19} /></i>{label}{isSoon(me, to) && <em style={{ marginLeft: 'auto', fontSize: 10, opacity: .7 }}>soon</em>}</NavLink>)}</section>)}</nav>
