@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../../api.js'
 import { useAdmin } from '../adminStore.jsx'
 import { AdmSelect, Badge, ConfirmModal, DataTable, Field, IconBtn, Modal, Svg, fdate, fmt, Stats } from '../ui.jsx'
@@ -15,9 +15,8 @@ const payLabel = (o) => (o.payment === 'cod' ? 'Cash on delivery' : o.payStatus 
 
 export default function Orders() {
   const { orders, settings, updateOrder, deleteOrder, notify, reload, can } = useAdmin()
-  const [refundAsk, setRefundAsk] = useState(false)
-  const [refundBusy, setRefundBusy] = useState(false)
-  const [refundErr, setRefundErr] = useState('')
+  const nav = useNavigate()
+  const [refundAsk, setRefundAsk] = useState(null) // paid online order the admin wants to cancel: confirm, then go to the refund popup
   const [sel, setSel] = useState(null)
   const [qs, setQs] = useSearchParams()
   const [form, setForm] = useState({})
@@ -68,7 +67,8 @@ export default function Orders() {
     // cancelling an order that was paid online means refunding it first: ask, refund, and only then is it cancelled
     if (form.status === 'Cancelled' && sel.status !== 'Cancelled' && sel.payment === 'online' && sel.payStatus === 'paid') {
       if (!can('refunds')) { notify('This order was paid online. Only an admin who can refund payments can cancel it.', 'error'); return }
-      setRefundErr(''); setRefundAsk(true); return
+      if (sel.status !== 'Processing') { notify('Only an order that is still Processing can be cancelled.', 'error'); return }
+      setRefundAsk(sel); return // paid online: confirm, then refund on the Transactions page
     }
     setSaving(true)
     const err = await updateOrder(sel.id, {
@@ -80,17 +80,6 @@ export default function Orders() {
       notify('Order updated')
       setSel(null)
     }
-  }
-
-  const cancelWithRefund = async () => {
-    if (refundBusy || !sel) return
-    setRefundBusy(true); setRefundErr('')
-    try {
-      const r = await api(`/api/admin/orders/${encodeURIComponent(sel.id)}/cancel-refund`, { method: 'POST', admin: true, timeout: 30000 })
-      notify(`Refunded ${fmt(r.amount)} and cancelled order #${sel.id}`)
-      setRefundAsk(false); setSel(null); await reload()
-    } catch (x) { setRefundErr(x.message || 'The refund could not be processed, so the order was not cancelled.') }
-    setRefundBusy(false)
   }
 
   const confirmDelete = async () => {
@@ -222,10 +211,17 @@ export default function Orders() {
                 ariaLabel={`Order #${o.id} status`}
                 value={o.status}
                 onChange={async (val) => {
+                  if (val === 'Cancelled' && o.status !== 'Cancelled') {
+                    if (o.status !== 'Processing') { notify('Only an order that is still Processing can be cancelled.', 'error'); return }
+                    if (o.payment === 'online' && o.payStatus === 'paid') {
+                      if (!can('refunds')) { notify('This order was paid online. Only an admin who can refund payments can cancel it.', 'error'); return }
+                      setRefundAsk(o); return // paid online: confirm, then refund on the Transactions page
+                    }
+                  }
                   const err = await updateOrder(o.id, { status: val })
                   if (!err) notify(`Order #${o.id} set to ${val}`)
                 }}
-                options={STATUSES}
+                options={o.status === 'Processing' || o.status === 'Cancelled' ? STATUSES : STATUSES.filter((x) => x !== 'Cancelled')}
               />
             ),
           },
@@ -331,7 +327,7 @@ export default function Orders() {
                         tone={String(form.status || '').toLowerCase()}
                         value={form.status}
                         onChange={(val) => setForm({ ...form, status: val })}
-                        options={STATUSES}
+                        options={sel.status === 'Processing' || sel.status === 'Cancelled' ? STATUSES : STATUSES.filter((x) => x !== 'Cancelled')} // only Processing orders can be cancelled
                       />
                     </Field>
                     <Field label="Courier partner">
@@ -376,15 +372,13 @@ export default function Orders() {
         </Modal>
       )}
 
-      {refundAsk && sel && (
+      {refundAsk && (
         <ConfirmModal
-          title="Refund and cancel this order?"
-          message={<>Order <b>#{sel.id}</b> was paid online. Cancelling it will refund <b>{fmt(Math.max(0, sel.total - (sel.refunded || 0)))}</b> to the customer's original payment method. It becomes <b>Cancelled</b> only after the refund succeeds.{refundErr && <span className="error" style={{ display: 'block', marginTop: 10 }} role="alert">{refundErr}</span>}</>}
-          confirmLabel="Refund & cancel order"
-          busyLabel="Refunding…"
-          busy={refundBusy}
-          onCancel={() => !refundBusy && setRefundAsk(false)}
-          onConfirm={cancelWithRefund}
+          title="Cancel and refund this order?"
+          message={<>Order <b>#{refundAsk.id}</b> was paid online, so cancelling it means refunding <b>{fmt(Math.max(0, refundAsk.total - (refundAsk.refunded || 0)))}</b> to the customer. You will go to the Transactions page to confirm the refund. The order becomes <b>Cancelled</b> once the refund succeeds.</>}
+          confirmLabel="Continue to refund"
+          onCancel={() => setRefundAsk(null)}
+          onConfirm={() => { const id = refundAsk.id; setRefundAsk(null); setSel(null); nav(`/admin/transactions?refund=${encodeURIComponent(id)}`) }}
         />
       )}
 

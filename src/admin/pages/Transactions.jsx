@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useAdmin } from '../adminStore.jsx'
 import { api } from '../../api.js'
 import { Badge, DataTable, Field, Modal, Stats, Svg, Switch, fmt } from '../ui.jsx'
@@ -16,11 +16,20 @@ export default function Transactions() {
   const [rfWhy, setRfWhy] = useState('')
   const [rfErr, setRfErr] = useState('')
   const [busy, setBusy] = useState(false)
+  const [sp, setSp] = useSearchParams()
 
   const load = () => api('/api/admin/transactions', { admin: true }).then(setData).catch((e) => { setData({ enabled: false, transactions: [] }); notify(e.message, 'error') })
   useEffect(() => { load() }, [])
 
   const rows = data?.transactions || []
+  // coming from Orders -> Cancel on a paid online order: open that payment's refund window straight away
+  useEffect(() => {
+    const oid = sp.get('refund'); if (!oid || !data) return
+    const t = rows.find((x) => x.orderId === oid && x.status === 'paid' && x.amount - x.refunded > 0.001)
+    if (t) { setRf(t); setRfAmt(String(Math.round((t.amount - t.refunded) * 100) / 100)); setRfWhy('Order cancelled'); setRfErr('') }
+    else notify(`There is no online payment left to refund for order #${oid}.`, 'error')
+    setSp({}, { replace: true })
+  }, [data])
   const stats = useMemo(() => {
     const paid = rows.filter((t) => t.status === 'paid' || t.status === 'refunded')
     return {

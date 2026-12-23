@@ -218,3 +218,43 @@ test('resilience: stale catalog during DB failure, DB timeout answers 504, overl
   S.db.execute = realExec; delete process.env.MAX_INFLIGHT
   assert.equal((await api('GET', '/api/health')).status, 200, 'recovers after the burst')
 })
+
+test('admin cancel + refund rules', async () => {
+  const stock = async (id) => Number((await S.db.execute({ sql: 'SELECT stock FROM products WHERE id=?', args: [id] })).rows[0].stock)
+  await S.db.execute(S.insProduct({ id: 9101, handle: 'cancel-item', name: 'Cancel Item', category: CAT, price: 80, mrp: 80, stock: 5, status: 'active', description: '', images: [], colors: [] }))
+  const place = async (n, ip) => (await api('POST', '/api/orders', { headers: { 'x-real-ip': ip }, body: order({ items: [{ id: 9101, qty: n }] }) })).json.id
+  const id = await place(2, '198.51.100.11'); assert.equal(await stock(9101), 3)
+  // COD cancel gives stock back once, even if clicked twice
+  assert.equal((await api('PATCH', `/api/admin/orders/${id}`, { token: adminTok, body: { status: 'Cancelled' } })).status, 200)
+  assert.equal(await stock(9101), 5)
+  await api('PATCH', `/api/admin/orders/${id}`, { token: adminTok, body: { status: 'Cancelled' } })
+  assert.equal(await stock(9101), 5, 'no double restock')
+  assert.equal((await api('PATCH', `/api/admin/orders/${id}`, { token: adminTok, body: { status: 'Processing' } })).status, 409, 'cancelled order cannot be reopened')
+  // a shipped order cannot be cancelled at all
+  const id2 = await place(1, '198.51.100.12'); assert.equal(await stock(9101), 4)
+  await api('PATCH', `/api/admin/orders/${id2}`, { token: adminTok, body: { status: 'Shipped' } })
+  assert.equal((await api('PATCH', `/api/admin/orders/${id2}`, { token: adminTok, body: { status: 'Cancelled' } })).status, 409, 'shipped orders cannot be cancelled')
+  assert.equal((await api('POST', `/api/admin/orders/${id2}/cancel-refund`, { token: adminTok })).status, 409)
+  assert.equal(await stock(9101), 4)
+  // only Processing orders can be cancelled: Packed is refused too
+  const idp = await place(1, '198.51.100.14'); const before = await stock(9101)
+  await api('PATCH', `/api/admin/orders/${idp}`, { token: adminTok, body: { status: 'Packed' } })
+  assert.equal((await api('PATCH', `/api/admin/orders/${idp}`, { token: adminTok, body: { status: 'Cancelled' } })).status, 409, 'packed orders cannot be cancelled')
+  assert.equal(await stock(9101), before)
+  // delivered cannot be cancelled; COD has nothing to refund; sub-admin without rights is refused
+  const id3 = await place(1, '198.51.100.13')
+  await api('PATCH', `/api/admin/orders/${id3}`, { token: adminTok, body: { status: 'Delivered' } })
+  assert.equal((await api('PATCH', `/api/admin/orders/${id3}`, { token: adminTok, body: { status: 'Cancelled' } })).status, 409)
+  assert.equal((await api('POST', `/api/admin/orders/${id3}/cancel-refund`, { token: adminTok })).status, 409)
+  assert.equal((await api('POST', `/api/admin/orders/${id3}/cancel-refund`, { token: subTok })).status, 403)
+  // paid online order: cannot be cancelled by plain status change; bad refund amounts are refused
+  await S.db.execute({ sql: "INSERT INTO orders (id,date,status,payment,total,items,pay_status) VALUES ('ON1','2026-01-01','Processing','online',100,'[]','paid')", args: [] })
+  await S.db.execute("INSERT INTO transactions (id,order_id,rzp_payment_id,amount,status,refunded) VALUES ('TX1','ON1','pay_x',100,'paid',0)")
+  assert.equal((await api('PATCH', '/api/admin/orders/ON1', { token: adminTok, body: { status: 'Cancelled' } })).status, 409)
+  for (const amount of [0, -5, 'abc', 101]) assert.equal((await api('POST', '/api/admin/transactions/TX1/refund', { token: adminTok, body: { amount } })).status, 400, `amount ${amount}`)
+  assert.equal((await api('POST', '/api/admin/transactions/TX1/refund', { token: subTok, body: { amount: 10 } })).status, 403)
+  // Razorpay unreachable/unset: refund fails and the reserved amount is released, order stays active
+  const f = await api('POST', '/api/admin/transactions/TX1/refund', { token: adminTok, body: { amount: 40 } }); assert.ok(f.status >= 400)
+  const t = (await S.db.execute("SELECT refunded FROM transactions WHERE id='TX1'")).rows[0]; assert.equal(Number(t.refunded), 0)
+  assert.equal((await S.db.execute("SELECT status FROM orders WHERE id='ON1'")).rows[0].status, 'Processing')
+})

@@ -226,13 +226,15 @@ async function refundPayment(c, me, tx, rawAmount, rawReason) {
   try { rr = await refundRzpPayment(tx.rzp_payment_id, amount, { orderId: tx.order_id, reason }) }
   catch (e) { await c.execute({ sql: 'UPDATE transactions SET refunded = MAX(0, COALESCE(refunded,0) - ?) WHERE id=?', args: [amount, tx.id] }); fail(502, e.message || 'Razorpay could not process the refund.') }
   const full = done + amount >= total - 0.001
+  const cur0 = full ? (await c.execute({ sql: 'SELECT status FROM orders WHERE id=?', args: [tx.order_id] })).rows[0] : null
+  const keepOrder = !!cur0 && !['Processing', 'Pending'].includes(cur0.status) // only a Processing order can be cancelled: the money goes back, the order stays as it is
   // a full refund cancels the order; its items go back on the shelf unless they already left (shipped / delivered)
-  const ord = full ? (await c.execute({ sql: 'SELECT status, items, coupon FROM orders WHERE id=?', args: [tx.order_id] })).rows[0] : null
+  const ord = full && !keepOrder ? (await c.execute({ sql: 'SELECT status, items, coupon FROM orders WHERE id=?', args: [tx.order_id] })).rows[0] : null
   const restock = ord && ['Processing', 'Packed', 'Pending'].includes(ord.status)
   const per = {}; if (restock) JSON.parse(ord.items || '[]').forEach((i) => { per[i.id] = (per[i.id] || 0) + Number(i.qty) })
   await c.batch([
     { sql: 'INSERT INTO refunds (id,tx_id,order_id,rzp_payment_id,amount,status,reason,by_admin,created) VALUES (?,?,?,?,?,?,?,?,?)', args: [rr.id, tx.id, tx.order_id, tx.rzp_payment_id, amount, String(rr.status || 'processed'), reason, me.email || me.name || '', nowIso()] },
-    ...(full ? [{ sql: "UPDATE transactions SET status='refunded' WHERE id=?", args: [tx.id] }, { sql: "UPDATE orders SET pay_status='refunded', status='Cancelled' WHERE id=?", args: [tx.order_id] }, ...Object.entries(per).map(([pid, qty]) => ({ sql: 'UPDATE products SET stock = stock + ? WHERE id=?', args: [qty, Number(pid)] }))] : []),
+    ...(full ? [{ sql: "UPDATE transactions SET status='refunded' WHERE id=?", args: [tx.id] }, keepOrder ? { sql: "UPDATE orders SET pay_status='refunded' WHERE id=?", args: [tx.order_id] } : { sql: "UPDATE orders SET pay_status='refunded', status='Cancelled' WHERE id=?", args: [tx.order_id] }, ...Object.entries(per).map(([pid, qty]) => ({ sql: 'UPDATE products SET stock = stock + ? WHERE id=?', args: [qty, Number(pid)] })), ...(restock && ord.coupon ? [{ sql: 'UPDATE coupons SET used = MAX(0, used - 1) WHERE code=?', args: [ord.coupon] }] : [])] : []),
   ], 'write')
   if (full && _mem.cat) _mem.cat.t = Math.min(_mem.cat.t, Date.now() - 10000)
   return { ok: true, refundId: rr.id, amount, full, cancelled: !!ord }
@@ -467,6 +469,8 @@ async function route(req, res) {
       // stock at that very moment, and stock is decremented only when that order row exists. Two simultaneous buyers can
       // therefore never both take the last unit (the stock check and the write are not separated by any gap).
       const entries = Object.entries(perProduct).map(([pid, qty]) => [Number(pid), qty])
+      // online: ask Razorpay for the payment order at the same time as the database write (saves a full round trip); if the stock check fails the unused Razorpay order is simply never paid
+      const rzpP = order.payment === 'online' ? createRzpOrder(order.id, order.total, { orderId: order.id }).then((v) => ({ v }), (e) => ({ e })) : null
       const couponOk = usedCode && discount ? " AND (SELECT COUNT(*) FROM coupons WHERE code=? AND active=1 AND (usage_limit<=0 OR used<usage_limit))=1" : '' // the coupon's use limit is checked in the same write, so two buyers cannot both take the last use
       const enough = entries.map(() => "(SELECT COUNT(*) FROM products WHERE id=? AND status='active' AND stock>=?)=1").join(' AND ') + couponOk
       const ordArgs = [order.id, order.date, order.status, order.payment, order.total, order.discount, JSON.stringify(customer), JSON.stringify(order.items), '{}', idem, payment === 'online' ? 'pending' : 'cod', usedCode && discount ? usedCode : null]
@@ -487,7 +491,8 @@ async function route(req, res) {
       if (_mem.cat) _mem.cat.t = Math.min(_mem.cat.t, Date.now() - 10000) // let it refresh within ~5s instead
       if (order.payment === 'online') {
         try {
-          const ro = await createRzpOrder(order.id, order.total, { orderId: order.id })
+          const got = await rzpP; if (got.e) throw got.e
+          const ro = got.v
           await c.batch([
             { sql: 'UPDATE orders SET rzp_order_id=? WHERE id=?', args: [ro.id, order.id] },
             { sql: "INSERT INTO transactions (id,order_id,rzp_order_id,amount,currency,status,created) VALUES (?,?,?,?,?,'created',?)", args: [ro.id, order.id, ro.id, order.total, 'INR', nowIso()] },
@@ -764,7 +769,7 @@ async function route(req, res) {
         await need('orders'); await need('refunds')
         const ord = (await c.execute({ sql: 'SELECT status, pay_status, payment FROM orders WHERE id=?', args: [seg[2]] })).rows[0]
         if (!ord) fail(404, 'Order not found.')
-        if (ord.status === 'Cancelled' || ord.status === 'Delivered') fail(409, `An order that is ${ord.status.toLowerCase()} can't be cancelled.`)
+        if (ord.status !== 'Processing') fail(409, `An order that is ${ord.status.toLowerCase()} can't be cancelled. Only Processing orders can.`)
         const tx = (await c.execute({ sql: "SELECT * FROM transactions WHERE order_id=? AND status='paid' AND rzp_payment_id<>'' AND amount - COALESCE(refunded,0) > 0.001 ORDER BY created DESC LIMIT 1", args: [seg[2]] })).rows[0]
         if (!tx) fail(409, 'There is no online payment left to refund for this order.')
         return send(res, 200, await refundPayment(c, me, tx, undefined, 'Order cancelled'))
@@ -839,13 +844,25 @@ async function route(req, res) {
         if (body.status !== undefined) {
           const st = String(body.status)
           if (!ORDER_STATUSES.includes(st)) fail(400, 'Invalid order status.')
-          const cur = (await c.execute({ sql: 'SELECT status, pay_status, payment FROM orders WHERE id=?', args: [seg[2]] })).rows[0]
+          const cur = (await c.execute({ sql: 'SELECT status, pay_status, payment, items, coupon FROM orders WHERE id=?', args: [seg[2]] })).rows[0]
           if (!cur) fail(404, 'Order not found.')
           if (st === 'Cancelled' && cur.status !== 'Cancelled' && cur.payment === 'online' && cur.pay_status === 'paid') fail(409, 'This order was paid online. Cancel it by refunding the payment: it becomes cancelled once the refund succeeds.')
+          if (st === 'Cancelled' && cur.status !== 'Cancelled' && cur.status !== 'Processing') fail(409, `Only an order that is still Processing can be cancelled (this one is ${cur.status.toLowerCase()}).`)
           const from = ORDER_STATUSES.indexOf(cur.status), to = ORDER_STATUSES.indexOf(st)
           const cancelled = cur.status === 'Cancelled'
           if (st !== cur.status && (cancelled || (cur.status === 'Delivered' && st !== 'Delivered') || (st !== 'Cancelled' && to < from))) fail(409, `An order that is ${cur.status.toLowerCase()} can't be changed to ${st.toLowerCase()}.`)
-          sets.push('status=?'); args.push(st)
+          if (st === 'Cancelled' && cur.status !== 'Cancelled') {
+            // guarded so a double click can't give the stock back twice; stock + coupon use return unless the parcel already left
+            const g = await c.execute({ sql: "UPDATE orders SET status='Cancelled' WHERE id=? AND status=?", args: [seg[2], cur.status] })
+            if (g.rowsAffected && ['Pending', 'Processing', 'Packed'].includes(cur.status)) {
+              const per = {}; JSON.parse(cur.items || '[]').forEach((i) => { per[i.id] = (per[i.id] || 0) + Number(i.qty) })
+              await c.batch([
+                ...Object.entries(per).map(([pid, qty]) => ({ sql: 'UPDATE products SET stock = stock + ? WHERE id=?', args: [qty, Number(pid)] })),
+                ...(cur.coupon ? [{ sql: 'UPDATE coupons SET used = MAX(0, used - 1) WHERE code=?', args: [cur.coupon] }] : []),
+              ], 'write')
+              if (_mem.cat) _mem.cat.t = Math.min(_mem.cat.t, Date.now() - 10000)
+            }
+          } else { sets.push('status=?'); args.push(st) }
         }
         if (body.tracking && typeof body.tracking === 'object') {
           const cleanTrack = {
