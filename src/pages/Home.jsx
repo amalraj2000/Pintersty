@@ -14,8 +14,8 @@ export default function Home() {
       <ProductSection title="New Arrivals" to="/collections/new-arrivals" icon="sparkles" list={arrivals} panel />
       <TrustStrip />
       <BannerToo />
-      <BannerCool />
       <Budget />
+      <BannerCool />
       <WatchShop products={products} />
       <Reviews />
     </>

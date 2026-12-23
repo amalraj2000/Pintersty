@@ -945,10 +945,9 @@ async function route(req, res) {
 
       if (m === 'PATCH' && key === 'admin/profile') {
         const name = String(body.name || '').trim().slice(0, 80)
-        const email = String(body.email || '').trim().toLowerCase()
-        if (!name || !email) fail(400, 'Name and email are required.')
-        if (!EMAIL_RE.test(email)) fail(400, 'Please enter a valid email address.')
-        try { await c.execute({ sql: 'UPDATE admins SET name=?, email=?, phone=? WHERE id=?', args: [name, email, String(body.phone || '').trim().slice(0, 30), me.id] }) } catch { fail(409, 'That email is already used.') }
+        if (!name) fail(400, 'Name is required.')
+        // the sign-in email is locked: only name and phone can be changed from the profile page
+        await c.execute({ sql: 'UPDATE admins SET name=?, phone=? WHERE id=?', args: [name, String(body.phone || '').trim().slice(0, 30), me.id] })
         return send(res, 200, { ok: true })
       }
       if (m === 'PUT' && key === 'admin/photo') {

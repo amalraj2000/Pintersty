@@ -318,3 +318,5 @@
 .hs-budget .bud-img{box-shadow:0 4px 12px rgba(214,60,150,.14)}
 .hs-cats-band .cc-row,.hs-budget .slider-track{contain:layout paint;transform:translateZ(0)}
 .hs-cats-band .cc,.hs-budget .bud{backface-visibility:hidden}
+.hs-budget .bud b{color:#c01a66}
+.hs-budget .bud:hover b{color:#e6287c}

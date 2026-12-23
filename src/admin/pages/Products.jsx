@@ -21,7 +21,7 @@ const blank = {
   popular: false,
   gift: false,
   featured: false,
-  fresh: false,
+  fresh: true, // new products are tagged "New arrival" by default
   bestseller: false,
   video: '',
   status: 'active',

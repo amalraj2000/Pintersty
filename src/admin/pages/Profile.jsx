@@ -97,14 +97,13 @@ export default function Profile() {
     if (busyP) return
     const errs = {}
     if (!f.name.trim()) errs.name = 'Full name is required.'
-    if (!EMAIL_RE.test(f.email.trim())) errs.email = 'Enter a valid email address.'
     setFErr(errs)
     if (Object.keys(errs).length) return
 
     setBusyP(true)
     const err = await saveProfile({
       name: f.name.trim(),
-      email: f.email.trim().toLowerCase(),
+      email: (me.email || '').trim().toLowerCase(),
       phone: f.phone.trim(),
     })
     setBusyP(false)
@@ -149,7 +148,7 @@ export default function Profile() {
       <div className="mod-head">
         <div className="mod-head-txt">
           <h1>My profile</h1>
-          <p>Update your personal details, review your access permissions, and manage your password.</p>
+          <p>Update your personal details and manage your password.</p>
         </div>
       </div>
 
@@ -167,39 +166,6 @@ export default function Profile() {
               <span className={`tm-status-txt${me.status === 'disabled' ? ' disabled' : ''}`}>
                 {me.status === 'active' ? 'Active' : 'Disabled'}
               </span>
-            </div>
-          </div>
-
-          <div className="pf-summary-body">
-            <dl className="pf-info-list">
-              <div className="pf-info-row">
-                <dt>Phone</dt>
-                <dd>{me.phone || 'Not added'}</dd>
-              </div>
-              <div className="pf-info-row">
-                <dt>Member since</dt>
-                <dd>{fdate(me.created)}</dd>
-              </div>
-              <div className="pf-info-row">
-                <dt>Access scope</dt>
-                <dd>{['super', 'developer'].includes(me.role) ? 'All sections' : `${accessList.length} of ${PERMS.length}`}</dd>
-              </div>
-            </dl>
-
-            <div className="pf-perms">
-              <small>Assigned permissions</small>
-              {accessList.length ? (
-                <ul>
-                  {accessList.map((label) => (
-                    <li key={label}>
-                      <Svg n="check" size={14} sw={2.3} />
-                      <span>{label}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <span className="muted" style={{ fontSize: 13 }}>No modules assigned yet.</span>
-              )}
             </div>
           </div>
 
@@ -239,21 +205,16 @@ export default function Profile() {
                 {fErr.name && <span className="ferr">{fErr.name}</span>}
               </div>
 
-              <div className={`af${fErr.email ? ' err' : ''}`}>
-                <span>Email address</span>
+              <Field label="Email address" hint="Your sign-in email. It can't be changed.">
                 <input
+                  className="pf-locked"
                   type="email"
                   autoComplete="email"
-                  value={f.email}
-                  onChange={(e) => {
-                    setFErr((x) => ({ ...x, email: '' }))
-                    setF({ ...f, email: e.target.value })
-                  }}
-                  placeholder="you@example.com"
-                  required
+                  value={me.email || ''}
+                  readOnly
+                  aria-readonly="true"
                 />
-                {fErr.email && <span className="ferr">{fErr.email}</span>}
-              </div>
+              </Field>
 
               <Field label="Phone number" hint="Optional contact number">
                 <input

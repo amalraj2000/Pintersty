@@ -1127,3 +1127,24 @@ a.side-logo:hover .adm-brand-meta strong{color:var(--adm-pink)}
 
 .rv-pick{display:flex;align-items:center;gap:12px}.rv-pick>:last-child{flex:1;min-width:0}
 .rv-pimg-lg{width:56px;height:56px;border-radius:12px;flex:none}
+
+/* profile: locked email looks like the other inputs (same border and height), just greyed out */
+.pf-locked{background:#f6f0f3!important;color:#7a6872!important;cursor:not-allowed;border:1px solid var(--adm-line,#ecdfe6)!important;box-shadow:none!important}
+.pf-locked:focus{outline:none}
+.pf-main .aform .af{align-content:start}
+.pf-main .aform .af>small{margin-top:6px;min-height:18px}
+
+/* profile left card: tidy, evenly spaced, centred */
+.pf-summary{padding:30px 24px 24px;display:grid;gap:22px;align-content:start}
+.pf-summary-top{padding:0;border-bottom:0;gap:6px}
+.pf-summary-top h2{font-size:20px;line-height:1.25;margin-top:6px}
+.pf-summary-top p{font-size:14px}
+.pf-role-line{margin-top:10px;gap:8px}
+.pf-role-line>span[aria-hidden]{display:none}
+.pf-role-line .tm-role-txt,.pf-role-line .tm-status-txt{padding:3px 12px;border-radius:999px;font-size:12px;font-weight:600;background:#f4ecf0;line-height:1.5}
+.pf-role-line .tm-role-txt.super,.pf-role-line .tm-role-txt{background:#ffe3ee}
+.pf-role-line .tm-status-txt{background:#e5f4ec}
+.pf-role-line .tm-status-txt.disabled{background:#fde7e7}
+.pf-summary-foot{padding:20px 0 0;border-top:1px solid #f2e8ed;gap:10px}
+.pf-summary-foot .abtn{width:100%;justify-content:center}
+@media(max-width:1000px){.pf-summary{padding:20px 18px}}
