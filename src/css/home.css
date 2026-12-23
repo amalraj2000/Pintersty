@@ -359,3 +359,10 @@
 @media (max-width:700px){ .rs-info b{font-weight:400} }
 @media (max-width:700px){ .rs-info b{font-weight:700} }
 @media (max-width:700px){ .rs-img .bs-sign{width:88px;top:-6px;left:-7px} }
+@media (max-width:700px){ .rs-prod{position:absolute;inset:0;pointer-events:none} }
+@media (max-width:700px){
+  .rs-slide{opacity:0;transition:none;z-index:0}
+  .rs-slide.prev{opacity:1;z-index:1}
+  .rs-slide.on{opacity:1;z-index:2;animation:rsIn .3s ease-out}
+  @keyframes rsIn{from{opacity:0}to{opacity:1}}
+}
