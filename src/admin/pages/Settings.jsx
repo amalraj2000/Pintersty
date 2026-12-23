@@ -274,6 +274,12 @@ function BannerSlideCard({
           <div className="bn-presets-wrap">
             <span className="bn-presets-label">Or pick a built-in banner</span>
             <div className="bn-presets">
+              {banner.image && !BANNER_PRESETS[banner.image] && previewSrc && (
+                <button type="button" className="bn-preset on" title="The image you uploaded (currently used)" onClick={() => {}}>
+                  <img src={previewSrc} alt="Your uploaded banner" referrerPolicy="no-referrer" />
+                  <span>Your upload</span>
+                </button>
+              )}
               {PRESET_LIST.map(([key, label]) => (
                 <button
                   key={key}
