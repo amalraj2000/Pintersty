@@ -21,13 +21,58 @@ export function SectionHead({ icon, title, to, center }) {
 // round category buttons: the photo set in admin (Categories → Image), else our default photo
 export function CatCircles() {
   const list = categories.filter((c) => !c.status || c.status === 'active')
+  const rowRef = useRef(null)
+  // slow auto-slide that the visitor can take over: swipe / drag / trackpad / wheel scroll the row,
+  // auto-slide pauses while they interact and resumes shortly after; the copy keeps the loop seamless
+  useEffect(() => {
+    const row = rowRef.current
+    if (!row || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let raf = 0, pausedUntil = 0, pos = row.scrollLeft
+    const pause = (ms = 2500) => { pausedUntil = Date.now() + ms }
+    const tick = () => {
+      const half = row.scrollWidth / 2
+      if (Date.now() > pausedUntil && half > row.clientWidth) {
+        pos += 1.6
+        if (pos >= half) pos -= half
+        row.scrollLeft = pos
+      } else {
+        pos = row.scrollLeft
+        if (half > 0 && pos >= half) { pos -= half; row.scrollLeft = pos }
+        else if (pos <= 0 && Date.now() <= pausedUntil && half > 0) { pos = half; row.scrollLeft = pos }
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    const hold = () => pause(1500) // resumes 1.5s after the last manual scroll
+    const tStart = () => pause(60000), tEnd = () => pause(1800)
+    row.addEventListener('pointerdown', hold); row.addEventListener('touchstart', tStart, { passive: true }); row.addEventListener('touchend', tEnd, { passive: true }); row.addEventListener('touchcancel', tEnd, { passive: true })
+    const wheel = (e) => {
+      // a normal mouse wheel (vertical) scrolls the category row sideways
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); row.scrollLeft += e.deltaY; pos = row.scrollLeft }
+      hold()
+    }
+    // click-and-drag with the mouse scrolls the row (touch already scrolls natively)
+    let down = false, moved = false, startX = 0, startLeft = 0
+    const dn = (e) => { if (e.pointerType !== 'mouse' || e.button !== 0) return; down = true; moved = false; startX = e.clientX; startLeft = row.scrollLeft; row.classList.add('is-drag') }
+    const mv = (e) => { if (!down) return; const dx = e.clientX - startX; if (Math.abs(dx) > 4) moved = true; if (moved) { row.scrollLeft = startLeft - dx; pos = row.scrollLeft; hold() } }
+    const up = () => { if (!down) return; down = false; row.classList.remove('is-drag'); hold() }
+    const noClick = (e) => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false } }
+    const noDrag = (e) => e.preventDefault()
+    row.addEventListener('pointerdown', dn); window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up)
+    row.addEventListener('click', noClick, true); row.addEventListener('dragstart', noDrag)
+    row.addEventListener('wheel', wheel, { passive: false });
+    raf = requestAnimationFrame(tick)
+    return () => { cancelAnimationFrame(raf); row.removeEventListener('wheel', wheel); row.removeEventListener('pointerdown', dn); window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); row.removeEventListener('click', noClick, true); row.removeEventListener('dragstart', noDrag); row.removeEventListener('pointerdown', hold); row.removeEventListener('touchstart', tStart); row.removeEventListener('touchend', tEnd); row.removeEventListener('touchcancel', tEnd) }
+  }, [list.length])
   return (
-    <section className="container hs-cats" aria-label="Shop by category">
-      <div className="cc-row">
+    <section className="hs-cats-band" aria-label="Shop by category">
+     <div className="container hs-cats">
+      <h2 className="cc-title">Our Collections</h2>
+      <div className="cc-row" ref={rowRef}>
         <div className="cc-track">
           {list.map((c, i) => (
             <Reveal key={c.slug} dir="zoom" delay={Math.min(i, 8) * 70} className="cc-w"><Link to={`/collections/${c.slug}`} className="cc">
               <span className="cc-ic"><LazyImage src={c.image || categoryImg(c.slug)} alt="" eager={i < 8} /></span>
+              <i className="cc-go" aria-hidden="true"><Icon n="arrow" size={15} sw={2.4} /></i>
               <b>{c.name}</b>
             </Link></Reveal>
           ))}
@@ -35,11 +80,13 @@ export function CatCircles() {
           {list.map((c) => (
             <div key={`d-${c.slug}`} className="cc-w cc-dup" aria-hidden="true"><Link to={`/collections/${c.slug}`} className="cc" tabIndex={-1}>
               <span className="cc-ic"><LazyImage src={c.image || categoryImg(c.slug)} alt="" /></span>
+              <i className="cc-go" aria-hidden="true"><Icon n="arrow" size={15} sw={2.4} /></i>
               <b>{c.name}</b>
             </Link></div>
           ))}
         </div>
       </div>
+     </div>
     </section>
   )
 }
@@ -68,16 +115,23 @@ export function Budget() {
   if (!products.length) return null
   const items = priceBands.map((n) => ({ n, p: [...products].filter((p) => p.price <= n).sort((a, b) => b.price - a.price)[0] || products[0] }))
   return (
-    <section className="container hs-budget">
+    <section className="hs-budget-band">
+     <div className="container hs-budget">
       <SectionHead icon="tag" title="Pick Your Budget" />
-      <Slider>
-        {items.map(({ n, p }) => (
-          <Link key={n} to={`/collections/under-${n}`} className="bud">
-            <span className="bud-img"><Art p={p} /></span>
+      <Slider drag drift>
+        {[...items, ...items].map(({ n, p }, i) => (
+          <Link key={`${n}-${i}`} to={`/collections/under-${n}`} className="bud" {...(i >= items.length ? { 'aria-hidden': true, tabIndex: -1 } : {})}>
+            <span className="bud-img">
+              <Art p={p} />
+              <span className="bud-shade" aria-hidden="true" />
+              <span className="bud-name">{p.name}</span>
+              <i className="bud-go" aria-hidden="true"><Icon n="arrow" size={18} sw={2} /></i>
+            </span>
             <b>Under ₹{n}</b>
           </Link>
         ))}
       </Slider>
+     </div>
     </section>
   )
 }

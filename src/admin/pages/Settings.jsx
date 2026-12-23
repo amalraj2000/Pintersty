@@ -14,8 +14,7 @@ const PRESET_LIST = [
 ]
 
 const LINK_OPTIONS = [
-  ['/collections/featured', 'Featured Products'],
-  ['/collections/new-arrivals', 'Fresh Drops'],
+  ['/collections/new-arrivals', 'New Arrivals'],
   ['/collections/all', 'Shop (all products)'],
   ['/collections/gift-picks', 'Gift Picks'],
   ['/collections/popular', 'Crowd Favourites'],
@@ -584,7 +583,7 @@ export default function Settings() {
                 <input
                   value={s.storeName}
                   onChange={setField('storeName')}
-                  placeholder="Pintersty"
+                  placeholder="Pinterstey"
                   required
                 />
                 {errors.storeName && <span className="ferr">{errors.storeName}</span>}
@@ -938,7 +937,7 @@ export default function Settings() {
       {resetAll && (
         <ConfirmModal
           title="Restore default banners"
-          message={`Replace all current banner slides with the original default ${s.storeName || 'Pintersty'} banners?`}
+          message={`Replace all current banner slides with the original default ${s.storeName || 'Pinterstey'} banners?`}
           onCancel={() => setResetAll(false)}
           onConfirm={restoreDefaultBanners}
         />

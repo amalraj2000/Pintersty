@@ -20,7 +20,7 @@ export default function EmailPopup() {
         <div className="popup-art"><Icon n="gift" size={72} sw={1.4} /></div>
         <div className="qv-info">
           <h3>Get 10% off your first order</h3>
-          <p>Join the Pintersty club for early access to drops, offers and events.</p>
+          <p>Join the Pinterstey club for early access to drops, offers and events.</p>
           {done ? <p><b>Use code CUTE10 at checkout 💗</b></p> : <form className="stack" onSubmit={async (e) => { e.preventDefault(); const email = new FormData(e.currentTarget).get('email'); try { await api('/api/subscribe', { method: 'POST', body: { email, source: 'popup' } }); setDone(true) } catch (x) { setErr(x.message) } }}><input type="email" name="email" required placeholder="Your email" />{err && <small role="alert" style={{ color: '#c0183f' }}>{err}</small>}<button className="btn block">Unlock my code</button></form>}
         </div>
       </div>

@@ -4,17 +4,16 @@ import { products } from '../data/products.js'
 import WatchShop from '../components/WatchShop.jsx'
 
 // Landing page, built from the supplied mockup:
-// hero banner -> category circles -> featured products -> trust chips -> promos / fresh drops / budget / reviews
+// hero banner -> category circles -> new arrivals -> trust chips -> promos / budget / reviews
 export default function Home() {
-  const featured = products.filter((p) => p.featured)
+  const arrivals = products.filter((p) => p.fresh)
   return (
     <>
       <Hero />
       <CatCircles />
-      <ProductSection title="Featured Products" to="/collections/featured" list={featured} panel />
+      <ProductSection title="New Arrivals" to="/collections/new-arrivals" icon="sparkles" list={arrivals} panel />
       <TrustStrip />
       <BannerToo />
-      <ProductSection title="Fresh Drops" to="/collections/new-arrivals" icon="sparkles" list={products.filter((p) => p.fresh)} count={5} />
       <BannerCool />
       <Budget />
       <WatchShop products={products} />

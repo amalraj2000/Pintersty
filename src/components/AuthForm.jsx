@@ -64,7 +64,7 @@ export default function AuthForm({ initialMode = 'login', heading = true }) {
         <button type="button" role="tab" aria-selected={mode === 'signup'} className={mode === 'signup' ? 'on' : ''} onClick={() => switchTo('signup')}>Sign up</button>
       </div>
       {heading && <>
-        <h1>{mode === 'login' ? 'Hello again!' : 'Join Pintersty'}</h1>
+        <h1>{mode === 'login' ? 'Hello again!' : 'Join Pinterstey'}</h1>
         <p className="muted">{mode === 'login' ? 'Log in to see your orders and wishlist.' : 'Create an account in a few seconds.'}</p>
       </>}
       <GoogleButton onLogin={login} onError={setError} onAvailable={setGoogleOk} />

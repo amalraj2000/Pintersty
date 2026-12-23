@@ -1,6 +1,6 @@
 // Pure data used to seed the database (also the offline fallback). No browser APIs in this file.
 export const defaultSettings = {
-  storeName: 'Pintersty', tagline: 'Every gift tells a story', email: 'hello@pintersty.com', phone: '', address: '', whatsapp: '',
+  storeName: 'Pinterstey', tagline: 'Every gift tells a story', email: 'hello@pintersty.com', phone: '', address: '', whatsapp: '',
   instagram: 'https://www.instagram.com/pinterstey_official?utm_source=qr&jplx=emdxbmRidW56eHQ2',
   pinterest: 'https://in.pinterest.com/pinterstey/_profile/',
   youtube: 'https://www.youtube.com/@pintersteyofficial',

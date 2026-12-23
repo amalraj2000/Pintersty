@@ -7,7 +7,7 @@ export default function WhatsApp() {
   const { pathname } = useLocation()
   // pre-filled message; on a product page it names that product
   const p = pathname.startsWith('/products/') ? products.find((x) => x.handle === decodeURIComponent(pathname.split('/')[2] || '')) : null
-  const store = settings.storeName || BRAND?.name || 'Pintersty'
+  const store = settings.storeName || BRAND?.name || 'Pinterstey'
   const text = p
     ? `Hi ${store}! 👋 I'd like to know more about "${p.name}" (${location.origin}/products/${p.handle}).`
     : `Hi ${store}! 👋 I'd like some help with my order / a product.`

@@ -564,14 +564,6 @@ export default function Products() {
               />
             </Field>
 
-            <Field label="Video link (optional)" span>
-              <input
-                value={f.video || ''}
-                onChange={(e) => setF({ ...f, video: e.target.value })}
-                placeholder="https://youtube.com/watch?v=… · Instagram reel · Vimeo · or a .mp4 link"
-              />
-              <small className="adm-mute">Shown as the last item in the product photo gallery. Leave empty for no video.</small>
-            </Field>
 
             <div className="af span checks">
               {[

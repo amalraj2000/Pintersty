@@ -6,7 +6,7 @@ import { usePosts, postDate } from '../data/posts.js'
 import { showcasePhotos } from '../data/images.js'
 import { Icon, Social } from '../components/Icons.jsx'
 
-const store = () => settings.storeName || 'Pintersty'
+const store = () => settings.storeName || 'Pinterstey'
 const mailOf = () => settings.email || 'hello@pintersty.com'
 
 function Hero({ kicker, title, lead }) {
@@ -179,7 +179,7 @@ export function Blog() {
   const posts = usePosts()
   return (
     <section className="container section st">
-      <Hero kicker="Blog" title="The Pintersty Journal" lead="Gift ideas, cute desk setups and journaling tips." />
+      <Hero kicker="Blog" title="The Pinterstey Journal" lead="Gift ideas, cute desk setups and journaling tips." />
       {posts === null ? <div className="posts">{[0, 1, 2].map((i) => <div key={i} className="post card sk-post" aria-hidden="true" />)}</div>
         : !posts.length ? <p className="muted center" style={{ padding: '40px 0' }}>New stories are on the way. Check back soon.</p>
         : (

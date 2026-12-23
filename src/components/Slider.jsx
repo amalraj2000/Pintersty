@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from './Icons.jsx'
 // `auto` (ms): advances one card at a time on its own, loops back to the start, and pauses while the pointer is over it / a finger is on it
-export default function Slider({ children, className = '', auto = 0 }) {
+export default function Slider({ children, className = '', auto = 0, drag = false, drift = false }) {
   const r = useRef(null)
   const [hold, setHold] = useState(false)
-  const go = (d) => r.current.scrollBy({ left: d * r.current.clientWidth * 0.8, behavior: 'smooth' })
+  const pausedUntil = useRef(0)
+  const pause = (ms = 1500) => { pausedUntil.current = Date.now() + ms }
+  const go = (d) => { pause(2500); r.current.scrollBy({ left: d * r.current.clientWidth * 0.8, behavior: 'smooth' }) }
   useEffect(() => {
     const el = r.current
     if (!auto || hold || !el || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
@@ -18,6 +20,45 @@ export default function Slider({ children, className = '', auto = 0 }) {
     }, auto)
     return () => clearInterval(t)
   }, [auto, hold])
+  // drift: slow endless auto-slide (children must be rendered twice so it loops seamlessly); the visitor can take over any time
+  useEffect(() => {
+    const el = r.current
+    if (!drift || !el || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    let raf = 0, pos = el.scrollLeft
+    const tick = () => {
+      const half = el.scrollWidth / 2
+      const rc = el.getBoundingClientRect(), visible = rc.bottom > 0 && rc.top < innerHeight && !document.hidden
+      if (Date.now() > pausedUntil.current && half > el.clientWidth) {
+        if (visible) { pos += 1.6; if (pos >= half) pos -= half; el.scrollLeft = pos }
+      } else {
+        pos = el.scrollLeft
+        if (half > 0 && pos >= half) { pos -= half; el.scrollLeft = pos }
+        else if (half > 0 && pos <= 0 && Date.now() <= pausedUntil.current) { pos = half; el.scrollLeft = pos }
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    const hold = () => pause(1500), tStart = () => pause(60000), tEnd = () => pause(1800)
+    el.addEventListener('pointerdown', hold); el.addEventListener('wheel', hold, { passive: true })
+    el.addEventListener('touchstart', tStart, { passive: true }); el.addEventListener('touchend', tEnd, { passive: true }); el.addEventListener('touchcancel', tEnd, { passive: true })
+    window.addEventListener('pointerup', hold)
+    raf = requestAnimationFrame(tick)
+    return () => { cancelAnimationFrame(raf); el.removeEventListener('pointerdown', hold); el.removeEventListener('wheel', hold); el.removeEventListener('touchstart', tStart); el.removeEventListener('touchend', tEnd); el.removeEventListener('touchcancel', tEnd); window.removeEventListener('pointerup', hold) }
+  }, [drift])
+  // drag: mouse click-and-drag and the vertical wheel scroll the row sideways (touch already scrolls natively)
+  useEffect(() => {
+    const el = r.current
+    if (!drag || !el) return
+    let down = false, moved = false, x0 = 0, l0 = 0
+    const dn = (e) => { if (e.pointerType !== 'mouse' || e.button !== 0) return; down = true; moved = false; x0 = e.clientX; l0 = el.scrollLeft }
+    const mv = (e) => { if (!down) return; const dx = e.clientX - x0; if (Math.abs(dx) > 4) { moved = true; el.classList.add('is-drag') } if (moved) { el.scrollLeft = l0 - dx; pause(1500) } }
+    const up = () => { if (!down) return; down = false; el.classList.remove('is-drag') }
+    const noClick = (e) => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false } }
+    const noDrag = (e) => e.preventDefault()
+    const wheel = (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); el.scrollLeft += e.deltaY } }
+    el.addEventListener('pointerdown', dn); window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up)
+    el.addEventListener('click', noClick, true); el.addEventListener('dragstart', noDrag); el.addEventListener('wheel', wheel, { passive: false })
+    return () => { el.removeEventListener('pointerdown', dn); window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); el.removeEventListener('click', noClick, true); el.removeEventListener('dragstart', noDrag); el.removeEventListener('wheel', wheel) }
+  }, [drag])
   return (
     <div className={`slider ${className}`} onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHold(true) }} onPointerLeave={() => setHold(false)} onTouchStart={() => setHold(true)} onTouchEnd={() => setTimeout(() => setHold(false), 2500)}>
       <button className="sl-arrow l" onClick={() => go(-1)} aria-label="Previous"><Icon n="chevR" size={20} style={{ transform: 'scaleX(-1)' }} /></button>

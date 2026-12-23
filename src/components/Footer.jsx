@@ -53,7 +53,7 @@ export default function Footer() {
             <Link to="/about">About</Link><Link to="/blog">Blog</Link><Link to="/faq">FAQ</Link><Link to="/contact">Contact</Link>
           </div>
           <div className="ft-col"><h4>Help & Policies</h4>
-            <Link to="/policies/shipping">Shipping & Delivery</Link><Link to="/policies/returns">Returns & Refunds</Link><Link to="/policies/privacy">Privacy Policy</Link><Link to="/policies/terms">Terms & Conditions</Link>
+            <Link to="/policies/shipping">Shipping & Delivery</Link><Link to="/policies/privacy">Privacy Policy</Link><Link to="/policies/terms">Terms & Conditions</Link>
           </div>
         </div>
         <div className="ft-bottom">© {new Date().getFullYear()} <b>{settings.storeName}</b></div>

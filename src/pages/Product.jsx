@@ -30,7 +30,7 @@ function ShareMenu({ product, img }) {
     return () => { document.removeEventListener('mousedown', off); document.removeEventListener('keydown', off); document.removeEventListener('touchstart', off) }
   }, [open])
   const url = typeof window !== 'undefined' ? window.location.href : ''
-  const text = `Check out ${product.name} at Pintersty`
+  const text = `Check out ${product.name} at Pinterstey`
   const u = encodeURIComponent(url), t = encodeURIComponent(text)
   const wa = `https://wa.me/?text=${t}%20${u}`
   const copy = async () => { try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1800) } catch { window.prompt('Copy this link', url) } }
@@ -317,7 +317,7 @@ export default function Product() {
         </Slider>
       </section>}
       <WatchShop products={products} />
-      {related.length > 0 && <section className="container section"><h2 className="page-h">Featured Products</h2><Slider className="rel-slider" auto={2500}>{related.map((p) => <ProductCard key={p.id} p={p} instant />)}</Slider></section>}
+      {related.length > 0 && <section className="container section"><h2 className="page-h">You May Also Like</h2><Slider className="rel-slider" auto={2500}>{related.map((p) => <ProductCard key={p.id} p={p} instant />)}</Slider></section>}
     </>
   )
 }

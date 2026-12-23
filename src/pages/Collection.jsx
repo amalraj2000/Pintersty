@@ -41,14 +41,15 @@ function Teddy() {
 
 export function resolve(slug) {
   if (slug === 'all') return { title: 'All Products', list: products, desc: DESC.all }
-  if (slug === 'new-arrivals') return { title: 'Fresh Drops', list: products.filter((p) => p.fresh), desc: DESC['new-arrivals'] }
+  if (slug === 'new-arrivals') return { title: 'New Arrivals', list: products.filter((p) => p.fresh), desc: DESC['new-arrivals'] }
+  if (slug === 'best-sellers') return { title: 'Best Sellers', list: products.filter((p) => p.bestseller), desc: DESC.popular }
   if (slug === 'featured') return { title: 'Featured Products', list: products.filter((p) => p.featured), desc: DESC.popular }
   if (slug === 'popular') return { title: 'Crowd Favourites', list: products.filter((p) => p.popular), desc: DESC.popular }
   if (slug === 'gift-picks') return { title: 'Gift Picks', list: products.filter((p) => p.gift), desc: DESC['gift-picks'] }
   const m = slug.match(/^under-(\d+)$/)
   if (m) return { title: `Under ${m[1]}`, list: products.filter((p) => p.price <= +m[1]), desc: `Cute finds under ${money(+m[1]).replace('.00', '')}.` }
   const c = catBySlug(slug)
-  if (c) return { title: c.name, list: products.filter((p) => p.category === slug), desc: `Shop ${c.name} — ${c.subs.slice(0, 4).join(', ')} and more.` }
+  if (c) return { title: c.name, list: products.filter((p) => p.category === slug), desc: c.description || '' }
   return null
 }
 

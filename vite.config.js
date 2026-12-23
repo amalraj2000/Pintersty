@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 
 // Runs the same /api handler locally that Vercel runs in production.
 const apiPlugin = (mode) => ({
-  name: 'pintersty-api',
+  name: 'pinterstey-api',
   configureServer(server) {
     Object.assign(process.env, loadEnv(mode, process.cwd(), ''))
     server.middlewares.use('/api', async (req, res) => {

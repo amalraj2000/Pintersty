@@ -124,7 +124,7 @@ export default function Checkout() {
         const paid = await new Promise((resolve) => {
           const rz = new window.Razorpay({
             key: order.pay.keyId, amount: order.pay.amount, currency: order.pay.currency, order_id: order.pay.rzpOrderId,
-            name: 'Pintersty', description: `Order #${order.id}`,
+            name: 'Pinterstey', description: `Order #${order.id}`,
             prefill: { name: v.customer.name, ...(v.customer.email ? { email: v.customer.email } : {}), contact: v.customer.phone },
             theme: { color: '#e6287c' },
             handler: (resp) => { document.body.classList.remove('rzp-open'); resolve({ resp }) },

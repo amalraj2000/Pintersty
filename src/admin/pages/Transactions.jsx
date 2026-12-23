@@ -84,7 +84,7 @@ export default function Transactions() {
         </div>
       )}
 
-      <Stats label="Transaction summary" items={[
+      <Stats cols={5} label="Transaction summary" items={[
         { label: 'Collected', value: fmt(stats.collected), sub: 'After refunds' },
         { label: 'Successful', value: stats.paid, sub: 'Payments received' },
         { label: 'Refunded', value: fmt(stats.refunded), sub: 'Sent back to customers' },
@@ -92,6 +92,7 @@ export default function Transactions() {
         { label: 'Failed', value: stats.failed, sub: 'Cancelled or declined' },
       ]} />
 
+      <div className="tx-fit">
       <DataTable
         rows={rows}
         pageSize={15}
@@ -117,14 +118,15 @@ export default function Transactions() {
           } },
           { key: 'act', label: 'Actions', render: (t) => (
             <div className="acts">
-              <Link to={`/admin/orders?order=${encodeURIComponent(t.orderId)}`} className="abtn ghost" title={`View order #${t.orderId}`}><Svg n="eye" size={14} /> View order</Link>
+              <Link to={`/admin/orders?order=${encodeURIComponent(t.orderId)}`} className="abtn ghost sm" title={`View order #${t.orderId}`}><Svg n="eye" size={13} /> View order</Link>
               {data?.canRefund && t.paymentId && t.status === 'paid' && t.amount - t.refunded > 0.001 && (
-                <button type="button" className="abtn ghost" onClick={() => { setRf(t); setRfAmt(String(Math.round((t.amount - t.refunded) * 100) / 100)); setRfWhy(''); setRfErr('') }}>Refund</button>
+                <button type="button" className="abtn ghost sm" onClick={() => { setRf(t); setRfAmt(String(Math.round((t.amount - t.refunded) * 100) / 100)); setRfWhy(''); setRfErr('') }}>Refund</button>
               )}
             </div>
           ) },
         ]}
       />
+      </div>
 
       {rf && (
         <Modal title="Refund payment" subtitle={`Order #${rf.orderId} · ${rf.paymentId}`} onClose={() => !busy && setRf(null)}>

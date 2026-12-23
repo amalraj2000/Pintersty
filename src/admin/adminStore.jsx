@@ -109,6 +109,13 @@ export function AdminProvider({ children }) {
     savePhoto: (photo) => run(async () => { await api('/api/admin/photo', { method: 'PUT', admin: true, body: { photo } }); await load() }, photo ? 'Photo updated' : 'Photo removed'),
     changePassword: (current, next) => run(async () => { const r = await api('/api/admin/password', { method: 'POST', admin: true, body: { current, next } }); if (r?.token) setToken(r.token) }, 'Password changed'),
     saveProducts: (list) => { const old = ref.current.products; patch({ products: list }); return run(() => syncList('products', old, list, 'id')) },
+    renameCategory: (from, to) => run(async () => {
+      await api(`/api/admin/categories/${from}/rename`, { method: 'POST', admin: true, body: { slug: to } })
+      const cur = ref.current
+      const next = { categories: cur.categories.map((c) => (c.slug === from ? { ...c, slug: to } : c)), products: cur.products.map((p) => (p.category === from ? { ...p, category: to } : p)) }
+      ref.current = { ...cur, ...next }
+      patch(next)
+    }),
     saveCategories: (list) => { const old = ref.current.categories; patch({ categories: list }); return run(() => syncList('categories', old, list, 'slug')) },
     setReviews: (list) => { const old = ref.current.reviews; patch({ reviews: list }); return run(() => syncList('reviews', old, list, 'id')) },
     savePosts: (list) => { const old = ref.current.posts || []; patch({ posts: list }); return run(async () => { await syncList('posts', old, list, 'id'); await load() }) },

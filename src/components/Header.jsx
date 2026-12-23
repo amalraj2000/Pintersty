@@ -138,6 +138,7 @@ function MobileMenu({ open, onClose }) {
         <div className="mnav-body">
           <div className="mview">
             <Link className="mrow" to="/" onClick={onClose}>Home</Link>
+            <Link className="mrow" to="/collections/all" onClick={onClose}>Shop All</Link>
             <button type="button" className={`mrow mrow-cats${catOpen ? ' open' : ''}`} onClick={() => setCatOpen((v) => !v)} aria-expanded={catOpen}>Categories<Icon n="chevD" size={18} sw={2.2} /></button>
             <div className={`mcats${catOpen ? ' open' : ''}`} aria-hidden={!catOpen}>
               <div className="mcats-in">
@@ -150,8 +151,8 @@ function MobileMenu({ open, onClose }) {
                 <Link className="mcat mcat-all" to="/collections/all" onClick={onClose} tabIndex={catOpen ? 0 : -1}>View all products →</Link>
               </div>
             </div>
-            <Link className="mrow" to="/collections/all" onClick={onClose}>Shop</Link>
-            <Link className="mrow" to="/collections/gift-picks" onClick={onClose}>Gift Picks</Link>
+            <Link className="mrow" to="/collections/new-arrivals" onClick={onClose}>New Arrivals</Link>
+            <Link className="mrow" to="/collections/best-sellers" onClick={onClose}>Best Sellers</Link>
             {user ? <Link className="mrow" to="/account" onClick={onClose}>My Account</Link> : <button className="mrow" onClick={() => { onClose(); openAuth('login') }}>Log in / Sign up</button>}
           </div>
           <div className="mfollow">
@@ -231,7 +232,7 @@ function CatPanel() {
         ))}
       </div>
       <div className="cp-foot">
-        <Link to="/collections/new-arrivals">Fresh Drops ✨</Link>
+        <Link to="/collections/new-arrivals">New Arrivals ✨</Link>
         <Link to="/collections/popular">Crowd Favourites 💗</Link>
         <Link to="/collections/all" className="cp-all">View All Products →</Link>
       </div>
@@ -317,9 +318,10 @@ export default function Header() {
           <div className="container hn-in">
             <div className="hn-links">
               <NavLink to="/" end><Icon n="home" size={18} />Home</NavLink>
+              <NavLink to="/collections/all" end>Shop All</NavLink>
               <AllCats />
-              <NavLink to="/collections/all" end><Icon n="grid" size={18} />Shop</NavLink>
-              <NavLink to="/collections/gift-picks"><Icon n="heart" size={18} />Gift Picks</NavLink>
+              <NavLink to="/collections/new-arrivals">New Arrivals</NavLink>
+              <NavLink to="/collections/best-sellers">Best Sellers</NavLink>
             </div>
           </div>
         </nav>

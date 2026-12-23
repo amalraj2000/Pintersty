@@ -20,7 +20,7 @@ export default function AuthModal() {
       <div className="auth-modal" role="dialog" aria-modal="true" aria-label="Log in or sign up" onClick={(e) => e.stopPropagation()}>
         <button className="modal-x" onClick={closeAuth} aria-label="Close"><Icon n="close" size={16} sw={2.4} /></button>
         <div className="am-intro">
-          <img className="am-logo" src="/logo-pink.png" alt="Pintersty" draggable="false" />
+          <img className="am-logo" src="/logo-pink.png" alt="Pinterstey" draggable="false" />
           {auth.pending?.checkout && <p>Log in or sign up to place your order. Your cart is saved.</p>}
           {auth.pending?.id != null && <p>Log in or sign up and we’ll add this to your cart.</p>}
         </div>

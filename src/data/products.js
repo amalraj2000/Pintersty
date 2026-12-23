@@ -1,4 +1,4 @@
-export const BRAND = { name: 'Pintersty', tagline: 'Every gift tells a story', logoWord: 'PINTERSTEY' }
+export const BRAND = { name: 'Pinterstey', tagline: 'Every gift tells a story', logoWord: 'PINTERSTEY' }
 import { defaultSettings, defaultCategories, defaultProducts } from './seed.js'
 export { defaultSettings }
 // free-gift offer (display only, nothing is stored): ₹499 → 1 gift, ₹999 → 2 gifts, ₹1499 → 3 gifts; free shipping comes from the admin setting (₹1999)
@@ -84,6 +84,6 @@ export const testimonials = [
   ['Aarya S.', 'Mumbai', 'The pens are SO cute and arrived beautifully packed. Already ordered again!'],
   ['Meera K.', 'Bengaluru', 'Got the blind box for my sister’s birthday — she screamed with joy. 10/10.'],
   ['Nisha P.', 'Chennai', 'My desk looks like a dream now. Quality is way better than I expected.'],
-  ['Riya D.', 'Delhi', 'Fast delivery and super cute packaging. Pintersty never disappoints.'],
+  ['Riya D.', 'Delhi', 'Fast delivery and super cute packaging. Pinterstey never disappoints.'],
 ]
 export const reels = [['🍓', 'Strawberry haul', '#ffd6e8'], ['🧸', 'Plushie unboxing', '#e4dcff'], ['✏️', 'Desk setup tour', '#d9f3e4'], ['🎁', 'Gift wrap ideas', '#ffe9c7'], ['🍦', 'Cute pen test', '#d6ecff']]

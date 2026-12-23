@@ -61,7 +61,7 @@ function checkVariant(p, text) {
   return out.join(', ')
 }
 const PRODUCT_COLS = `id,handle,name,category,price,mrp,stock,emoji,${MARK('image')} AS image,(SELECT json_group_array(${MARK('value')}) FROM json_each(CASE WHEN json_valid(images) THEN images ELSE '[]' END)) AS images,colors,options,description,is_new,popular,gift,featured,fresh,bestseller,video,status,bg,rating,reviews`
-const CATEGORY_COLS = `slug,name,emoji,color,${MARK('image')} AS image,subs,status,position`
+const CATEGORY_COLS = `slug,name,emoji,color,${MARK('image')} AS image,subs,status,position,description`
 const isMark = (v) => typeof v === 'string' && v.startsWith('__d:')
 const slimProduct = (p) => {
   const out = { ...p }
@@ -836,6 +836,16 @@ async function route(req, res) {
         if (!okImage(body.image)) fail(400, 'Only PNG, JPG, WebP, GIF or AVIF photos can be used.')
         body.image = await offload(body.image, `categories/${seg[2]}`)
         await c.execute(insCategory({ ...body, name, slug: seg[2], position: old.rows[0] ? Number(old.rows[0].position) : Number(cnt.rows[0].n) })); return send(res, 200, { ok: true })
+      }
+      if (m === 'POST' && seg[1] === 'categories' && seg[2] && seg[3] === 'rename') {
+        await need('categories')
+        const to = String(body.slug || '').trim()
+        if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(to) || to.length > 80) fail(400, 'Category address can only use lowercase letters, numbers and dashes.')
+        if (to === seg[2]) return send(res, 200, { ok: true })
+        if (!(await c.execute({ sql: 'SELECT 1 FROM categories WHERE slug=?', args: [seg[2]] })).rows.length) fail(404, 'Category not found.')
+        if ((await c.execute({ sql: 'SELECT 1 FROM categories WHERE slug=?', args: [to] })).rows.length) fail(400, 'Another category already uses that address.')
+        await c.batch([{ sql: 'UPDATE categories SET slug=? WHERE slug=?', args: [to, seg[2]] }, { sql: 'UPDATE products SET category=? WHERE category=?', args: [to, seg[2]] }], 'write')
+        return send(res, 200, { ok: true })
       }
       if (m === 'DELETE' && seg[1] === 'categories' && seg[2]) {
         await need('categories')

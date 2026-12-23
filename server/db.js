@@ -7,12 +7,12 @@ const isPlaceholder = (v) => !v || /paste-your|your-.*-here|example/i.test(v)
 
 
 export const db = () => {
-  if (!g.__pinterstyDb) {
+  if (!g.__pintersteyDb) {
     const url = process.env.TURSO_DATABASE_URL?.trim()
     const authToken = process.env.TURSO_AUTH_TOKEN?.trim()
 
     if (url && !isPlaceholder(authToken)) {
-      g.__pinterstyDb = createClient({
+      g.__pintersteyDb = createClient({
         url,
         authToken,
       })
@@ -20,11 +20,11 @@ export const db = () => {
       console.warn(
         '[AI Studio] Turso not configured — using in-memory libSQL database'
       )
-      g.__pinterstyDb = createClient({ url: ':memory:' })
+      g.__pintersteyDb = createClient({ url: ':memory:' })
     }
   }
 
-  return g.__pinterstyDb
+  return g.__pintersteyDb
 }
 
 
@@ -93,8 +93,8 @@ const insProduct = (p) => {
   }
 }
 const insCategory = (c, i = 0) => ({
-  sql: `INSERT OR REPLACE INTO categories (slug,name,emoji,color,image,subs,status,position) VALUES (?,?,?,?,?,?,?,?)`,
-  args: [c.slug, c.name, c.emoji ?? '', c.color ?? '#ffd6e8', c.image ?? '', JSON.stringify(c.subs ?? []), c.status ?? 'active', c.position ?? i],
+  sql: `INSERT OR REPLACE INTO categories (slug,name,emoji,color,image,subs,status,position,description) VALUES (?,?,?,?,?,?,?,?,?)`,
+  args: [c.slug, c.name, c.emoji ?? '', c.color ?? '#ffd6e8', c.image ?? '', JSON.stringify(c.subs ?? []), c.status ?? 'active', c.position ?? i, String(c.description ?? '').trim().slice(0, 300)],
 })
 const insReview = (r) => ({
   sql: `INSERT OR REPLACE INTO reviews (id,product_id,name,rating,text,date,status) VALUES (?,?,?,?,?,?,?)`,
@@ -125,6 +125,7 @@ const MIGRATIONS = [
   `ALTER TABLE products ADD COLUMN fresh INTEGER DEFAULT 0`,
   `ALTER TABLE products ADD COLUMN bestseller INTEGER DEFAULT 0`,
   `ALTER TABLE products ADD COLUMN video TEXT DEFAULT ''`,
+  `ALTER TABLE categories ADD COLUMN description TEXT DEFAULT ''`,
   `CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_idem ON orders(idem_key) WHERE idem_key IS NOT NULL`,
   `CREATE INDEX IF NOT EXISTS idx_orders_date ON orders(date DESC)`,
   `CREATE INDEX IF NOT EXISTS idx_orders_cust_id ON orders(json_extract(customer,'$.customerId'))`,
@@ -154,15 +155,15 @@ const MIGRATIONS = [
 ]
 
 export function ensure() {
-  if (!g.__pinterstyReady) g.__pinterstyReady = (async () => {
+  if (!g.__pintersteyReady) g.__pintersteyReady = (async () => {
     let c = db()
     try {
       await c.batch(SCHEMA, 'write')
     } catch (e) {
       if (process.env.TURSO_DATABASE_URL) {
         console.warn('[AI Studio] Turso connection failed — falling back to in-memory libSQL database:', e.message)
-        g.__pinterstyDb = createClient({ url: ':memory:' })
-        c = g.__pinterstyDb
+        g.__pintersteyDb = createClient({ url: ':memory:' })
+        c = g.__pintersteyDb
         await c.batch(SCHEMA, 'write')
       } else {
         throw e
@@ -196,8 +197,8 @@ export function ensure() {
     }
     if (!Number(set.rows[0].n)) stmts.push({ sql: 'INSERT INTO settings (key,value) VALUES (?,?)', args: ['site', JSON.stringify(defaultSettings)] })
     if (stmts.length) await c.batch(stmts, 'write')
-  })().catch((e) => { g.__pinterstyReady = null; throw e })
-  return g.__pinterstyReady
+  })().catch((e) => { g.__pintersteyReady = null; throw e })
+  return g.__pintersteyReady
 }
 
 // ---- row mappers
@@ -231,7 +232,7 @@ export const mapProduct = (r) => {
     reviews: Number(r.reviews),
   }
 }
-export const mapCategory = (r) => ({ slug: r.slug, name: r.name, emoji: r.emoji, color: r.color, image: r.image || '', subs: parseJsonArr(r.subs), status: r.status })
+export const mapCategory = (r) => ({ slug: r.slug, name: r.name, emoji: r.emoji, color: r.color, image: r.image || '', subs: parseJsonArr(r.subs), status: r.status, description: r.description || '' })
 export const mapOrder = (r) => ({ id: r.id, date: r.date, status: r.status, payment: r.payment, total: Number(r.total), discount: Number(r.discount || 0), customer: JSON.parse(r.customer || '{}'), items: JSON.parse(r.items || '[]'), tracking: JSON.parse(r.tracking || '{}'),
   // older online orders (before real payments) have no pay_status: they count as paid
   payStatus: r.pay_status || (r.payment === 'cod' ? 'cod' : 'paid'), rzpPaymentId: r.rzp_payment_id || '' })

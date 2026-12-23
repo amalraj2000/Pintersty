@@ -198,3 +198,102 @@
 
 /* promo banner set to "image only": just the picture (still a link), no text / badge / button / fade */
 .real-bn.img-only .real-bn-glass{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;padding:0}
+
+/* Shop-by-category: rounded dark pink panel on every screen size */
+.hs-cats-band{width:auto;margin:22px var(--pad) 0;padding:18px 12px 8px;border-radius:32px;background:linear-gradient(135deg,#c91d68,#e6287c);box-shadow:0 10px 28px rgba(201,29,104,.28),inset 0 0 0 1px rgba(255,255,255,.18)}
+.hs-cats-band .hs-cats{width:auto;max-width:none;padding:6px 0}
+.hs-cats-band .cc b{color:#fff}
+.hs-cats-band .cc:hover b{color:#ffe1ee}
+.hs-cats-band .cc-ic{box-shadow:0 0 0 2px rgba(255,255,255,.55),0 8px 20px rgba(110,8,55,.3)}
+.hs-cats-band .cc:hover .cc-ic{box-shadow:0 0 0 3px #fff,0 10px 24px rgba(110,8,55,.4)}
+@media(max-width:700px){.hs-cats-band{padding:12px 6px 4px;border-radius:22px}}
+
+/* Shop-by-category tiles: soft rounded squares with an arrow badge (not circles) */
+.hs-cats-band .cc{position:relative;width:150px;gap:12px}
+.hs-cats-band .cc-ic{width:150px;height:150px;border-radius:26px;border:0;background:#fdeaf2;box-shadow:0 8px 20px rgba(110,8,55,.28)}
+.hs-cats-band .cc:hover .cc-ic{border-radius:26px;box-shadow:0 12px 26px rgba(110,8,55,.38)}
+.hs-cats-band .cc b{font-size:.95rem;font-weight:600}
+.hs-cats-band .cc-go{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;background:#fff;color:#e6287c;display:grid;place-items:center;box-shadow:0 3px 8px rgba(110,8,55,.25);transition:transform .25s,background .25s,color .25s}
+.hs-cats-band .cc-go svg{transform:rotate(-45deg)}
+.hs-cats-band .cc:hover .cc-go{background:#e6287c;color:#fff;transform:scale(1.08)}
+@media(max-width:900px){.hs-cats-band .cc{width:128px}.hs-cats-band .cc-ic{width:128px;height:128px;border-radius:22px}.hs-cats-band .cc b{font-size:.88rem}}
+@media(max-width:560px){.hs-cats-band .cc{width:108px}.hs-cats-band .cc-ic{width:108px;height:108px;border-radius:20px}.hs-cats-band .cc-go{width:26px;height:26px;top:6px;right:6px}.hs-cats-band .cc b{font-size:.8rem}}
+
+/* Category cards: white card, photo with a notched top-right corner holding the arrow badge, pink name below */
+.hs-cats-band .cc{--w:150px;width:calc(var(--w) + 16px);padding:8px 8px 14px;gap:12px;background:#fff;border-radius:26px;box-shadow:0 10px 24px rgba(110,8,55,.3);transition:transform .3s var(--ease),box-shadow .3s}
+.hs-cats-band .cc:hover{transform:translateY(-4px);box-shadow:0 16px 30px rgba(110,8,55,.4)}
+.hs-cats-band .cc-ic{width:var(--w);height:var(--w);border-radius:20px;border:0;box-shadow:none;background:#fdeaf2;
+  -webkit-mask-image:radial-gradient(circle 27px at calc(100% - 14px) 14px,transparent 26px,#000 27px);mask-image:radial-gradient(circle 27px at calc(100% - 14px) 14px,transparent 26px,#000 27px)}
+.hs-cats-band .cc:hover .cc-ic{box-shadow:none;border-radius:20px;transform:none}
+.hs-cats-band .cc b{color:#e6287c;font-size:.95rem;font-weight:600}
+.hs-cats-band .cc:hover b{color:#c91d68}
+.hs-cats-band .cc-go{top:4px;right:4px;width:36px;height:36px;background:#fff;color:#111;box-shadow:none}
+.hs-cats-band .cc-go::before{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid transparent;border-bottom-color:#e6287c;border-left-color:#e6287c;transform:rotate(-8deg)}
+.hs-cats-band .cc-go svg{transform:rotate(-45deg)}
+.hs-cats-band .cc:hover .cc-go{background:#fff;color:#e6287c;transform:rotate(45deg)}
+.hs-cats-band .cc:hover .cc-go svg{transform:rotate(-45deg)}
+@media(max-width:900px){.hs-cats-band .cc{--w:128px}.hs-cats-band .cc b{font-size:.88rem}}
+@media(max-width:560px){.hs-cats-band .cc{--w:108px;padding:6px 6px 10px;border-radius:22px}.hs-cats-band .cc-ic{border-radius:17px;-webkit-mask-image:radial-gradient(circle 22px at calc(100% - 11px) 11px,transparent 21px,#000 22px);mask-image:radial-gradient(circle 22px at calc(100% - 11px) 11px,transparent 21px,#000 22px)}.hs-cats-band .cc-go{width:30px;height:30px;top:3px;right:3px}.hs-cats-band .cc b{font-size:.8rem}}
+
+.hs-cats-band .cc-title{margin:4px 0 6px;padding:0 6px;color:#fff;font:700 clamp(1.3rem,2.6vw,1.9rem)/1.2 var(--font-head);letter-spacing:.2px}
+
+/* categories scroll with the visitor (swipe / drag / wheel) while still auto-sliding */
+.hs-cats-band .cc-row{overflow-x:auto;overflow-y:hidden;padding-top:12px;padding-bottom:20px;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
+.hs-cats-band .cc-track{animation:none!important;will-change:auto}
+
+.hs-cats-band .cc-row{cursor:grab}
+.hs-cats-band .cc-row.is-drag{cursor:grabbing;user-select:none;-webkit-user-select:none}
+.hs-cats-band .cc-row img{-webkit-user-drag:none;user-select:none}
+
+/* category panel: light pink background */
+.hs-cats-band{background:linear-gradient(180deg,#fdd2e4,#fde1ec 50%,#fde8f1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}
+.hs-cats-band .cc-title{color:#c01a66}
+.hs-cats-band .cc{box-shadow:0 8px 22px rgba(214,60,150,.18)}
+.hs-cats-band .cc:hover{box-shadow:0 14px 28px rgba(214,60,150,.28)}
+.hs-cats-band{background:#fcd3e5}
+
+/* category cards: white frame only around the photo, name sits outside on the pink panel */
+.hs-cats-band .cc{background:none!important;box-shadow:none!important;border-radius:0;padding:8px 8px 0;gap:12px}
+.hs-cats-band .cc::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(var(--w) + 16px);background:#fff;border-radius:26px;box-shadow:0 8px 22px rgba(214,60,150,.18);transition:box-shadow .3s}
+.hs-cats-band .cc:hover::before{box-shadow:0 14px 28px rgba(214,60,150,.28)}
+.hs-cats-band .cc-ic{position:relative;z-index:1}
+.hs-cats-band .cc-go{z-index:2}
+.hs-cats-band .cc b{position:relative;color:#c01a66;padding:0 2px}
+.hs-cats-band .cc:hover b{color:#e6287c}
+@media(max-width:560px){.hs-cats-band .cc{padding:6px 6px 0}.hs-cats-band .cc::before{height:calc(var(--w) + 12px);border-radius:22px}}
+
+/* arrow icon is already ↗: no extra rotation; hover spins the ring only */
+.hs-cats-band .cc-go svg,.hs-cats-band .cc:hover .cc-go svg{transform:none}
+.hs-cats-band .cc:hover .cc-go{transform:none;color:#e6287c}
+.hs-cats-band .cc-go::before{transition:transform .5s}
+.hs-cats-band .cc:hover .cc-go::before{transform:rotate(172deg)}
+/* bigger cards on phones and tablets */
+@media(max-width:900px){.hs-cats-band .cc{--w:160px}.hs-cats-band .cc b{font-size:.95rem}.hs-cats-band .cc-go{width:36px;height:36px;top:4px;right:4px}.hs-cats-band .cc-ic{border-radius:20px;-webkit-mask-image:radial-gradient(circle 27px at calc(100% - 14px) 14px,transparent 26px,#000 27px);mask-image:radial-gradient(circle 27px at calc(100% - 14px) 14px,transparent 26px,#000 27px)}.hs-cats-band .cc::before{height:calc(var(--w) + 16px);border-radius:26px}.hs-cats-band .cc{padding:8px 8px 0}}
+@media(max-width:560px){.hs-cats-band .cc{--w:148px}.hs-cats-band .cc b{font-size:.9rem}}
+@media(max-width:560px){.hs-cats-band .cc{--w:188px}.hs-cats-band .cc b{font-size:1rem}.hs-cats-band .cc-go{width:40px;height:40px}.hs-cats-band .cc-ic{-webkit-mask-image:radial-gradient(circle 30px at calc(100% - 15px) 15px,transparent 29px,#000 30px);mask-image:radial-gradient(circle 30px at calc(100% - 15px) 15px,transparent 29px,#000 30px)}}
+
+/* Pick Your Budget: tall photo cards with the product name + arrow on the image, price label below */
+.hs-budget .bud{width:260px;padding:0;background:none;border:0;box-shadow:none;border-radius:0;text-align:center}
+.hs-budget .bud:hover{transform:translateY(-4px)}
+.hs-budget .bud-img{position:relative;aspect-ratio:7/10;border-radius:26px;margin:0 0 14px;background:var(--blush);box-shadow:0 10px 24px rgba(214,60,150,.16)}
+.hs-budget .bud-shade{position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(30,8,20,.62));pointer-events:none}
+.hs-budget .bud-name{position:absolute;left:16px;right:70px;bottom:16px;color:#fff;font:600 .95rem/1.3 var(--font-head);text-align:left;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 6px rgba(0,0,0,.35)}
+.hs-budget .bud-go{position:absolute;right:14px;bottom:14px;width:42px;height:42px;border-radius:50%;border:1.5px solid rgba(255,255,255,.9);color:#fff;display:grid;place-items:center;backdrop-filter:blur(2px);transition:background .25s,color .25s}
+.hs-budget .bud:hover .bud-go{background:#fff;color:#e6287c}
+.hs-budget .bud b{font:500 1.05rem var(--font-head);color:#6f6168}
+@media(max-width:900px){.hs-budget .bud{width:230px}}
+@media(max-width:560px){.hs-budget .bud{width:230px}.hs-budget .bud-img{border-radius:22px}}
+
+.hs-budget .slider-track{cursor:grab}
+.hs-budget .slider-track.is-drag{cursor:grabbing;scroll-snap-type:none;user-select:none;-webkit-user-select:none}
+.hs-budget .slider-track img{-webkit-user-drag:none;user-select:none}
+
+/* Pick Your Budget: same pink rounded panel as Our Collections */
+.hs-budget-band{width:auto;margin:22px var(--pad) 0;padding:12px 12px 14px;border-radius:32px;background:#fcd3e5;box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}
+.hs-budget-band .hs-budget{width:auto;max-width:none;padding:12px 0 0}
+.hs-budget-band .sh h2{color:#c01a66}
+@media(max-width:560px){.hs-budget-band{padding:10px 6px 12px;border-radius:22px}}
+
+.hs-budget .slider-track{scroll-snap-type:none;scroll-behavior:auto}
+
+.hero-carousel{touch-action:pan-y;-webkit-user-select:none;user-select:none}

@@ -1,5 +1,5 @@
 import { safeHref } from '../data/safeUrl.js'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Reveal } from './hooks.jsx'
 import { Icon } from './Icons.jsx'
@@ -16,20 +16,12 @@ export function Hero() {
   const all = withSeasonal(raw).filter((b) => b.active !== false && (b.id !== XMAS_ID || season))
   const slides = all.length ? all : defaultSettings.banners
   const [idx, setIdx] = useState(0)
-  const [paused, setPaused] = useState(false)
+  const drag = useRef({ x: 0, y: 0, on: false, moved: false })
   const [failed, setFailed] = useState({})
 
   useEffect(() => {
     if (idx >= slides.length) setIdx(0)
   }, [slides.length, idx])
-
-  useEffect(() => {
-    if (slides.length <= 1 || paused) return
-    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)')
-    if (mq?.matches) return
-    const t = setInterval(() => setIdx((i) => (i + 1) % slides.length), 2500)
-    return () => clearInterval(t)
-  }, [slides.length, paused])
 
   const prev = () => setIdx((i) => (i - 1 + slides.length) % slides.length)
   const next = () => setIdx((i) => (i + 1) % slides.length)
@@ -38,11 +30,23 @@ export function Hero() {
     <section
       className="hero2"
       aria-label="Featured promotions"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
     >
       <div className="container">
-        <div className="hero-carousel">
+        {/* manual only: swipe / drag left or right, use the arrows or the dots (no auto-advance) */}
+        <div
+          className="hero-carousel"
+          onPointerDown={(e) => { if (e.button !== 0) return; drag.current = { x: e.clientX, y: e.clientY, on: true, moved: false } }}
+          onPointerUp={(e) => {
+            const d = drag.current
+            if (!d.on) return
+            d.on = false
+            const dx = e.clientX - d.x, dy = e.clientY - d.y
+            if (slides.length > 1 && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.2) { d.moved = true; dx < 0 ? next() : prev() }
+          }}
+          onPointerCancel={() => { drag.current.on = false }}
+          onClickCapture={(e) => { if (drag.current.moved) { e.preventDefault(); e.stopPropagation(); drag.current.moved = false } }}
+          onDragStart={(e) => e.preventDefault()}
+        >
           {slides.map((b, i) => {
             const src = !failed[b.id || i] ? bannerImg(b.image) : ''
             const active = i === idx
@@ -56,7 +60,7 @@ export function Hero() {
                   <LazyImage
                     className="hero-banner-bg"
                     src={src}
-                    alt={b.title || 'Pintersty collection banner'}
+                    alt={b.title || 'Pinterstey collection banner'}
                     eager={i === 0 || active}
                     onError={() => setFailed((f) => ({ ...f, [b.id || i]: true }))}
                   />

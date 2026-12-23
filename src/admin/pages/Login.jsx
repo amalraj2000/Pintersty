@@ -1,25 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useAdmin } from '../adminStore.jsx'
-import { api } from '../../api.js'
 import Logo from '../../components/Logo.jsx'
 import { Icon } from '../../components/Icons.jsx'
 
 export default function Login() {
   const { login, setupAdmin } = useAdmin()
-  const [needsSetup, setNeedsSetup] = useState(false)
+  const needsSetup = false // first-time setup form disabled; create admins with `npm run create-admin`
   const [err, setErr] = useState('')
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
-
-  useEffect(() => {
-    let active = true
-    api('/api/admin/status')
-      .then((r) => {
-        if (active) setNeedsSetup(!r.hasAdmin)
-      })
-      .catch(() => {})
-    return () => { active = false }
-  }, [])
 
   const submit = async (e) => {
     e.preventDefault()
@@ -46,7 +35,7 @@ export default function Login() {
           <p>
             {needsSetup
               ? 'No admin account exists yet. Create your super admin account to open the dashboard.'
-              : 'Sign in to manage your Pintersty store.'}
+              : 'Sign in to manage your Pinterstey store.'}
           </p>
           {needsSetup && (
             <label className="af">

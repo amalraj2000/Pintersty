@@ -81,7 +81,7 @@ export function Svg({ n, size = 16, sw = 1.9, className = '' }) {
 }
 
 /* Sleek, rock-solid portal-rendered custom dropdown for the entire admin panel */
-const SELECT_OPEN_EVENT = 'pintersty:adm-select-open'
+const SELECT_OPEN_EVENT = 'pinterstey:adm-select-open'
 
 export function AdmSelect({
   value,
@@ -750,8 +750,8 @@ export function CountUp({ value, ms = 800 }) {
 }
 
 // ---- the one summary-tiles design used at the top of every admin module
-export function Stats({ items, label }) {
-  const cols = items.length > 6 ? 5 : Math.max(2, Math.min(4, items.length))
+export function Stats({ items, label, cols: colsProp }) {
+  const cols = colsProp || (items.length > 6 ? 5 : Math.max(2, Math.min(4, items.length)))
   return (
     <div className="dm-tiles" style={{ '--cols': cols }} aria-label={label}>
       {items.map((t, i) => {

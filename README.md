@@ -1,4 +1,4 @@
-# Pintersty
+# Pinterstey
 
 Customer-facing storefront (React + Vite). No admin yet.
 

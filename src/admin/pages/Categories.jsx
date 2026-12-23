@@ -3,13 +3,13 @@ import { compressImage, IMAGE_ACCEPT } from '../imgutil.js'
 import { useAdmin } from '../adminStore.jsx'
 import { AdmSelect, Badge, ConfirmModal, DataTable, Field, IconBtn, ImageThumb, Modal, Svg, Switch, Stats } from '../ui.jsx'
 
-const blank = { name: '', emoji: '', color: '#ffd6e8', image: '', subs: [], status: 'active' }
+const blank = { name: '', emoji: '', color: '#ffd6e8', image: '', description: '', subs: [], status: 'active' }
 export const slugify = (s) => s.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
 const compressCategoryImg = (file) => compressImage(file, { max: 800 })
 
 export default function Categories() {
-  const { categories, products, saveCategories, notify } = useAdmin()
+  const { categories, products, saveCategories, renameCategory, notify } = useAdmin()
   const [f, setF] = useState(null)
   const [subInput, setSubInput] = useState('')
   const [formErr, setFormErr] = useState({})
@@ -87,6 +87,9 @@ export default function Categories() {
     const name = String(f.name || '').trim()
     const errs = {}
     if (!name) errs.name = 'Category name is required.'
+    const newSlug = f.slug ? slugify(f.newSlug ?? f.slug) : ''
+    if (f.slug && !newSlug) errs.name = 'Enter a valid category address.'
+    else if (f.slug && newSlug !== f.slug && categories.some((c) => c.slug === newSlug)) errs.name = 'Another category already uses that address.'
     if (!f.slug) {
       const slug = slugify(name)
       if (!slug) errs.name = 'Enter a valid category name.'
@@ -111,9 +114,15 @@ export default function Categories() {
       subs,
       slug: f.slug || slugify(name),
     }
+    if (f.slug && newSlug !== f.slug) {
+      const rerr = await renameCategory(f.slug, newSlug)
+      if (rerr) { setBusy(false); return }
+    }
+    const { newSlug: _d1, ...rest } = entry
+    const finalEntry = { ...rest, slug: f.slug ? newSlug : entry.slug }
     const list = f.slug
-      ? categories.map((c) => (c.slug === f.slug ? { ...c, ...entry } : c))
-      : [...categories, entry]
+      ? categories.map((c) => (c.slug === f.slug ? { ...c, ...finalEntry } : c))
+      : [...categories, finalEntry]
     const err = await saveCategories(list)
     setBusy(false)
     if (!err) {
@@ -144,7 +153,7 @@ export default function Categories() {
       <div className="mod-head">
         <div className="mod-head-txt">
           <h1>Categories</h1>
-          <p>Organize storefront collections with photos, sub-categories, and visibility toggles. Hidden categories hide their products too.</p>
+          <p>Organize storefront collections with photos and visibility toggles. Hidden categories hide their products too.</p>
         </div>
         <div className="mod-head-act">
           <button type="button" className="abtn big" onClick={openCreate}>
@@ -185,8 +194,8 @@ export default function Categories() {
               c.image ? (
                 <ImageThumb src={c.image} alt={c.name} />
               ) : (
-                <span className="cat-ic" style={{ background: c.color }}>
-                  {c.emoji || c.name?.[0] || '?'}
+                <span className="cat-ic">
+                  {c.name?.[0] || '?'}
                 </span>
               ),
           },
@@ -196,24 +205,13 @@ export default function Categories() {
             render: (c) => (
               <div className="cell2">
                 <b>{c.name}</b>
-                <small>/{c.slug}</small>
               </div>
             ),
           },
           {
-            key: 'subs',
-            label: 'Sub-categories',
-            render: (c) =>
-              c.subs?.length ? (
-                <div className="chips2">
-                  {c.subs.slice(0, 3).map((s) => (
-                    <span key={s}>{s}</span>
-                  ))}
-                  {c.subs.length > 3 && <span>+{c.subs.length - 3}</span>}
-                </div>
-              ) : (
-                <span className="muted">None</span>
-              ),
+            key: 'desc',
+            label: 'Description',
+            render: (c) => (c.description ? <span title={c.description} style={{ display: 'block', maxWidth: 320, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.description}</span> : <span className="muted">None</span>),
           },
           {
             key: 'n',
@@ -251,12 +249,11 @@ export default function Categories() {
         <Modal title={f.slug ? 'Edit category' : 'Add category'} wide onClose={() => !busy && setF(null)}>
           <form className="aform" onSubmit={save} noValidate>
             <div className="span cat-preview-row">
-              <div className="cat-preview-box" style={{ background: f.color }}>
-                {f.image ? <img src={f.image} alt={f.name || 'Category preview'} /> : f.emoji || f.name?.[0] || 'C'}
+              <div className="cat-preview-box">
+                {f.image ? <img src={f.image} alt={f.name || 'Category preview'} /> : f.name?.[0] || 'C'}
               </div>
               <div className="cat-preview-meta">
                 <strong>{f.name || 'Category name preview'}</strong>
-                <small>/{f.slug || slugify(f.name || 'category-slug') || 'category-slug'}</small>
               </div>
               <div className="bn-drop-actions">
                 <input
@@ -287,23 +284,21 @@ export default function Categories() {
                 value={f.name}
                 onChange={(e) => {
                   setFormErr((x) => ({ ...x, name: '' }))
-                  setF({ ...f, name: e.target.value })
+                  setF({ ...f, name: e.target.value, ...(f.slug ? { newSlug: slugify(e.target.value) } : {}) })
                 }}
                 placeholder="e.g. Cute Stationery"
                 required
               />
             </Field>
 
-            <Field label="Tile emoji" hint="Shown if no cover photo is uploaded">
-              <input
-                value={f.emoji || ''}
-                onChange={(e) => setF({ ...f, emoji: e.target.value })}
-                placeholder="e.g. ✏️"
+            <Field label="Description" hint="Shown under the category title on the shop page. Leave empty to show no description." span>
+              <textarea
+                rows={3}
+                maxLength={300}
+                value={f.description || ''}
+                onChange={(e) => setF({ ...f, description: e.target.value })}
+                placeholder="e.g. Cute pens, notebooks and desk goodies to brighten your study time."
               />
-            </Field>
-
-            <Field label="Tile colour">
-              <input type="color" value={f.color || '#ffd6e8'} onChange={(e) => setF({ ...f, color: e.target.value })} />
             </Field>
 
             <Field label="Status">
@@ -316,37 +311,6 @@ export default function Categories() {
                   { value: 'inactive', label: 'Inactive' },
                 ]}
               />
-            </Field>
-
-            <Field label="Sub-categories" hint="Type one or more separated by commas, then press Enter or Add" span>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <input
-                  value={subInput}
-                  onChange={(e) => setSubInput(e.target.value)}
-                  placeholder="Pens, Stickers, Diaries…"
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault()
-                      addSub()
-                    }
-                  }}
-                />
-                <button type="button" className="abtn ghost" onClick={addSub}>
-                  Add
-                </button>
-              </div>
-              {f.subs.length > 0 && (
-                <div className="sub-tags">
-                  {f.subs.map((name) => (
-                    <span className="sub-tag" key={name}>
-                      {name}
-                      <button type="button" aria-label={`Remove ${name}`} onClick={() => removeSub(name)}>
-                        <Svg n="close" size={12} />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
             </Field>
 
             <div className="aform-act span">

@@ -112,7 +112,7 @@ export default function Orders() {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    const brandSlug = String(settings?.storeName || 'pintersty').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'store'
+    const brandSlug = String(settings?.storeName || 'pinterstey').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'store'
     a.download = `${brandSlug}-orders-${new Date().toISOString().slice(0, 10)}.csv`
     document.body.appendChild(a)
     a.click()
