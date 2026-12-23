@@ -376,3 +376,12 @@
 .watch-tile iframe{opacity:0;transition:opacity .5s}.watch-tile iframe.ready{opacity:1}
 
 .pdp-deliv{display:flex;align-items:center;gap:8px;margin:12px 0 2px;color:var(--ink);font-size:.95rem}.pdp-deliv svg{color:var(--pink);flex:none}
+
+/* product grids: every card in a row is the same height, so no empty gaps; price + button stay pinned to the bottom */
+.pgrid,.fgrid{align-items:stretch}
+.pgrid>.pcard,.fgrid>.fcard{align-self:stretch;height:auto;content-visibility:visible}
+.pgrid>.pcard .pc-info,.fgrid>.fcard .fc-info{flex:none}
+.pgrid>.pcard .pc-foot{margin-top:auto;padding-top:8px}
+.fgrid>.fcard .fc-add{margin-top:auto}
+.fgrid>.fcard .fc-price{margin-top:auto}
+.fgrid>.fcard .fc-price+.fc-add{margin-top:10px}

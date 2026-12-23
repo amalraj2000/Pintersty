@@ -15,6 +15,7 @@ const P = {
   chevL: <path d="m15 5-7 7 7 7" />,
   chevD: <path d="m6 9 6 6 6-6" />,
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  bell: <><path d="M6 9.5a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15.5 6 9.5Z" /><path d="M10 20a2.2 2.2 0 0 0 4 0" /></>,
   truck: <><path d="M2.5 6.5h11.5v9H2.5z" /><path d="M14 9.5h4.2l2.8 3v3H14v-6Z" /><circle cx="6.5" cy="17" r="1.8" /><circle cx="17.5" cy="17" r="1.8" /></>,
   filter: <><circle cx="12" cy="12" r="9" /><path d="M7.5 9.5h9M9.5 12.5h5M11 15.5h2" /></>,
   sort: <path d="M4 7h16M4 12h11M4 17h6" />,

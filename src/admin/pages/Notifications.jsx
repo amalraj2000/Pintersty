@@ -4,8 +4,8 @@ import { useAdmin } from '../adminStore.jsx'
 import { Pager, Svg } from '../ui.jsx'
 import { useOrderNotices, timeAgo } from '../orderNotices.js'
 
-const ICON = { order: 'orders', user: 'user', status: 'reset' }
-const FILTERS = [['all', 'All'], ['order', 'Orders'], ['user', 'Customers'], ['status', 'Status changes']]
+const ICON = { order: 'orders', user: 'user', review: 'star', status: 'reset' }
+const FILTERS = [['all', 'All'], ['order', 'Orders'], ['user', 'Customers'], ['review', 'Reviews'], ['status', 'Status changes']]
 
 export default function Notifications() {
   const { reload } = useAdmin()

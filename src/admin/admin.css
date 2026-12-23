@@ -1198,3 +1198,5 @@ a.side-logo:hover .adm-brand-meta strong{color:var(--adm-pink)}
 
 .bell-list{max-height:min(380px,60vh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#e9cfdc transparent}
 .bell-list::-webkit-scrollbar{width:6px}.bell-list::-webkit-scrollbar-thumb{background:#e9cfdc;border-radius:6px}
+
+.nt-item.t-review .nt-ic{background:#fff3d6;color:#c98a00}

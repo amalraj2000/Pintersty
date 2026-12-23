@@ -1,3 +1,4 @@
+import { useOrderAlertScanner, useOrderAlerts } from '../data/orderAlerts.js'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import Logo from './Logo.jsx'
@@ -183,7 +184,7 @@ function AccountMenu() {
     document.addEventListener('pointerdown', off); document.addEventListener('keydown', esc)
     return () => { document.removeEventListener('pointerdown', off); document.removeEventListener('keydown', esc) }
   }, [open])
-  const items = [['/account', 'Overview', 'home'], ['/account?tab=orders', 'My orders', 'package'], ['/account?tab=wishlist', 'Wishlist', 'heart'], ['/account?tab=profile', 'Profile', 'user']]
+  const items = [['/account', 'Overview', 'home'], ['/account?tab=orders', 'My orders', 'package'], ['/account?tab=wishlist', 'Wishlist', 'heart'], ['/account?tab=notifications', 'Notifications', 'bell'], ['/account?tab=profile', 'Profile', 'user']]
   return (
     <div className="hd-acct" ref={ref}>
       <button className={`hd-ic ${open ? 'open' : ''}`} onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label="Account menu">{user?.photo ? <img className="hd-photo" src={user.photo} alt="" /> : <b className="hd-letter">{(user?.name || '?').trim()[0]?.toUpperCase()}</b>}<span>Account</span></button>
@@ -268,6 +269,8 @@ function AnnounceBar() {
 
 export default function Header() {
   const { count, wishlist, user, orders, openDrawer, openAuth, logout } = useStore()
+  useOrderAlertScanner(user?.email, orders)
+  const alerts = useOrderAlerts(user?.email)
   const [menu, setMenu] = useState(false)
   const [search, setSearch] = useState(false)
   const [dsClosing, setDsClosing] = useState(false)
@@ -291,11 +294,12 @@ export default function Header() {
           <div className="hdr-logo"><Logo size="md" cap /></div>
           {onAccount ? (
             <nav className="hdr-search d-only hdr-acct" aria-label="Account">
-              {[['orders', 'My orders', 'package'], ['wishlist', 'Wishlist', 'heart'], ['profile', 'Profile', 'user']].map(([k, label, ic]) => (
+              {[['orders', 'My orders', 'package'], ['wishlist', 'Wishlist', 'heart'], ['notifications', 'Notifications', 'bell'], ['profile', 'Profile', 'user']].map(([k, label, ic]) => (
                 <Link key={k} to={`/account?tab=${k}`} className={deskTab === k ? 'active' : ''} aria-current={deskTab === k ? 'page' : undefined}>
                   <Icon n={ic} size={18} />{label}
                   {k === 'orders' && orders.length > 0 && <em className="hn-count">{orders.length}</em>}
                   {k === 'wishlist' && wishlist.length > 0 && <em className="hn-count">{wishlist.length}</em>}
+                  {k === 'notifications' && alerts.unread > 0 && <em className="hn-count">{alerts.unread}</em>}
                 </Link>
               ))}
               <button type="button" className="acct-out" onClick={logout} aria-label="Log out" title="Log out"><Icon n="logout" size={20} /></button>

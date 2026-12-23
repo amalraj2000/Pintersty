@@ -40,8 +40,8 @@ function Teddy() {
 }
 
 export function resolve(slug) {
-  if (slug === 'all') return { title: 'All Products', list: products, desc: DESC.all }
-  if (slug === 'new-arrivals') return { title: 'New Arrivals', list: products.filter((p) => p.fresh), desc: DESC['new-arrivals'] }
+  if (slug === 'all') return { title: 'All Products', list: products, desc: DESC.all, defaultSort: 'new' }
+  if (slug === 'new-arrivals') return { title: 'New Arrivals', list: products.filter((p) => p.fresh), desc: DESC['new-arrivals'], defaultSort: 'new' }
   if (slug === 'best-sellers') return { title: 'Best Sellers', list: products.filter((p) => p.bestseller), desc: DESC.popular }
   if (slug === 'featured') return { title: 'Featured Products', list: products.filter((p) => p.featured), desc: DESC.popular }
   if (slug === 'popular') return { title: 'Crowd Favourites', list: products.filter((p) => p.popular), desc: DESC.popular }
@@ -63,12 +63,12 @@ const SORTS = [
 
 const BUDGETS = [0, 99, 249, 499, 999]
 
-export function Listing({ title, list, desc, empty }) {
+export function Listing({ title, list, desc, empty, defaultSort = 'best' }) {
   const [fopen, setFopen] = useState(false)
   const [sp, setSp] = useSearchParams()
   // sort, filters and page all live in the URL, so back/forward, refresh and shared links keep the exact same view
   const sortP = sp.get('sort')
-  const sort = ['low', 'high', 'new'].includes(sortP) ? sortP : 'best'
+  const sort = ['low', 'high', 'new', 'best'].includes(sortP) ? sortP : defaultSort
   const stock = sp.get('stock') === '1'
   const max = Math.max(0, Math.min(100000, parseInt(sp.get('max') || '0', 10) || 0))
   const catKey = sp.get('cat') || ''
@@ -80,7 +80,7 @@ export function Listing({ title, list, desc, empty }) {
     q.delete('page')
     return q
   }, { replace: true })
-  const setSort = (v) => patch({ sort: v === 'best' ? null : v })
+  const setSort = (v) => patch({ sort: v === defaultSort ? null : v })
   const setStock = (v) => patch({ stock: (typeof v === 'function' ? v(stock) : v) ? '1' : null })
   const setMax = (v) => patch({ max: typeof v === 'function' ? v(max) : v })
   const setCats = (v) => patch({ cat: (typeof v === 'function' ? v(cats) : v).join(',') })

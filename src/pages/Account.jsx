@@ -10,6 +10,7 @@ import { api } from '../api.js'
 import { fetchAddrs } from '../data/addresses.js'
 import { rules, cleanPhone } from '../data/validate.js'
 import { products, byId, money, giftsEarned, deliveryLeft } from '../data/products.js'
+import { useOrderAlerts, alertAgo } from '../data/orderAlerts.js'
 
 const STEPS = ['Order placed', 'Packed', 'Shipped', 'Delivered']
 const stepOf = (status) => ({ Processing: 0, Packed: 1, Shipped: 2, Delivered: 3 }[status] ?? 0)
@@ -106,7 +107,7 @@ export function Login() {
   )
 }
 
-const TABS = [['overview', 'Overview', 'home'], ['orders', 'My orders', 'package'], ['wishlist', 'Wishlist', 'heart'], ['profile', 'Profile', 'user']]
+const TABS = [['overview', 'Overview', 'home'], ['orders', 'My orders', 'package'], ['wishlist', 'Wishlist', 'heart'], ['notifications', 'Notifications', 'bell'], ['profile', 'Profile', 'user']]
 function useMedia(q) {
   const [m, setM] = useState(() => typeof matchMedia === 'function' && matchMedia(q).matches)
   useEffect(() => { const mq = matchMedia(q), on = () => setM(mq.matches); on(); mq.addEventListener('change', on); return () => mq.removeEventListener('change', on) }, [q])
@@ -319,6 +320,7 @@ export function Account() {
   // phones get the account hub as the landing page; tablet/desktop land on My orders
   const tab = raw === 'overview' && wide ? 'orders' : raw
   const go = (k) => setParams(k === 'overview' ? {} : { tab: k })
+  const alerts = useOrderAlerts(user.email)
   const saved = products.filter((p) => wishlist.includes(p.id))
   const first = user.name.trim().split(' ')[0]
 
@@ -331,6 +333,7 @@ export function Account() {
             <Icon n={icon} size={17} /><span>{label}</span>
             {k === 'orders' && orders.length > 0 && <em>{orders.length}</em>}
             {k === 'wishlist' && wishlist.length > 0 && <em>{wishlist.length}</em>}
+            {k === 'notifications' && alerts.unread > 0 && <em>{alerts.unread}</em>}
           </button>
         ))}
         <button className="out" onClick={logout} aria-label="Log out" title="Log out"><Icon n="logout" size={19} /></button>
@@ -345,6 +348,7 @@ export function Account() {
               <div className="ah-tiles">
                 <button className="ah-tile" onClick={() => go('profile')}><Icon n="user" size={24} /><span>Profile</span></button>
                 <button className="ah-tile" onClick={() => go('orders')}><Icon n="package" size={24} /><span>My Orders</span>{orders.length > 0 && <i>{orders.length}</i>}</button>
+                <button className="ah-tile" onClick={() => go('notifications')}><Icon n="bell" size={24} /><span>Notifications</span>{alerts.unread > 0 && <i>{alerts.unread}</i>}</button>
                 <button className="ah-tile" onClick={() => go('wishlist')}><Icon n="heart" size={24} /><span>Wishlist</span>{wishlist.length > 0 && <i>{wishlist.length}</i>}</button>
                 <button className="ah-tile" onClick={openDrawer}><Icon n="bag" size={24} /><span>Cart</span>{count > 0 && <i>{count}</i>}</button>
               </div>
@@ -374,6 +378,25 @@ export function Account() {
             {saved.length
               ? <div className="grid dash-grid">{saved.map((p) => <ProductCard key={p.id} p={p} />)}</div>
               : <EmptyWishlist />}
+          </>
+        )}
+
+        {tab === 'notifications' && (
+          <>
+            <div className="dash-hello"><div><h1>Notifications</h1><p>Updates when the status of your orders changes.</p></div>
+              {alerts.list.length > 0 && <div className="nf-act"><button className="btn ghost sm" disabled={!alerts.unread} onClick={alerts.markAllRead}>Mark all read</button><button className="btn ghost sm" onClick={alerts.clearAll}>Clear</button></div>}
+            </div>
+            <div className="dash-card nf-list">
+              {alerts.list.length === 0
+                ? <div className="dash-empty"><Icon n="bell" size={40} /><h3>No updates yet</h3><p>We'll let you know here when your order is packed, shipped or delivered.</p></div>
+                : alerts.list.map((n) => (
+                  <Link key={n.key} to={`/account/orders/${encodeURIComponent(n.orderId)}`} className={`nf-item${n.at > alerts.seen ? ' new' : ''}`}>
+                    <span className={`nf-ic st-${String(n.status).toLowerCase()}`}><Icon n={n.status === 'Delivered' ? 'check' : n.status === 'Shipped' ? 'truck' : 'package'} size={18} sw={2} /></span>
+                    <span className="nf-body"><b>Order #{n.orderId}{n.status ? ` · ${n.status}` : ''}</b><small>{n.text}</small></span>
+                    <time>{alertAgo(n.at)}</time>
+                  </Link>
+                ))}
+            </div>
           </>
         )}
 

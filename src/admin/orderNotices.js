@@ -37,7 +37,7 @@ export function useStatusWatcher() {
 }
 
 export function useOrderNotices() {
-  const { orders, customers, me } = useAdmin()
+  const { orders, customers, reviews, products, me } = useAdmin()
   const id = me?.id
   const [tick, setTick] = useState(0)
   useEffect(() => {
@@ -50,9 +50,11 @@ export function useOrderNotices() {
   const list = useMemo(() => {
     const a = (orders || []).map((o) => ({ key: `o${o.id}`, type: 'order', at: num(o.date), title: `New order #${o.id}`, sub: `${nameOf(o)} · ₹${Number(o.total || 0).toLocaleString('en-IN')}`, to: `/admin/orders?order=${encodeURIComponent(o.id)}` }))
     const b = (customers || []).map((c) => ({ key: `u${c.id}`, type: 'user', at: num(c.created), title: 'New customer joined', sub: `${c.name || 'Customer'}${c.email ? ` · ${c.email}` : ''}`, to: '/admin/customers' }))
+    const pn = (id) => (products || []).find((x) => x.id === Number(id))?.name || `Product #${id}`
+    const r = (reviews || []).map((v) => ({ key: `r${v.id}`, type: 'review', at: num(v.date), title: `New review · ${'★'.repeat(Math.max(1, Math.min(5, v.rating || 0)))}`, sub: `${v.name || 'Customer'} on ${pn(v.productId)}${v.text ? ` — “${String(v.text).slice(0, 60)}”` : ''}${v.status === 'pending' ? ' · awaiting approval' : ''}`, to: '/admin/reviews' }))
     const c = events.map((e) => ({ key: e.key, type: 'status', at: e.at, title: `Order #${e.orderId} updated`, sub: `${e.text}${e.who ? ` · ${e.who}` : ''}`, to: `/admin/orders?order=${encodeURIComponent(e.orderId)}` }))
-    return [...a, ...b, ...c].sort((x, y) => y.at - x.at)
-  }, [orders, customers, events])
+    return [...a, ...b, ...r, ...c].sort((x, y) => y.at - x.at)
+  }, [orders, customers, reviews, products, events])
   // first run for this admin: whatever already exists counts as seen
   useEffect(() => {
     if (!id || !orders || localStorage.getItem(K.seen(id)) != null) return
