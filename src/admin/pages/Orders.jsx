@@ -311,7 +311,7 @@ export default function Orders() {
                       {sel.customer?.email}{sel.customer?.phone ? ` · ${sel.customer.phone}` : ''}<br />
                       {[sel.customer?.address, sel.customer?.apt, sel.customer?.city, sel.customer?.state, sel.customer?.pin].filter(Boolean).join(', ') || 'No address provided'}
                     </p>
-                    {giftsEarned(sel) > 0 && <p className="od-gift">🎁 <b>Free gifts: {giftsEarned(sel)}</b> — add {giftsEarned(sel)} free gift{giftsEarned(sel) > 1 ? 's' : ''} to the parcel.</p>}
+                    {giftsEarned(sel) > 0 && <p className="od-gift">🎁 <b>Free gifts: {giftsEarned(sel)}</b> — add {giftsEarned(sel)} free gift{giftsEarned(sel) > 1 ? 's' : ''} to the parcel.{sel.customer?.giftPicks?.length ? <> Customer chose: <b>{sel.customer.giftPicks.map((g) => g.name).join(', ')}</b></> : ' (no choice made)'}</p>}
                   </div>
                 </section>
 

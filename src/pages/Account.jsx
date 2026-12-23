@@ -71,7 +71,7 @@ export function OrderCard({ o, track }) {
       </div>
       <div className="oc-pay"><span className={`pay-pill ${payInfo(o).cls}`}>{payInfo(o).label}</span></div>
       {o.status !== 'Cancelled' && <Timeline status={o.status} />}
-      {giftsEarned(o) > 0 && <div className="oc-gift"><Icon n="gift" size={18} sw={1.9} /><span><b>{giftsEarned(o)} free gift{giftsEarned(o) > 1 ? 's' : ''} included 🎁</b><small>Your order value earned {giftsEarned(o)} free gift{giftsEarned(o) > 1 ? 's' : ''}, packed with your parcel.</small></span></div>}
+      {giftsEarned(o) > 0 && <div className="oc-gift"><Icon n="gift" size={18} sw={1.9} /><span><b>{giftsEarned(o)} free gift{giftsEarned(o) > 1 ? 's' : ''} included 🎁</b><small>Your order value earned {giftsEarned(o)} free gift{giftsEarned(o) > 1 ? 's' : ''}, packed with your parcel.{o.customer?.giftPicks?.length ? ` Your pick: ${o.customer.giftPicks.map((g) => g.name).join(', ')}.` : ''}</small></span></div>}
       {o.tracking?.number && <div className="oc-track"><Icon n="truck" size={16} /> {o.tracking.courier || 'Courier'} · Tracking no. <b>{o.tracking.number}</b>{o.tracking.note ? ` · ${o.tracking.note}` : ''}</div>}
       <div className="oc-items">
         {items.map((i) => (
