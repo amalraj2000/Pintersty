@@ -920,6 +920,7 @@ async function route(req, res) {
         const shipFee = Number(nextSettings.shipFee)
         if (!Number.isFinite(freeShip) || freeShip < 0) fail(400, 'Free shipping threshold must be 0 or greater.')
         if (!Number.isFinite(shipFee) || shipFee < 0) fail(400, 'Shipping fee must be 0 or greater.')
+        { const d = String(nextSettings.deliveryDays ?? '').trim(); if (d && !/^\d{1,2}(\s*[-–]\s*\d{1,2})?$/.test(d)) fail(400, 'Delivery days must be a number like 5, or a range like 3-5.'); nextSettings.deliveryDays = d }
         nextSettings.freeShip = freeShip
         nextSettings.shipFee = shipFee
         await c.execute({ sql: "INSERT OR REPLACE INTO settings (key,value) VALUES ('site',?)", args: [JSON.stringify(nextSettings)] })

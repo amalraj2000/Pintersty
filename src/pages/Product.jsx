@@ -9,7 +9,7 @@ import { productImg } from '../data/images.js'
 import { parseVideo } from '../data/video.js'
 import { useStore } from '../context/Store.jsx'
 import { approvedFor, reviewStats } from '../data/reviews.js'
-import { byHandle, money, products, FREE_SHIP, catalogFresh, colorNames, optionGroups } from '../data/products.js'
+import { deliveryDays, byHandle, money, products, FREE_SHIP, catalogFresh, colorNames, optionGroups } from '../data/products.js'
 import YtFrame from '../components/YtFrame.jsx'
 import WatchShop from '../components/WatchShop.jsx'
 import { NotFound } from './Static.jsx'
@@ -283,11 +283,12 @@ export default function Product() {
                 <button className="btn ghost pdp-add" onClick={() => { if (guard() && addToCart(product.id, qty, false, variant)) goCheckout() }}>Buy it now</button>
               </div>}
           </>
+          {deliveryDays() && <p className="pdp-deliv"><Icon n="truck" size={16} sw={1.9} /> Delivery in <b>{deliveryDays()}</b></p>}
           <p className="muted pdp-safe">Guaranteed safe checkout</p>
           <div className="pdp-acc">
             <section className={open === 'ship' ? 'on' : ''}>
               <button type="button" aria-expanded={open === 'ship'} onClick={() => setOpen(open === 'ship' ? '' : 'ship')}>Shipping &amp; delivery<Icon n="chevR" size={16} sw={2.2} /></button>
-              {open === 'ship' && <div><p>Fast delivery in 3–8 working days across India.</p><p>Free shipping on orders above ₹{FREE_SHIP}.</p></div>}
+              {open === 'ship' && <div><p>{deliveryDays() ? `Delivery in ${deliveryDays()} across India.` : 'Fast delivery across India.'}</p><p>Free shipping on orders above ₹{FREE_SHIP}.</p></div>}
             </section>
             <section className={open === 'det' ? 'on' : ''}>
               <button type="button" aria-expanded={open === 'det'} onClick={() => setOpen(open === 'det' ? '' : 'det')}>Product details<Icon n="chevR" size={16} sw={2.2} /></button>

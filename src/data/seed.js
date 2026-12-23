@@ -5,7 +5,7 @@ export const defaultSettings = {
   pinterest: 'https://in.pinterest.com/pinterstey/_profile/',
   youtube: 'https://www.youtube.com/@pintersteyofficial',
   facebook: 'https://www.facebook.com/profile.php?id=61597746206298&mibextid=wwXIfr&mibextid=wwXIfr',
-  freeShip: 1999, shipFee: 60, codEnabled: true, announcementOn: true, newsletterOn: true, watchShopOn: true,
+  freeShip: 1999, shipFee: 60, codEnabled: true, announcementOn: true, newsletterOn: true, watchShopOn: true, deliveryDays: '5',
   promoText: '✨ FREE SHIPPING ON ORDERS OVER ₹1,999 • COD AVAILABLE • SAME-DAY DISPATCH 🌸', defaultTheme: 'berry', maintenance: false,
   // the two fixed promo banners on the home page (the hero slider above them is `banners`)
   promos: [

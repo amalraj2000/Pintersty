@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { useStore } from '../context/Store.jsx'
 import { Art } from '../components/ProductCard.jsx'
 import { Icon } from '../components/Icons.jsx'
-import { money, FREE_SHIP, SHIP_FEE } from '../data/products.js'
+import { deliveryDays, money, FREE_SHIP, SHIP_FEE } from '../data/products.js'
 import GiftOffer from '../components/GiftOffer.jsx'
 
 export const shipping = (sub) => (sub === 0 || sub >= FREE_SHIP ? 0 : SHIP_FEE)
@@ -29,6 +29,7 @@ export default function Cart() {
           <GiftOffer subtotal={subtotal} />
           <div className="row"><span>Subtotal</span><b className="pr">{money(subtotal)}</b></div>
           <div className="row"><span>Shipping</span><b className={`pr${shipping(subtotal) ? '' : ' free-ship'}`}>{shipping(subtotal) ? money(shipping(subtotal)) : 'Free'}</b></div>
+          {deliveryDays() && <div className="row"><span>Delivery</span><b className="pr">{deliveryDays()}</b></div>}
           <div className="row total"><span>Total</span><b className="pr">{money(subtotal + shipping(subtotal))}</b></div>
           <button type="button" className="btn block" onClick={goCheckout}>Check out</button>
         </aside>

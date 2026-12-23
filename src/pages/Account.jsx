@@ -9,7 +9,7 @@ import AuthForm from '../components/AuthForm.jsx'
 import { api } from '../api.js'
 import { fetchAddrs } from '../data/addresses.js'
 import { rules, cleanPhone } from '../data/validate.js'
-import { products, byId, money, giftsEarned } from '../data/products.js'
+import { products, byId, money, giftsEarned, deliveryLeft } from '../data/products.js'
 
 const STEPS = ['Order placed', 'Packed', 'Shipped', 'Delivered']
 const stepOf = (status) => ({ Processing: 0, Packed: 1, Shipped: 2, Delivered: 3 }[status] ?? 0)
@@ -84,7 +84,7 @@ export function OrderCard({ o, track }) {
         ))}
       </div>
       {thanks && <p className="rv-thanks"><Icon n="check" size={15} sw={2.4} /> Thanks! Your review will appear once approved.</p>}
-      <div className="oc-foot"><span>Arriving by <b>{eta(o.date)}</b></span><span>Total <b className="pr">{money(o.total)}</b></span></div>
+      <div className="oc-foot"><span>{o.status === 'Delivered' ? <b>Delivered</b> : o.status === 'Cancelled' ? <b>Cancelled</b> : (() => { const d = deliveryLeft(o.date); return d ? <><b>{d.text}</b> · by {d.by}</> : <>Arriving soon</> })()}</span><span>Total <b className="pr">{money(o.total)}</b></span></div>
     </div>
   )
 }

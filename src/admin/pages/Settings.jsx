@@ -737,6 +737,18 @@ export default function Settings() {
                   label="Toggle cash on delivery"
                 />
               </div>
+            <div style={{ marginTop: 14 }}>
+              <Field label="Delivery time (days)">
+                <input
+                  value={s.deliveryDays ?? '5'}
+                  onChange={setField('deliveryDays')}
+                  inputMode="numeric"
+                  maxLength={7}
+                  placeholder="5  (or a range like 3-5)"
+                />
+              </Field>
+              <small className="muted">Shown to customers as "Delivery in {s.deliveryDays ?? '5' ? `${s.deliveryDays ?? '5'} days` : '5 days'}" on product pages, the cart and checkout. Leave empty to hide it.</small>
+            </div>
             </div>
           </section>
 

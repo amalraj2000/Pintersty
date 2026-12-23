@@ -58,6 +58,26 @@ export const byHandle = (h) => products.find((p) => p.handle === h)
 export const byId = (id) => allProducts.find((p) => p.id === id)
 export const catBySlug = (s) => allCategories.find((c) => c.slug === s)
 export const discount = (p) => Math.round(((p.mrp - p.price) / p.mrp) * 100)
+// "5" -> "5 days", "3-5" -> "3–5 days", "1" -> "1 day"; empty -> '' (the admin turned it off). Set in admin → Settings → Storefront bar.
+export const deliveryDays = () => {
+  const m = String(settings?.deliveryDays ?? '5').trim().match(/^(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?$/)
+  if (!m) return ''
+  const a = Number(m[1]), b = m[2] ? Number(m[2]) : 0
+  if (!a && !b) return ''
+  return b && b !== a ? `${Math.min(a, b)}–${Math.max(a, b)} days` : `${a} ${a === 1 ? 'day' : 'days'}`
+}
+// countdown for one order: 5 days set, 2 days gone since the order date -> "Arriving in 3 days"
+export const deliveryLeft = (orderIso) => {
+  const m = String(settings?.deliveryDays ?? '5').trim().match(/^(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?$/)
+  const t = new Date(orderIso)
+  if (!m || isNaN(t)) return null
+  const total = Math.max(Number(m[1]), Number(m[2] || 0)); if (!total) return null
+  const day = (d) => Math.floor((d.getTime() - d.getTimezoneOffset() * 6e4) / 864e5) // calendar day number in the customer's timezone
+  const left = total - (day(new Date()) - day(t))
+  const by = new Date(t.getTime() + total * 864e5).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+  const text = left > 1 ? `Arriving in ${left} days` : left === 1 ? 'Arriving tomorrow' : left === 0 ? 'Arriving today' : 'Arriving very soon'
+  return { left, text, by }
+}
 export const money = (n) => '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 })
 export const priceBands = [99, 149, 199, 249, 299, 399, 499, 699, 999, 1499, 1999]
 export const testimonials = [
