@@ -89,3 +89,14 @@ export async function sharedLimit(c, key, max, windowSec) {
     return memHit('f:' + key, max, windowSec)
   }
 }
+
+// Per-account lockout that lives in the database, so it holds across serverless instances (the in-memory one above only sees its own instance).
+export async function lockedDb(c, key, max = 8) {
+  try {
+    const now = Math.floor(Date.now() / 1000)
+    const x = (await c.execute({ sql: 'SELECT n, reset FROM rate_limits WHERE k=?', args: [key] })).rows[0]
+    return x && Number(x.reset) > now && Number(x.n) >= max ? Math.max(1, Math.ceil((Number(x.reset) - now) / 60)) : 0
+  } catch { return 0 }
+}
+export const noteFailDb = (c, key, windowSec = 900) => sharedLimit(c, key, Infinity, windowSec)
+export const clearFailsDb = (c, key) => c.execute({ sql: 'DELETE FROM rate_limits WHERE k=?', args: [key] }).catch(() => {})

@@ -107,7 +107,7 @@ export function ProductSection({ title, to, list, icon = 'star', count = 10, pan
 }
 
 export function TrustStrip() {
-  const items = [['truck', 'Free Shipping', `Orders above ₹${FREE_SHIP}`], ['refresh', 'Easy Returns', '7-day hassle-free'], ['basket', settings.codEnabled ? 'Cash on Delivery' : 'Prepaid Checkout', 'Pay the way you like'], ['gift', 'Gift Ready', 'Cute packaging on request'], ['shield', 'Secure & Reliable', 'Safe checkout every time'], ['chat', 'Friendly Support', 'We reply fast on WhatsApp']]
+  const items = [['basket', settings.codEnabled ? 'Cash on Delivery' : 'Prepaid Checkout', 'Pay the way you like'], ['gift', 'Gift Ready', 'Cute packaging on request'], ['shield', 'Secure & Reliable', 'Safe checkout every time'], ['chat', 'Friendly Support', 'We reply fast on WhatsApp']]
   return (
     <section className="container hs-trust" aria-label="Why shop with us">
       {items.map(([icon, t, d], i) => <Reveal key={t} dir="zoom" delay={i * 80}><i><Icon n={icon} size={22} sw={1.7} /></i><span><b>{t}</b><small>{d}</small></span></Reveal>)}

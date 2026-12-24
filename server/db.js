@@ -111,6 +111,7 @@ const MIGRATIONS = [
   `ALTER TABLE admins ADD COLUMN photo TEXT DEFAULT ''`,
   `ALTER TABLE products ADD COLUMN options TEXT DEFAULT '[]'`,
   `ALTER TABLE orders ADD COLUMN idem_key TEXT`,
+  `ALTER TABLE customers ADD COLUMN verified INTEGER DEFAULT 0`,
   `CREATE TABLE IF NOT EXISTS coupons (code TEXT PRIMARY KEY, type TEXT NOT NULL DEFAULT 'percent', value REAL NOT NULL, min_order REAL DEFAULT 0, max_discount REAL DEFAULT 0, usage_limit INTEGER DEFAULT 0, used INTEGER DEFAULT 0, expires TEXT DEFAULT '', active INTEGER DEFAULT 1, created TEXT)`,
   `ALTER TABLE orders ADD COLUMN pay_status TEXT`,
   `ALTER TABLE orders ADD COLUMN coupon TEXT`,

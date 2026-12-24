@@ -3,7 +3,7 @@ import zlib from 'node:zlib'
 import { db, ensure, checkPassword, hashPassword, insProduct, insCategory, insReview, mapProduct, mapCategory, mapOrder, mapReview, mapAdmin, mapCustomer, cleanOptions, mapPost, insPost, PERMS } from './db.js'
 import { defaultSettings } from '../src/data/seed.js'
 import { offload, presignVideoPut, r2Enabled } from './r2.js'
-import { okImage, okLink, weakPassword, fingerprint, throttled, noteFail, clearFails, clientIp, sharedLimit, softLimit } from './security.js'
+import { okImage, okLink, weakPassword, fingerprint, throttled, noteFail, clearFails, clientIp, sharedLimit, softLimit, lockedDb, noteFailDb, clearFailsDb } from './security.js'
 import { rzpEnabled, rzpKeyId, createRzpOrder, fetchRzpPayment, refundRzpPayment, verifyPaymentSignature, verifyWebhookSignature } from './razorpay.js'
 import { parseVideo } from '../src/data/video.js'
 import { verifyGoogleIdToken } from './googleToken.js'
@@ -13,9 +13,13 @@ import { mapCoupon, couponDiscount, couponLabel, cleanCouponBody } from './coupo
 import { validateCheckout, validateAddress, rules, cleanPhone } from '../src/data/validate.js'
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
+let _warnedSecret = false
 const secret = () => {
   const s = process.env.SESSION_SECRET || process.env.TURSO_AUTH_TOKEN
-  if (s) return s
+  if (s) {
+    if (!process.env.SESSION_SECRET && !_warnedSecret && (process.env.VERCEL || process.env.NODE_ENV === 'production')) { _warnedSecret = true; console.warn('[security] SESSION_SECRET is not set: logins are signed with the database token. Set a separate random SESSION_SECRET.') }
+    return s
+  }
   if (process.env.VERCEL || process.env.NODE_ENV === 'production') throw new Error('SESSION_SECRET is not configured')
   return 'dev-secret' // local development only
 }
@@ -233,9 +237,30 @@ const expireStalePending = async (c) => {
 async function markPaid(c, ord, paymentId) {
   let method = ''
   try { method = String((await fetchRzpPayment(paymentId)).method || '') } catch { /* the signature already proved the payment */ }
-  const up = await c.execute({ sql: "UPDATE orders SET pay_status='paid', status=CASE WHEN status IN ('Pending','Cancelled') THEN 'Processing' ELSE status END, rzp_payment_id=? WHERE id=? AND COALESCE(pay_status,'')<>'paid'", args: [paymentId, ord.id] })
+  let rows = 0
+  const cur = (await c.execute({ sql: 'SELECT status, items FROM orders WHERE id=?', args: [ord.id] })).rows[0]
+  if (cur?.status === 'Cancelled' && ord.pay_status !== 'paid') {
+    // paid after the 30-minute window: the stock was already given back, so take it again (only if it is still there); otherwise refund in full
+    const per = {}; JSON.parse(cur.items || '[]').forEach((i) => { per[i.id] = (per[i.id] || 0) + Number(i.qty) })
+    const entries = Object.entries(per).map(([pid, qty]) => [Number(pid), qty])
+    const enough = entries.map(() => "(SELECT COUNT(*) FROM products WHERE id=? AND stock>=?)=1").join(' AND ') || '1=1'
+    const res = await c.batch([
+      { sql: `UPDATE orders SET status='Processing', pay_status='paid', rzp_payment_id=? WHERE id=? AND status='Cancelled' AND COALESCE(pay_status,'')<>'paid' AND ${enough}`, args: [paymentId, ord.id, ...entries.flatMap(([pid, qty]) => [pid, qty])] },
+      ...entries.map(([pid, qty]) => ({ sql: "UPDATE products SET stock = stock - ? WHERE id=? AND EXISTS (SELECT 1 FROM orders WHERE id=? AND status='Processing' AND rzp_payment_id=?)", args: [qty, pid, ord.id, paymentId] })),
+    ], 'write')
+    rows = res[0].rowsAffected
+    if (!rows) {
+      await c.execute({ sql: "UPDATE orders SET pay_status='refunded' WHERE id=?", args: [ord.id] })
+      try { const rr = await refundRzpPayment(paymentId, Number(ord.total), { orderId: ord.id, reason: 'Order expired and items sold out' }); await c.execute({ sql: "UPDATE transactions SET status='refunded', refunded=amount, rzp_payment_id=?, method=?, error='Paid after the order expired; items sold out, refunded automatically' WHERE order_id=? AND rzp_order_id=?", args: [paymentId, method, ord.id, ord.rzp_order_id] }); console.warn('auto-refunded late payment', ord.id, rr?.id) }
+      catch (e) { console.error('late payment on sold-out order needs a manual refund', ord.id, e.message) }
+      return false
+    }
+  } else {
+    const up = await c.execute({ sql: "UPDATE orders SET pay_status='paid', status=CASE WHEN status='Pending' THEN 'Processing' ELSE status END, rzp_payment_id=? WHERE id=? AND COALESCE(pay_status,'')<>'paid'", args: [paymentId, ord.id] })
+    rows = up.rowsAffected
+  }
   await c.execute({ sql: "UPDATE transactions SET status='paid', rzp_payment_id=?, method=?, paid_at=?, error='' WHERE order_id=? AND rzp_order_id=?", args: [paymentId, method, nowIso(), ord.id, ord.rzp_order_id] })
-  return up.rowsAffected > 0
+  return rows > 0
 }
 
 // refund (all or part) of a captured payment. The amount is reserved first so a double click can never pay out twice.
@@ -267,7 +292,7 @@ async function refundPayment(c, me, tx, rawAmount, rawReason) {
   return { ok: true, refundId: rr.id, amount, full, cancelled: !!ord }
 }
 
-const orderId = () => 'PT' + String(Math.floor(1e6 + Math.random() * 9e6))
+const orderId = () => 'PT' + String(crypto.randomInt(1e8, 1e9))
 const publicOrder = (o) => ({ id: o.id, date: o.date, status: o.status, payment: o.payment, total: o.total, discount: o.discount, items: o.items, tracking: o.tracking, payStatus: o.payStatus, refunded: o.refunded || 0, gifts: Array.isArray(o.customer?.giftPicks) ? o.customer.giftPicks : [] })
 // orders -> public shape, with how much of each online payment has been refunded
 async function publicOrders(c, rows) {
@@ -633,7 +658,7 @@ async function route(req, res) {
       const name = String(body.name || '').trim().slice(0, 80), email = String(body.email || '').trim().toLowerCase(), password = String(body.password || '')
       if (!name) fail(400, 'Please enter your name.')
       if (!EMAIL_RE.test(email)) fail(400, 'Please enter a valid email address.')
-      { const w = weakPassword(password, 6); if (w) fail(400, w) }
+      { const w = weakPassword(password, 8); if (w) fail(400, w) }
       const id = Date.now()
       try { await c.execute({ sql: 'INSERT INTO customers (id,name,email,phone,password_hash,status,created) VALUES (?,?,?,?,?,?,?)', args: [id, name, email, String(body.phone || '').slice(0, 20), hashPassword(password), 'active', new Date().toISOString()] }) } catch (e) { if (/UNIQUE|constraint/i.test(String(e?.message))) fail(409, 'An account with this email already exists. Please log in.'); throw e }
       const row = (await c.execute({ sql: 'SELECT * FROM customers WHERE id=?', args: [id] })).rows[0]
@@ -653,9 +678,15 @@ async function route(req, res) {
       const email = String(info.email).toLowerCase()
       let row = (await c.execute({ sql: 'SELECT * FROM customers WHERE email=?', args: [email] })).rows[0]
       if (row && row.status !== 'active') fail(403, 'This account is inactive. Please contact support.')
+      if (row && Number(row.verified) !== 1) {
+        // This email was registered with a password but never proven (anyone can type someone else's address). Google has now proven who owns it,
+        // so drop whatever password was set (it may belong to an impostor); every older session dies with it.
+        await c.execute({ sql: 'UPDATE customers SET password_hash=?, verified=1 WHERE id=?', args: [hashPassword(crypto.randomBytes(24).toString('hex')), row.id] })
+        row = (await c.execute({ sql: 'SELECT * FROM customers WHERE id=?', args: [row.id] })).rows[0]
+      }
       if (!row) {
         const id = Date.now()
-        try { await c.execute({ sql: 'INSERT INTO customers (id,name,email,phone,password_hash,status,created) VALUES (?,?,?,?,?,?,?)', args: [id, String(info.name || email.split('@')[0]).trim().slice(0, 80), email, '', hashPassword(crypto.randomBytes(24).toString('hex')), 'active', new Date().toISOString()] }) } catch (e) { if (!/UNIQUE|constraint/i.test(String(e?.message))) throw e }
+        try { await c.execute({ sql: 'INSERT INTO customers (id,name,email,phone,password_hash,status,created,verified) VALUES (?,?,?,?,?,?,?,1)', args: [id, String(info.name || email.split('@')[0]).trim().slice(0, 80), email, '', hashPassword(crypto.randomBytes(24).toString('hex')), 'active', new Date().toISOString()] }) } catch (e) { if (!/UNIQUE|constraint/i.test(String(e?.message))) throw e }
         row = (await c.execute({ sql: 'SELECT * FROM customers WHERE email=?', args: [email] })).rows[0]
       }
       return send(res, 200, { token: customerToken(row.id, row.password_hash), customer: { ...mapCustomer(row), photo: row.photo || '' } })
@@ -663,12 +694,12 @@ async function route(req, res) {
     if (m === 'POST' && key === 'customer/login') {
       const em = String(body.email || '').trim().toLowerCase()
       const tk = 'c:' + em, ipk = 'ci:' + ip(req)
-      if (throttled(tk) || throttled(ipk)) fail(429, 'Too many attempts. Please wait a few minutes and try again.')
+      if (throttled(tk) || throttled(ipk) || await lockedDb(c, 'lf:' + tk)) fail(429, 'Too many attempts. Please wait a few minutes and try again.')
       const r = await c.execute({ sql: 'SELECT * FROM customers WHERE email=?', args: [em] })
       const row = r.rows[0]
-      if (!row || !checkPassword(String(body.password || ''), row.password_hash)) { noteFail(tk); noteFail(ipk); fail(401, 'Wrong email or password.') }
+      if (!row || !checkPassword(String(body.password || ''), row.password_hash)) { noteFail(tk); noteFail(ipk); await noteFailDb(c, 'lf:' + tk); fail(401, 'Wrong email or password.') }
       if (row.status !== 'active') fail(403, 'This account is inactive. Please contact support.')
-      clearFails(tk)
+      clearFails(tk); await clearFailsDb(c, 'lf:' + tk)
       return send(res, 200, { token: customerToken(row.id, row.password_hash), customer: { ...mapCustomer(row), photo: row.photo || '' } })
     }
     if (key === 'customer/addresses' || /^customer\/addresses\/\d+$/.test(key)) {
@@ -752,6 +783,12 @@ async function route(req, res) {
     if (m === 'POST' && key === 'admin/setup') {
       const cnt = await c.execute('SELECT COUNT(*) n FROM admins')
       if (Number(cnt.rows[0]?.n) > 0) fail(403, 'An admin account already exists. Please log in.')
+      // on the live site the very first admin can only be created by someone who knows ADMIN_SETUP_TOKEN (otherwise use `npm run create-admin`)
+      if (process.env.VERCEL || process.env.NODE_ENV === 'production') {
+        const need = process.env.ADMIN_SETUP_TOKEN || ''
+        const got = String(body.setupToken || '')
+        if (!need || need.length !== got.length || !crypto.timingSafeEqual(Buffer.from(need), Buffer.from(got))) fail(403, 'Admin setup is locked. Use the create-admin script.')
+      }
       const name = String(body.name || 'Super Admin').trim().slice(0, 80) || 'Super Admin'
       const email = String(body.email || '').trim().toLowerCase()
       const password = String(body.password || '')
@@ -768,12 +805,12 @@ async function route(req, res) {
     if (m === 'POST' && key === 'admin/login') {
       const em = String(body.email || '').trim().toLowerCase()
       const tk = 'a:' + em, ipk = 'ai:' + ip(req)
-      if (throttled(tk) || throttled(ipk)) fail(429, 'Too many attempts. Please wait a few minutes and try again.')
+      if (throttled(tk) || throttled(ipk) || await lockedDb(c, 'lf:' + tk)) fail(429, 'Too many attempts. Please wait a few minutes and try again.')
       const r = await c.execute({ sql: 'SELECT * FROM admins WHERE email=?', args: [em] })
       const row = r.rows[0]
-      if (!row || !checkPassword(String(body.password || ''), row.password_hash)) { noteFail(tk); noteFail(ipk); fail(401, 'Wrong email or password.') }
+      if (!row || !checkPassword(String(body.password || ''), row.password_hash)) { noteFail(tk); noteFail(ipk); await noteFailDb(c, 'lf:' + tk); fail(401, 'Wrong email or password.') }
       if (row.status !== 'active') fail(403, 'This account is disabled. Ask the super admin.')
-      clearFails(tk)
+      clearFails(tk); await clearFailsDb(c, 'lf:' + tk)
       return send(res, 200, { token: adminToken(row.id, row.password_hash), admin: mapAdmin(row) })
     }
 

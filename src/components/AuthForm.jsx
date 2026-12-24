@@ -77,7 +77,7 @@ export default function AuthForm({ initialMode = 'login', heading = true }) {
       {(googleOk === false || emailOpen) && <form onSubmit={submit} className="stack auth-email-form" key={mode}>
         {mode === 'signup' && <label className="fld"><input name="name" required placeholder="Full name" autoComplete="name" /></label>}
         <label className="fld"><input name="email" type="email" required placeholder="Email address" autoComplete="email" /></label>
-        <label className="fld"><input name="password" type={show ? 'text' : 'password'} required minLength={6} placeholder="Password (6+ characters)" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} /><button type="button" className="eye" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'}><Icon n="eye" size={20} /></button></label>
+        <label className="fld"><input name="password" type={show ? 'text' : 'password'} required minLength={8} placeholder="Password (8+ letters and numbers)" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} /><button type="button" className="eye" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'}><Icon n="eye" size={20} /></button></label>
         {error && <p role="alert" className="auth-err">{error}</p>}
         <button className="btn block big" disabled={busy}>{busy ? <><span className="btn-spin" aria-hidden="true" /> Please wait…</> : mode === 'login' ? 'Log in' : 'Create my account'}</button>
       </form>}
