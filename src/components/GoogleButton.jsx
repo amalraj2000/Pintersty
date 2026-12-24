@@ -10,6 +10,12 @@ const loadGsi = () => gsi ||= new Promise((ok, no) => {
   document.head.appendChild(s)
 })
 
+// the public client id is remembered in memory (and for the browser session), so the button shows immediately the next time the login form opens
+let cfgP
+let cachedId = ''
+try { cachedId = sessionStorage.getItem('pt_gid') || '' } catch { /* private mode */ }
+const cfg = () => cfgP ||= api('/api/customer/google-config').then((r) => { const id = r.clientId || ''; try { sessionStorage.setItem('pt_gid', id) } catch { /* ignore */ } return id }).catch((e) => { cfgP = null; throw e })
+
 // Google draws its button at a fixed 40px height; on phones we enlarge it so it is easier to see and tap (desktop stays normal size)
 const scaleNow = () => (typeof window !== 'undefined' && window.matchMedia?.('(max-width:767px)').matches ? 1.15 : 1)
 
@@ -17,8 +23,12 @@ export default function GoogleButton({ onLogin, onError, onAvailable }) {
   const box = useRef(null), wrap = useRef(null)
   const [SCALE, setScale] = useState(scaleNow)
   useEffect(() => { const f = () => setScale(scaleNow()); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f) }, [])
-  const [clientId, setClientId] = useState('')
-  useEffect(() => { api('/api/customer/google-config').then((r) => { setClientId(r.clientId || ''); onAvailable?.(!!r.clientId) }).catch(() => onAvailable?.(false)) }, [])
+  const [clientId, setClientId] = useState(cachedId)
+  useEffect(() => {
+    loadGsi().catch(() => {}) // start downloading Google's script right away, in parallel with the config request (was one after the other)
+    if (cachedId) onAvailable?.(true)
+    cfg().then((id) => { setClientId(id); onAvailable?.(!!id) }).catch(() => { if (!cachedId) onAvailable?.(false) })
+  }, [])
   useEffect(() => {
     if (!clientId) return
     let dead = false

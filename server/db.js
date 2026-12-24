@@ -157,6 +157,10 @@ const MIGRATIONS = [
 export function ensure() {
   if (!g.__pintersteyReady) g.__pintersteyReady = (async () => {
     let c = db()
+    // Every cold start used to replay ~60 CREATE/ALTER statements against Turso (dozens of round trips, 1-2 s). Once they have all run, a version
+    // row is stored; a start that finds the same version does ONE tiny read and skips the lot. Adding a table/column/index changes the version.
+    const SCHEMA_V = `v${SCHEMA.length}.${MIGRATIONS.length}`
+    try { if ((await c.execute("SELECT value FROM settings WHERE key='schema_v'")).rows[0]?.value === SCHEMA_V) return } catch { /* fresh database: no settings table yet */ }
     try {
       await c.batch(SCHEMA, 'write')
     } catch (e) {
@@ -196,6 +200,7 @@ export function ensure() {
       stmts.push({ sql: "INSERT OR IGNORE INTO settings (key,value) VALUES ('posts_seeded','1')", args: [] })
     }
     if (!Number(set.rows[0].n)) stmts.push({ sql: 'INSERT INTO settings (key,value) VALUES (?,?)', args: ['site', JSON.stringify(defaultSettings)] })
+    stmts.push({ sql: "INSERT OR REPLACE INTO settings (key,value) VALUES ('schema_v',?)", args: [SCHEMA_V] })
     if (stmts.length) await c.batch(stmts, 'write')
   })().catch((e) => { g.__pintersteyReady = null; throw e })
   return g.__pintersteyReady

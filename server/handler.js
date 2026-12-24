@@ -6,6 +6,7 @@ import { offload, presignVideoPut, r2Enabled } from './r2.js'
 import { okImage, okLink, weakPassword, fingerprint, throttled, noteFail, clearFails, clientIp, sharedLimit, softLimit } from './security.js'
 import { rzpEnabled, rzpKeyId, createRzpOrder, fetchRzpPayment, refundRzpPayment, verifyPaymentSignature, verifyWebhookSignature } from './razorpay.js'
 import { parseVideo } from '../src/data/video.js'
+import { verifyGoogleIdToken } from './googleToken.js'
 import { mapCoupon, couponDiscount, couponLabel, cleanCouponBody } from './coupons.js'
 import { validateCheckout, validateAddress, rules, cleanPhone } from '../src/data/validate.js'
 
@@ -93,7 +94,7 @@ const slimPost = (p) => (isData(p.image) ? { ...p, image: `/api/media/b/${p.id}?
 const slugify = (t) => String(t || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80)
 const _mem = (globalThis.__ptMem ??= { cat: null, media: new Map(), bytes: 0, lists: new Map() })
 _mem.lists ??= new Map()
-const memClear = () => { _mem.settings = null; _mem.cat = null; _mem.lists.clear(); _mem.media.clear(); _mem.bytes = 0 }
+const memClear = () => { _mem.settings = null; _mem.settingsLite = null; _mem.cat = null; _mem.lists.clear(); _mem.media.clear(); _mem.bytes = 0 }
 const hardenMedia = (res) => { res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox"); res.setHeader('Content-Disposition', 'inline; filename="image"'); res.setHeader('Cross-Origin-Resource-Policy', 'same-site') }
 function sendDataUri(res, uri, key) {
   const hit = key && _mem.media.get(key)
@@ -127,7 +128,29 @@ async function readBody(req, limit = 262144) {
 // settings are read on nearly every order: keep them for 20s in memory (cleared whenever an admin saves anything)
 // admin switch for online payment (separate row so it never collides with the site settings JSON); on unless explicitly turned off
 const onlineSwitch = async (c) => (await c.execute("SELECT value FROM settings WHERE key='online_pay'")).rows[0]?.value !== 'off'
-const getSettings = async () => { if (_mem.settings && Date.now() - _mem.settings.t < 20000) return _mem.settings.v; const r = await db().execute("SELECT value FROM settings WHERE key='site'"); const v = { ...defaultSettings, ...(r.rows[0] ? JSON.parse(r.rows[0].value) : {}) }; _mem.settings = { t: Date.now(), v }; return v }
+// full=false (orders, shipping, payment switches) skips the banner/promo photos in SQL: they are stored as base64 inside this row and weigh ~1.6 MB
+const getSettings = async (full = true) => {
+  const slot = full ? 'settings' : 'settingsLite'
+  if (_mem[slot] && Date.now() - _mem[slot].t < 20000) return _mem[slot].v
+  const r = await db().execute(full ? "SELECT value FROM settings WHERE key='site'" : "SELECT json_remove(value,'$.banners','$.promos') AS value FROM settings WHERE key='site'")
+  const v = { ...defaultSettings, ...(r.rows[0] ? JSON.parse(r.rows[0].value) : {}) }
+  _mem[slot] = { t: Date.now(), v }; return v
+}
+// public catalog: banner/promo photos become small cacheable /api/media/s/... links instead of 1.6 MB of base64 inside the JSON.
+// The catalog rebuild never downloads the photos either: SQL swaps each one for a tiny marker (length + tail), exactly like product photos.
+const BN_MARK = (col) => `json(json_set(j.value,'$.image',CASE WHEN json_extract(j.value,'$.image') LIKE 'data:%' THEN '__d:'||length(json_extract(j.value,'$.image'))||':'||substr(json_extract(j.value,'$.image'),-24) ELSE json_extract(j.value,'$.image') END))`
+const SETTINGS_SLIM_SQL = `SELECT json_remove(s.value,'$.banners','$.promos') AS value,
+  (SELECT json_group_array(${BN_MARK()}) FROM json_each(CASE WHEN json_valid(s.value) THEN COALESCE(json_extract(s.value,'$.banners'),'[]') ELSE '[]' END) j) AS banners,
+  (SELECT json_group_array(${BN_MARK()}) FROM json_each(CASE WHEN json_valid(s.value) THEN COALESCE(json_extract(s.value,'$.promos'),'[]') ELSE '[]' END) j) AS promos,
+  json_type(s.value,'$.banners') AS hb, json_type(s.value,'$.promos') AS hp FROM settings s WHERE s.key='site'`
+async function getCatalogSettings() {
+  const r = (await db().execute(SETTINGS_SLIM_SQL)).rows[0]
+  const base = r ? JSON.parse(r.value) : {}
+  const out = { ...defaultSettings, ...base }
+  if (r) { if (r.hb) out.banners = JSON.parse(r.banners || '[]'); if (r.hp) out.promos = JSON.parse(r.promos || '[]') }
+  for (const k of ['banners', 'promos']) if (Array.isArray(out[k])) out[k] = out[k].map((b, n) => (isMark(b?.image) || isData(b?.image) ? { ...b, image: `/api/media/s/${k}/${n}?v=${vhash(b.image)}` } : b))
+  return out
+}
 
 const isTop = (a) => a.role === 'super' || a.role === 'developer' // developer = super + protected account
 async function requireAdmin(req, perm) {
@@ -310,7 +333,7 @@ async function route(req, res) {
       if (_mem.cat && Date.now() - _mem.cat.t < 15000) return serveCatalog(req, res, _mem.cat)
       // many shoppers asking at the same moment share ONE rebuild instead of each hitting the database
       if (!_mem.catP) _mem.catP = (async () => {
-        const [cats, prods, revs, settings] = await Promise.all([c.execute(`SELECT ${CATEGORY_COLS} FROM categories WHERE status='active' ORDER BY position`), c.execute(`SELECT ${PRODUCT_COLS} FROM products WHERE status='active'`), c.execute("SELECT * FROM reviews WHERE status='approved' ORDER BY date DESC"), getSettings()])
+        const [cats, prods, revs, settings] = await Promise.all([c.execute(`SELECT ${CATEGORY_COLS} FROM categories WHERE status='active' ORDER BY position`), c.execute(`SELECT ${PRODUCT_COLS} FROM products WHERE status='active'`), c.execute("SELECT * FROM reviews WHERE status='approved' ORDER BY date DESC"), getCatalogSettings()])
         { const body = JSON.stringify({ categories: cats.rows.map(mapCategory).map(slimCategory), products: prods.rows.map(mapProduct).map(slimProduct), reviews: revs.rows.map(mapReview), settings }); const buf = Buffer.from(body); const entry = (_mem.catStale = globalThis.__ptMem.cat = { t: Date.now(), body: buf, gz: zlib.gzipSync(buf, { level: 6 }), etag: '"' + crypto.createHash('md5').update(buf).digest('hex').slice(0, 16) + '"' }); return entry }
       })().finally(() => { _mem.catP = null })
       try { return serveCatalog(req, res, await _mem.catP) } catch (e) { if (_mem.catStale) { res.setHeader('X-Stale', '1'); return serveCatalog(req, res, _mem.catStale) } throw e } // database trouble: keep serving the last good catalog
@@ -349,6 +372,7 @@ async function route(req, res) {
     if (m === 'GET' && seg[0] === 'media' && seg.length >= 3) {
       if (_mem.media.has(seg.slice(1).join('/'))) return sendDataUri(res, '', seg.slice(1).join('/'))
       if (seg[1] === 'b') { const r = await c.execute({ sql: 'SELECT image FROM posts WHERE id=? AND status=\'published\'', args: [Number(seg[2])] }); return sendDataUri(res, r.rows[0]?.image, 'b/' + seg[2]) }
+      if (seg[1] === 's' && (seg[2] === 'banners' || seg[2] === 'promos') && seg.length === 4) { const st = await getSettings(); return sendDataUri(res, st[seg[2]]?.[Number(seg[3])]?.image, 's/' + seg[2] + '/' + seg[3]) }
       if (seg[1] === 'c') { const r = await c.execute({ sql: 'SELECT image FROM categories WHERE slug=?', args: [seg[2]] }); return sendDataUri(res, r.rows[0]?.image, 'c/' + seg[2]) }
       if (seg[1] === 'p' && seg.length === 4) {
         const r = await c.execute({ sql: 'SELECT image, images FROM products WHERE id=?', args: [Number(seg[2])] })
@@ -417,7 +441,7 @@ async function route(req, res) {
       if (/^Bearer\s+\S/i.test(req.headers.authorization || '')) { try { customer = { ...customer, customerId: (await requireCustomer(req)).id } } catch { /* guest order */ } }
       if (items.length > 50) fail(400, 'Too many items in one order.')
       if (!items.length) fail(400, 'Your cart is empty.')
-      const settings = await getSettings()
+      const settings = await getSettings(false)
       if (payment === 'cod' && !settings.codEnabled) fail(400, 'Cash on delivery is not available.')
       if (payment === 'online' && !(rzpEnabled() && await onlineSwitch(c))) fail(400, 'Online payment is not available right now.')
       const staleDone = payment === 'online' ? expireStalePending(c).catch((e) => console.error('stale sweep failed', e)) : null // runs while we read the products; awaited before the stock write so freed stock counts
@@ -537,7 +561,8 @@ async function route(req, res) {
       const cred = String(body.credential || '')
       if (!cred || cred.length > 4000) fail(400, 'Google sign-in failed. Please try again.')
       let info
-      try { const gr = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(cred), { signal: AbortSignal.timeout(8000) }); info = gr.ok ? await gr.json() : null } catch { info = null }
+      info = await verifyGoogleIdToken(cred, clientId) // checked locally with Google's cached public keys (no network round trip)
+      if (!info) try { const gr = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(cred), { signal: AbortSignal.timeout(8000) }); info = gr.ok ? await gr.json() : null } catch { info = null }
       if (!info || info.aud !== clientId || !['accounts.google.com', 'https://accounts.google.com'].includes(info.iss) || String(info.email_verified) !== 'true' || !info.email || Number(info.exp) * 1000 < Date.now()) fail(401, 'Google sign-in failed. Please try again.')
       const email = String(info.email).toLowerCase()
       let row = (await c.execute({ sql: 'SELECT * FROM customers WHERE email=?', args: [email] })).rows[0]
