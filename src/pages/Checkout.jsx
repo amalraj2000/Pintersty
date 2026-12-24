@@ -4,11 +4,11 @@ import Logo from '../components/Logo.jsx'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
 import { useStore } from '../context/Store.jsx'
-import { FREE_SHIP, SHIP_FEE, deliveryDays, money, settings, giftCount, giftBase } from '../data/products.js'
+import { FREE_SHIP, SHIP_FEE, deliveryDays, money, settings /* FREE GIFT OFF: , giftCount, giftBase */ } from '../data/products.js'
 import GiftOffer from '../components/GiftOffer.jsx'
 import { rules, validateCheckout } from '../data/validate.js'
 import { api } from '../api.js'
-import { peekGifts, prefetchGifts } from '../data/freeGifts.js'
+// import { peekGifts, prefetchGifts } from '../data/freeGifts.js'
 import { cachedAddrs, fetchAddrs } from '../data/addresses.js'
 
 // Razorpay's checkout script is only fetched when someone actually pays online
@@ -45,9 +45,9 @@ export default function Checkout() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [placed, setPlaced] = useState(null)
-  const [giftList, setGiftList] = useState(peekGifts) // free gifts the admin offers (shown at once from the saved copy, then refreshed)
-  const [giftOpen, setGiftOpen] = useState(true) // the gift section can be folded away and opened again
-  const [gifts, setGifts] = useState([]) // ids of the free gifts the customer picked
+  // const [giftList, setGiftList] = useState(peekGifts) // free gifts the admin offers (shown at once from the saved copy, then refreshed)
+  // const [giftOpen, setGiftOpen] = useState(true) // the gift section can be folded away and opened again
+  // const [gifts, setGifts] = useState([]) // ids of the free gifts the customer picked
   const navigate = useNavigate()
   const [code, setCode] = useState('')
   const [errs, setErrs] = useState({})
@@ -89,8 +89,8 @@ export default function Checkout() {
   // the cart changed: re-check an applied code so the discount stays right
   useEffect(() => { if (applied) applyCode(true) }, [subtotal])
   const shipping = subtotal === 0 || subtotal >= FREE_SHIP ? 0 : SHIP_FEE
-  const giftN = giftCount(giftBase(subtotal)) // free gifts earned by this cart
-  const toggleGift = (id) => setGifts((g) => (g.includes(id) ? g.filter((x) => x !== id) : g.length < giftN ? [...g, id] : g))
+  // const giftN = giftCount(giftBase(subtotal)) // free gifts earned by this cart
+  // const toggleGift = (id) => setGifts((g) => (g.includes(id) ? g.filter((x) => x !== id) : g.length < giftN ? [...g, id] : g))
 
 
 
@@ -107,7 +107,7 @@ export default function Checkout() {
   const fp = (f) => ({ onBlur: check(f), onChange: live(f), 'aria-invalid': errs[f] ? 'true' : undefined, 'aria-describedby': errs[f] ? `e-${f}` : undefined, className: errs[f] ? 'bad' : undefined })
   const Err = ({ f }) => (errs[f] ? <small className="fld-err" id={`e-${f}`} role="alert">{errs[f]}</small> : null)
 
-  useEffect(() => { if (giftN > 0) { setGiftList(peekGifts()); if (!peekGifts().length) prefetchGifts().then((l) => setGiftList(l)) } }, [giftN > 0]) // eslint-disable-line react-hooks/exhaustive-deps
+  // useEffect(() => { if (giftN > 0) { setGiftList(peekGifts()); if (!peekGifts().length) prefetchGifts().then((l) => setGiftList(l)) } }, [giftN > 0]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function submit(e) {
     e.preventDefault()
@@ -125,7 +125,7 @@ export default function Checkout() {
     setError('')
     try {
       idemRef.current ||= (crypto.randomUUID?.() || String(Date.now()) + Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9_-]/g, '')
-      const order = await placeOrder({ idempotencyKey: idemRef.current, customer: v.customer, payment: v.payment, code: v.code, addressId: typeof sel === 'number' ? sel : null, gifts: gifts.slice(0, giftN), giftPicks: giftList.filter((p) => gifts.slice(0, giftN).includes(p.id)).map((p) => ({ id: p.id, name: p.name })) })
+      const order = await placeOrder({ idempotencyKey: idemRef.current, customer: v.customer, payment: v.payment, code: v.code, addressId: typeof sel === 'number' ? sel : null /* FREE GIFT OFF: , gifts: gifts.slice(0, giftN), giftPicks: giftList.filter((p) => gifts.slice(0, giftN).includes(p.id)).map((p) => ({ id: p.id, name: p.name })) */ })
       if (order.pay) {
         // online: open Razorpay; the order is confirmed only after its signed reply is verified by our server
         await loadRazorpay()
@@ -234,6 +234,7 @@ export default function Checkout() {
             </div>
           </fieldset>
           <GiftOffer subtotal={subtotal} inline className="co-gift-offer" />
+          {/* FREE GIFT OFF: "Choose your free gift" picker, hidden for now
           {giftN > 0 && giftList.length > 0 && (
             <fieldset className={`gift-pick${giftOpen ? ' open' : ''}`}>
               <legend>
@@ -257,6 +258,7 @@ export default function Checkout() {
               </div>
             </fieldset>
           )}
+          */}
           <fieldset><legend>Payment</legend>
             {settings.codEnabled !== false && <label className="radio"><input type="radio" name="payment" value="cod" defaultChecked /> Cash on delivery</label>}
             {onlineOn && <label className="radio"><input type="radio" name="payment" value="online" defaultChecked={settings.codEnabled === false} /> Pay online (UPI, cards, netbanking, wallets)</label>}

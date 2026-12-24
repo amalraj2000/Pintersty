@@ -31,7 +31,8 @@ export default function GiftOffer({ subtotal, className = '', onNavigate, inline
     sub = 'Tap to see the gift photos and choose yours →'
   }
   if (inline) { // at checkout the gifts are chosen right below: no link away from the page
-    if (got > 0) sub = 'Choose your free gift' + (got > 1 ? 's' : '') + ' below ↓'
+    // FREE GIFT OFF: if (got > 0) sub = 'Choose your free gift' + (got > 1 ? 's' : '') + ' below ↓'
+    if (got > 0) sub = null
     return (
       <div className={`gift-offer go-link${done ? ' done' : ''} ${className}`}>
         <span className="go-ic" aria-hidden="true"><Icon n="gift" size={20} sw={1.9} /></span>

@@ -1,4 +1,4 @@
-import { prefetchGifts, peekGifts } from '../data/freeGifts.js'
+// import { prefetchGifts, peekGifts } from '../data/freeGifts.js'
 import { useNavigate } from 'react-router-dom'
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { byId, variantComplete } from '../data/products.js'
@@ -19,7 +19,7 @@ function usePersisted(key, init) {
 
 export function StoreProvider({ children }) {
   const [cart, setCart] = usePersisted('pt_cart', [])
-  useEffect(() => { if (cart.length && !peekGifts().length) prefetchGifts() }, [cart.length]) // warm the free-gift choices while the shopper is still browsing
+  // useEffect(() => { if (cart.length && !peekGifts().length) prefetchGifts() }, [cart.length]) // warm the free-gift choices while the shopper is still browsing
   const [wishlist, setWishlist] = usePersisted('pt_wish', [])
   const [user, setUser] = usePersisted('pt_user', null)
   const [orders, setOrders] = usePersisted('pt_orders', [])

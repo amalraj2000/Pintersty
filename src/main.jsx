@@ -1,4 +1,4 @@
-import { setGifts } from './data/freeGifts.js'
+// import { setGifts } from './data/freeGifts.js'
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
@@ -29,7 +29,7 @@ function Root() {
       setCatalog({ categories: d.categories, products: d.products })
       setSettings(d.settings)
       setApproved(d.reviews)
-      setGifts(d.freeGifts)
+      // setGifts(d.freeGifts)
       setCatalogVersion((v) => v + 1)
       setReady(true)
     }
