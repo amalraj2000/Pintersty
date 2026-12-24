@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useAdmin } from '../adminStore.jsx'
 import { api } from '../../api.js'
 import { compressImage, IMAGE_ACCEPT } from '../imgutil.js'
@@ -13,9 +14,19 @@ export default function FreeGifts() {
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const [deleting, setDeleting] = useState(null)
+  const [sp, setSp] = useSearchParams()
 
   const load = () => api('/api/admin/free-gifts', { admin: true }).then((r) => setRows(r.gifts || [])).catch((e) => { setRows([]); notify(e.message, 'error') })
   useEffect(() => { load() }, [])
+  // arrived from an order (?gift=ID): open that gift straight away
+  useEffect(() => {
+    const id = Number(sp.get('gift'))
+    if (!id || rows === null) return
+    const g = rows.find((x) => x.id === id)
+    if (g) setF({ ...g, isNew: false })
+    else notify('That free gift no longer exists.', 'error')
+    setSp({}, { replace: true })
+  }, [rows]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = async (e) => {
     e.preventDefault()
@@ -85,12 +96,29 @@ export default function FreeGifts() {
             <Field label="Gift name" span>
               <input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} maxLength={80} placeholder="Heart keychain" autoFocus />
             </Field>
-            <Field label="Photo" hint="Shown to customers when they choose" span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                {f.image ? <img src={f.image} alt="" style={{ width: 72, height: 72, objectFit: 'cover', borderRadius: 12 }} /> : <span style={{ fontSize: 36 }}>🎁</span>}
-                <input type="file" accept={IMAGE_ACCEPT} disabled={f.uploading} onChange={(e) => { pick(e.target.files?.[0]); e.target.value = '' }} />
-                {f.image && <button type="button" className="abtn ghost" onClick={() => setF({ ...f, image: '' })}>Remove</button>}
-              </div>
+            <Field label="Photo" hint="Shown to customers when they choose their gift" span>
+              <label
+                htmlFor="fg-photo"
+                className={`bn-drop fg-drop${f.drag ? ' drag' : ''}`}
+                onDragOver={(e) => { e.preventDefault(); setF((cur) => ({ ...cur, drag: true })) }}
+                onDragLeave={() => setF((cur) => ({ ...cur, drag: false }))}
+                onDrop={(e) => { e.preventDefault(); setF((cur) => ({ ...cur, drag: false })); pick(e.dataTransfer.files?.[0]) }}
+              >
+                <input id="fg-photo" type="file" accept={IMAGE_ACCEPT} className="bn-file-input" disabled={f.uploading} onChange={(e) => { pick(e.target.files?.[0]); e.target.value = '' }} />
+                <div className="bn-drop-txt">
+                  {f.image
+                    ? <span className="fg-thumb"><img src={f.image} alt="" /></span>
+                    : <span className="bn-drop-ico">{f.uploading ? <span className="btn-spin" aria-hidden="true" /> : <Svg n="upload" size={18} />}</span>}
+                  <div>
+                    <strong>{f.uploading ? 'Adding photo…' : f.image ? 'Photo added' : 'Upload a photo'}</strong>
+                    <small>{f.image ? 'Click to replace it' : 'Click or drop an image here (JPG, PNG or WebP)'}</small>
+                  </div>
+                </div>
+                <div className="bn-drop-actions">
+                  <span className="abtn ghost">{f.image ? 'Replace' : 'Choose photo'}</span>
+                  {f.image && <button type="button" className="abtn ghost" onClick={(e) => { e.preventDefault(); setF({ ...f, image: '' }) }}>Remove</button>}
+                </div>
+              </label>
             </Field>
             <div className="af span checks">
               <label><input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} /> Offered at checkout</label>

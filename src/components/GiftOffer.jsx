@@ -3,7 +3,7 @@ import { GIFT_STEPS, giftCount, giftBase, FREE_SHIP, money } from '../data/produ
 import { Icon } from './Icons.jsx'
 
 // Cart / drawer / checkout note: ₹499 → 1 gift, ₹999 → 2, ₹1499 → 3, then free shipping at the store's free-shipping amount
-export default function GiftOffer({ subtotal, className = '', onNavigate }) {
+export default function GiftOffer({ subtotal, className = '', onNavigate, inline = false }) {
   if (!(subtotal > 0)) return null
   const amount = giftBase(subtotal) // order value including the shipping charge
   const got = giftCount(amount)
@@ -29,6 +29,19 @@ export default function GiftOffer({ subtotal, className = '', onNavigate }) {
   } else {
     title = <>🎉 3 free gifts + free shipping unlocked!</>
     sub = 'Tap to see the gift photos and choose yours →'
+  }
+  if (inline) { // at checkout the gifts are chosen right below: no link away from the page
+    if (got > 0) sub = 'Choose your free gift' + (got > 1 ? 's' : '') + ' below ↓'
+    return (
+      <div className={`gift-offer go-link${done ? ' done' : ''} ${className}`}>
+        <span className="go-ic" aria-hidden="true"><Icon n="gift" size={20} sw={1.9} /></span>
+        <div className="go-txt">
+          <b>{title}</b>
+          <small>{sub}</small>
+          <i className="go-bar" aria-hidden="true"><u style={{ width: pct + '%' }} /></i>
+        </div>
+      </div>
+    )
   }
   return (
     <Link to="/collections/gift-picks" className={`gift-offer go-link${done ? ' done' : ''} ${className}`} onClick={onNavigate}>

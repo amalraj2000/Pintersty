@@ -241,7 +241,7 @@ async function refundPayment(c, me, tx, rawAmount, rawReason) {
 }
 
 const orderId = () => 'PT' + String(Math.floor(1e6 + Math.random() * 9e6))
-const publicOrder = (o) => ({ id: o.id, date: o.date, status: o.status, payment: o.payment, total: o.total, discount: o.discount, items: o.items, tracking: o.tracking, payStatus: o.payStatus, refunded: o.refunded || 0 })
+const publicOrder = (o) => ({ id: o.id, date: o.date, status: o.status, payment: o.payment, total: o.total, discount: o.discount, items: o.items, tracking: o.tracking, payStatus: o.payStatus, refunded: o.refunded || 0, gifts: Array.isArray(o.customer?.giftPicks) ? o.customer.giftPicks : [] })
 // orders -> public shape, with how much of each online payment has been refunded
 async function publicOrders(c, rows) {
   const list = rows.map(mapOrder)
@@ -353,6 +353,7 @@ async function route(req, res) {
     if (m === 'GET' && seg[0] === 'media' && seg.length >= 3) {
       if (_mem.media.has(seg.slice(1).join('/'))) return sendDataUri(res, '', seg.slice(1).join('/'))
       if (seg[1] === 'b') { const r = await c.execute({ sql: 'SELECT image FROM posts WHERE id=? AND status=\'published\'', args: [Number(seg[2])] }); return sendDataUri(res, r.rows[0]?.image, 'b/' + seg[2]) }
+      if (seg[1] === 'g') { const r = await c.execute({ sql: 'SELECT image FROM free_gifts WHERE id=?', args: [Number(seg[2])] }); return sendDataUri(res, r.rows[0]?.image, 'g/' + seg[2] + '/' + (url.searchParams.get('v') || '')) }
       if (seg[1] === 'c') { const r = await c.execute({ sql: 'SELECT image FROM categories WHERE slug=?', args: [seg[2]] }); return sendDataUri(res, r.rows[0]?.image, 'c/' + seg[2]) }
       if (seg[1] === 'p' && seg.length === 4) {
         const r = await c.execute({ sql: 'SELECT image, images FROM products WHERE id=?', args: [Number(seg[2])] })
@@ -467,8 +468,8 @@ async function route(req, res) {
       const giftN = [499, 999, 1499].filter((n) => subtotal + ship >= n).length
       const wantG = [...new Set((Array.isArray(body.gifts) ? body.gifts : []).map(Number).filter(Number.isFinite))].slice(0, giftN)
       if (wantG.length) {
-        const gr = await c.execute({ sql: `SELECT id,name FROM free_gifts WHERE active=1 AND id IN (${wantG.map(() => '?').join(',')})`, args: wantG })
-        customer = { ...customer, giftPicks: gr.rows.map((r) => ({ id: Number(r.id), name: String(r.name) })) }
+        const gr = await c.execute({ sql: `SELECT id,name,image FROM free_gifts WHERE active=1 AND id IN (${wantG.map(() => '?').join(',')})`, args: wantG })
+        customer = { ...customer, giftPicks: gr.rows.map((r) => ({ id: Number(r.id), name: String(r.name), ...(r.image ? { v: vhash(String(r.image)) } : {}) })) }
       }
       const order = { id: orderId(), date: new Date().toISOString(), status: payment === 'online' ? 'Pending' : 'Processing', payment, total: subtotal - discount + ship, discount, customer, items: lines.map((l) => ({ id: l.p.id, name: l.p.name, qty: l.qty, price: l.p.price, ...(l.color ? { color: l.color } : {}) })), tracking: {} }
       // the full name they gave at checkout becomes their account name

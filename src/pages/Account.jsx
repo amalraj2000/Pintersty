@@ -61,6 +61,12 @@ function ReviewBox({ o, item, onDone }) {
 export function OrderCard({ o, track }) {
   const [rvFor, setRvFor] = useState(null)
   const [thanks, setThanks] = useState(false)
+  const [copiedTrk, setCopiedTrk] = useState(false)
+  const copyTrk = async () => {
+    const t = String(o.tracking?.number || '')
+    try { await navigator.clipboard.writeText(t) } catch { const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy') } catch { /* ignore */ } ta.remove() }
+    setCopiedTrk(true); setTimeout(() => setCopiedTrk(false), 1800)
+  }
   const canReview = !track && o.status === 'Delivered'
   const items = o.items.map((i) => ({ ...i, p: byId(i.id) }))
   return (
@@ -71,8 +77,39 @@ export function OrderCard({ o, track }) {
       </div>
       <div className="oc-pay"><span className={`pay-pill ${payInfo(o).cls}`}>{payInfo(o).label}</span></div>
       {o.status !== 'Cancelled' && <Timeline status={o.status} />}
-      {giftsEarned(o) > 0 && <div className="oc-gift"><Icon n="gift" size={18} sw={1.9} /><span><b>{giftsEarned(o)} free gift{giftsEarned(o) > 1 ? 's' : ''} included 🎁</b><small>Your order value earned {giftsEarned(o)} free gift{giftsEarned(o) > 1 ? 's' : ''}, packed with your parcel.{o.customer?.giftPicks?.length ? ` Your pick: ${o.customer.giftPicks.map((g) => g.name).join(', ')}.` : ''}</small></span></div>}
-      {o.tracking?.number && <div className="oc-track"><Icon n="truck" size={16} /> {o.tracking.courier || 'Courier'} · Tracking no. <b>{o.tracking.number}</b>{o.tracking.note ? ` · ${o.tracking.note}` : ''}</div>}
+      {giftsEarned(o) > 0 && <div className="oc-gift"><Icon n="gift" size={18} sw={1.9} /><span><b>{giftsEarned(o)} free gift{giftsEarned(o) > 1 ? 's' : ''} included 🎁</b><small>Your order value earned {giftsEarned(o)} free gift{giftsEarned(o) > 1 ? 's' : ''}, packed with your parcel.</small></span></div>}
+      {!track && (o.gifts || o.customer?.giftPicks || []).length > 0 && (
+        <div className="oc-gifts" aria-label="Your free gifts">
+          {(o.gifts || o.customer.giftPicks).map((g) => (
+            <div className="oc-gpick" key={g.id}>
+              <span className="oc-gimg"><img src={`/api/media/g/${g.id}${g.v ? `?v=${g.v}` : ''}`} alt="" loading="lazy" onError={(e) => { e.currentTarget.replaceWith(document.createTextNode('🎁')) }} /></span>
+              <span className="oc-gname"><small>Your free gift</small><b>{g.name}</b></span>
+            </div>
+          ))}
+        </div>
+      )}
+      {(o.tracking?.courier || o.tracking?.number || o.tracking?.note) && (
+        <div className="oc-track">
+          <div className="oct-head"><span className="oct-ic"><Icon n="truck" size={18} sw={1.9} /></span><b>Shipment details</b></div>
+          <div className="oct-grid">
+            {o.tracking.courier && <div className="oct-cell"><small>Courier partner</small><strong>{o.tracking.courier}</strong></div>}
+            {o.tracking.number && (
+              <div className="oct-cell">
+                <small>Tracking number</small>
+                <span className="oct-num">
+                  <strong>{o.tracking.number}</strong>
+                  <button type="button" className={`oct-copy${copiedTrk ? ' ok' : ''}`} onClick={copyTrk} aria-label="Copy tracking number">
+                    {copiedTrk
+                      ? <><Icon n="check" size={14} sw={2.4} /> Copied</>
+                      : <><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2.5" /><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15" /></svg> Copy</>}
+                  </button>
+                </span>
+              </div>
+            )}
+          </div>
+          {o.tracking.note && <div className="oct-note"><small>Note from us</small><p>{o.tracking.note}</p></div>}
+        </div>
+      )}
       <div className="oc-items">
         {items.map((i) => (
           <div className="oc-itemwrap" key={i.id + (i.color || "")}>
@@ -416,7 +453,15 @@ export function OrderDetail() {
   const { id } = useParams()
   const { user, orders } = useStore()
   if (!user) return <Navigate to="/" replace />
-  const o = orders.find((x) => String(x.id) === id)
+  const saved = orders.find((x) => String(x.id) === id)
+  // the admin may have added courier / tracking number / a note since the order list was last loaded: fetch the latest when this page opens
+  const [live, setLive] = useState(null)
+  useEffect(() => {
+    let dead = false
+    api('/api/orders/lookup', { method: 'POST', body: { ids: [id] } }).then((r) => { const x = r.orders?.[0]; if (!dead && x) setLive(x) }).catch(() => {})
+    return () => { dead = true }
+  }, [id])
+  const o = saved && live ? { ...saved, status: live.status, tracking: live.tracking, payStatus: live.payStatus, refunded: live.refunded } : saved
   return (
     <div className="container section narrow">
       <Link to="/account?tab=orders" className="od-back"><Icon n="chevR" size={16} sw={2.2} /> My orders</Link>
