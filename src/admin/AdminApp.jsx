@@ -27,7 +27,7 @@ import './admin.css'
 
 const NAV = [
   { group: 'Workspace', links: [['/admin', 'dashboard', 'Overview', null, true], ['/admin/orders', 'orders', 'Orders', 'orders'], ['/admin/transactions', 'transactions', 'Transactions', 'orders'], ['/admin/customers', 'customers', 'Customers', 'orders']] },
-  { group: 'Catalog', links: [['/admin/products', 'products', 'Products', 'products'], ['/admin/categories', 'categories', 'Categories', 'categories'], ['/admin/reviews', 'reviews', 'Reviews', 'reviews'], ['/admin/blog', 'blog', 'Blog', 'blog'], ['/admin/free-gifts', 'products', 'Free gifts', 'products'], ['/admin/coupons', 'coupons', 'Coupons', 'coupons'], ['/admin/subscribers', 'subscribers', 'Sweet drops', 'subscribers']] },
+  { group: 'Catalog', links: [['/admin/products', 'products', 'Products', 'products'], ['/admin/categories', 'categories', 'Categories', 'categories'], ['/admin/reviews', 'reviews', 'Reviews', 'reviews'], ['/admin/blog', 'blog', 'Blog', 'blog'], /* FREE GIFT OFF: ['/admin/free-gifts', 'products', 'Free gifts', 'products'], */ ['/admin/coupons', 'coupons', 'Coupons', 'coupons'], ['/admin/subscribers', 'subscribers', 'Sweet drops', 'subscribers']] },
   { group: 'Manage', links: [['/admin/admins', 'admins', 'Team access', 'super'], ['/admin/settings', 'settings', 'Site settings', 'settings'], ['/admin/profile', 'profile', 'My profile']] },
 ]
 
