@@ -6,6 +6,12 @@ let cache = null
 let inflight = null
 try { cache = JSON.parse(localStorage.getItem(KEY) || 'null') } catch { cache = null }
 
+// the catalog response already carries the gift list: use it, so checkout never needs a request of its own
+export function setGifts(list) {
+  if (!Array.isArray(list)) return
+  cache = list
+  try { localStorage.setItem(KEY, JSON.stringify(cache)) } catch { /* quota */ }
+}
 export const peekGifts = () => (Array.isArray(cache) ? cache : [])
 export function prefetchGifts() {
   if (inflight) return inflight

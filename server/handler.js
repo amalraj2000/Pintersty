@@ -145,6 +145,8 @@ const SETTINGS_SLIM_SQL = `SELECT json_remove(s.value,'$.banners','$.promos') AS
   (SELECT json_group_array(${BN_MARK()}) FROM json_each(CASE WHEN json_valid(s.value) THEN COALESCE(json_extract(s.value,'$.banners'),'[]') ELSE '[]' END) j) AS banners,
   (SELECT json_group_array(${BN_MARK()}) FROM json_each(CASE WHEN json_valid(s.value) THEN COALESCE(json_extract(s.value,'$.promos'),'[]') ELSE '[]' END) j) AS promos,
   json_type(s.value,'$.banners') AS hb, json_type(s.value,'$.promos') AS hp FROM settings s WHERE s.key='site'`
+const FREE_GIFTS_SQL = "SELECT id, name, CASE WHEN image LIKE 'data:%' THEN '__d:'||length(image)||':'||substr(image,-24) ELSE image END AS image FROM free_gifts WHERE active=1 ORDER BY id"
+const mapGifts = (rows) => rows.map((g) => { const im = String(g.image || ''); return { id: Number(g.id), name: String(g.name), image: isMark(im) ? `/api/media/g/${Number(g.id)}?v=${vhash(im)}` : im } })
 async function getCatalogSettings() {
   const r = (await db().execute(SETTINGS_SLIM_SQL)).rows[0]
   const base = r ? JSON.parse(r.value) : {}
@@ -402,15 +404,15 @@ async function route(req, res) {
     }
     if (m === 'GET' && key === 'free-gifts') {
       // the list carries small /api/media/g links (cached for a year, versioned) instead of the photos themselves, and is cached at the edge for 30 s
-      const r = await c.execute("SELECT id, name, CASE WHEN image LIKE 'data:%' THEN '__d:'||length(image)||':'||substr(image,-24) ELSE image END AS image FROM free_gifts WHERE active=1 ORDER BY id")
-      return sendCached(res, { gifts: r.rows.map((g) => { const im = String(g.image || ''); return { id: Number(g.id), name: String(g.name), image: isMark(im) ? `/api/media/g/${Number(g.id)}?v=${vhash(im)}` : im } }) }, 'public, max-age=0, s-maxage=30, stale-while-revalidate=300')
+      const r = await c.execute(FREE_GIFTS_SQL)
+      return sendCached(res, { gifts: mapGifts(r.rows) }, 'public, max-age=0, s-maxage=30, stale-while-revalidate=300')
     }
     if (m === 'GET' && key === 'catalog') {
       if (_mem.cat && Date.now() - _mem.cat.t < 15000) return serveCatalog(req, res, _mem.cat)
       // many shoppers asking at the same moment share ONE rebuild instead of each hitting the database
       if (!_mem.catP) _mem.catP = (async () => {
-        const [cats, prods, revs, settings] = await Promise.all([c.execute(`SELECT ${CATEGORY_COLS} FROM categories WHERE status='active' ORDER BY position`), c.execute(`SELECT ${PRODUCT_COLS} FROM products WHERE status='active'`), c.execute("SELECT * FROM reviews WHERE status='approved' ORDER BY date DESC"), getCatalogSettings()])
-        { const body = JSON.stringify({ categories: cats.rows.map(mapCategory).map(slimCategory), products: prods.rows.map(mapProduct).map(slimProduct), reviews: revs.rows.map(mapReview), settings }); const buf = Buffer.from(body); const entry = (_mem.catStale = globalThis.__ptMem.cat = { t: Date.now(), body: buf, gz: zlib.gzipSync(buf, { level: 6 }), etag: '"' + crypto.createHash('md5').update(buf).digest('hex').slice(0, 16) + '"' }); return entry }
+        const [cats, prods, revs, settings, gifts] = await Promise.all([c.execute(`SELECT ${CATEGORY_COLS} FROM categories WHERE status='active' ORDER BY position`), c.execute(`SELECT ${PRODUCT_COLS} FROM products WHERE status='active'`), c.execute("SELECT * FROM reviews WHERE status='approved' ORDER BY date DESC"), getCatalogSettings(), c.execute(FREE_GIFTS_SQL).catch(() => ({ rows: [] }))])
+        { const body = JSON.stringify({ categories: cats.rows.map(mapCategory).map(slimCategory), products: prods.rows.map(mapProduct).map(slimProduct), reviews: revs.rows.map(mapReview), settings, freeGifts: mapGifts(gifts.rows) }); const buf = Buffer.from(body); const entry = (_mem.catStale = globalThis.__ptMem.cat = { t: Date.now(), body: buf, gz: zlib.gzipSync(buf, { level: 6 }), etag: '"' + crypto.createHash('md5').update(buf).digest('hex').slice(0, 16) + '"' }); return entry }
       })().finally(() => { _mem.catP = null })
       try { return serveCatalog(req, res, await _mem.catP) } catch (e) { if (_mem.catStale) { res.setHeader('X-Stale', '1'); return serveCatalog(req, res, _mem.catStale) } throw e } // database trouble: keep serving the last good catalog
     }

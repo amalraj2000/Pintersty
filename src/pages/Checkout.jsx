@@ -107,7 +107,7 @@ export default function Checkout() {
   const fp = (f) => ({ onBlur: check(f), onChange: live(f), 'aria-invalid': errs[f] ? 'true' : undefined, 'aria-describedby': errs[f] ? `e-${f}` : undefined, className: errs[f] ? 'bad' : undefined })
   const Err = ({ f }) => (errs[f] ? <small className="fld-err" id={`e-${f}`} role="alert">{errs[f]}</small> : null)
 
-  useEffect(() => { if (giftN > 0) prefetchGifts().then((l) => setGiftList(l)) }, [giftN > 0]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (giftN > 0) { setGiftList(peekGifts()); if (!peekGifts().length) prefetchGifts().then((l) => setGiftList(l)) } }, [giftN > 0]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function submit(e) {
     e.preventDefault()
