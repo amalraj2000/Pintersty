@@ -13,8 +13,11 @@ test('Christmas hat shows only from 1 Dec to 31 Dec', () => {
 })
 
 test('logo decoration by date (when no test override is set)', { skip: FORCE_LOGO_SEASON ? 'FORCE_LOGO_SEASON is on for testing' : false }, () => {
+  assert.equal(logoSeason(new Date(2026, 11, 1)), 'xmas')
   assert.equal(logoSeason(new Date(2026, 11, 20)), 'xmas')
-  assert.equal(logoSeason(new Date(2026, 11, 31, 23, 59)), 'xmas')
+  assert.equal(logoSeason(new Date(2026, 11, 25, 23, 59, 59)), 'xmas') // last night with the hat
+  assert.equal(logoSeason(new Date(2026, 11, 26, 0, 0, 0)), null)      // hat is gone on 26 Dec
+  assert.equal(logoSeason(new Date(2026, 11, 31, 23, 59)), null)
   assert.equal(logoSeason(new Date(2027, 0, 1, 0, 0)), 'newyear')
   assert.equal(logoSeason(new Date(2027, 0, 7, 23, 59)), 'newyear')
   assert.equal(logoSeason(new Date(2027, 0, 8)), null)
