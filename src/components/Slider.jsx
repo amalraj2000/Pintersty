@@ -33,10 +33,16 @@ export default function Slider({ children, className = '', auto = 0, drag = fals
     ro?.observe(el)
     const io = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver(([e]) => { visible = e.isIntersecting }) : null
     io?.observe(el)
-    const tick = () => {
-      if (Date.now() > pausedUntil.current && half > el.clientWidth && visible && !document.hidden) {
-        pos += 1.6; if (pos >= half) pos -= half
-        el.scrollLeft = pos; lastSet = pos
+    // time-based motion (same speed on 60 / 90 / 120 Hz screens) with an eased start and stop, so it glides instead of stepping or jerking
+    const SPEED = 110 // px per second
+    let last = 0, v = 0 // v: current speed factor 0..1
+    const tick = (now) => {
+      const dt = last ? Math.min(now - last, 50) : 16; last = now
+      const go = Date.now() > pausedUntil.current && half > el.clientWidth && visible && !document.hidden
+      v += ((go ? 1 : 0) - v) * Math.min(1, dt / 350)
+      if (v > 0.01) {
+        pos += SPEED * v * (dt / 1000); if (pos >= half) pos -= half
+        el.scrollLeft = pos; lastSet = el.scrollLeft
       }
       raf = requestAnimationFrame(tick)
     }
