@@ -114,6 +114,7 @@ const MIGRATIONS = [
   `CREATE TABLE IF NOT EXISTS coupons (code TEXT PRIMARY KEY, type TEXT NOT NULL DEFAULT 'percent', value REAL NOT NULL, min_order REAL DEFAULT 0, max_discount REAL DEFAULT 0, usage_limit INTEGER DEFAULT 0, used INTEGER DEFAULT 0, expires TEXT DEFAULT '', active INTEGER DEFAULT 1, created TEXT)`,
   `ALTER TABLE orders ADD COLUMN pay_status TEXT`,
   `ALTER TABLE orders ADD COLUMN coupon TEXT`,
+  `CREATE TABLE IF NOT EXISTS free_gifts (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, image TEXT DEFAULT '', active INTEGER DEFAULT 1, created TEXT)`,
   `ALTER TABLE orders ADD COLUMN rzp_order_id TEXT`,
   `ALTER TABLE orders ADD COLUMN rzp_payment_id TEXT`,
   `CREATE TABLE IF NOT EXISTS transactions (id TEXT PRIMARY KEY, order_id TEXT, rzp_order_id TEXT, rzp_payment_id TEXT, amount REAL, currency TEXT DEFAULT 'INR', status TEXT DEFAULT 'created', method TEXT DEFAULT '', error TEXT DEFAULT '', created TEXT, paid_at TEXT)`,

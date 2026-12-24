@@ -311,7 +311,25 @@ export default function Orders() {
                       {sel.customer?.email}{sel.customer?.phone ? ` · ${sel.customer.phone}` : ''}<br />
                       {[sel.customer?.address, sel.customer?.apt, sel.customer?.city, sel.customer?.state, sel.customer?.pin].filter(Boolean).join(', ') || 'No address provided'}
                     </p>
-                    {giftsEarned(sel) > 0 && <p className="od-gift">🎁 <b>Free gifts: {giftsEarned(sel)}</b> — add {giftsEarned(sel)} free gift{giftsEarned(sel) > 1 ? 's' : ''} to the parcel.</p>}
+                    {giftsEarned(sel) > 0 && (
+                      <div className="od-gift">
+                        <p>🎁 <b>Free gifts: {giftsEarned(sel)}</b> — add {giftsEarned(sel)} free gift{giftsEarned(sel) > 1 ? 's' : ''} to the parcel.{!sel.customer?.giftPicks?.length && ' (The customer made no choice.)'}</p>
+                        {sel.customer?.giftPicks?.length > 0 && (
+                          <>
+                            <small className="od-gift-h">Customer chose:</small>
+                            <div className="od-gpicks">
+                              {sel.customer.giftPicks.map((g) => (
+                                <button type="button" className="od-gpick" key={g.id} title="View this gift in Free gifts" onClick={() => nav(`/admin/free-gifts?gift=${g.id}`)}>
+                                  <span className="od-gimg"><img src={`/api/media/g/${g.id}${g.v ? `?v=${g.v}` : ''}`} alt="" loading="lazy" onError={(e) => { e.currentTarget.replaceWith(document.createTextNode('🎁')) }} /></span>
+                                  <b>{g.name}</b>
+                                  <Svg n="view" size={14} />
+                                </button>
+                              ))}
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </section>
 

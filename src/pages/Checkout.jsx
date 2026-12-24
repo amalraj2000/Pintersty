@@ -4,7 +4,7 @@ import Logo from '../components/Logo.jsx'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
 import { useStore } from '../context/Store.jsx'
-import { FREE_SHIP, SHIP_FEE, deliveryDays, money, settings } from '../data/products.js'
+import { FREE_SHIP, SHIP_FEE, deliveryDays, money, settings, giftCount, giftBase } from '../data/products.js'
 import GiftOffer from '../components/GiftOffer.jsx'
 import { rules, validateCheckout } from '../data/validate.js'
 import { api } from '../api.js'
@@ -44,6 +44,9 @@ export default function Checkout() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [placed, setPlaced] = useState(null)
+  const [giftList, setGiftList] = useState([]) // free gifts the admin offers
+  const [giftOpen, setGiftOpen] = useState(true) // the gift section can be folded away and opened again
+  const [gifts, setGifts] = useState([]) // ids of the free gifts the customer picked
   const navigate = useNavigate()
   const [code, setCode] = useState('')
   const [errs, setErrs] = useState({})
@@ -85,6 +88,8 @@ export default function Checkout() {
   // the cart changed: re-check an applied code so the discount stays right
   useEffect(() => { if (applied) applyCode(true) }, [subtotal])
   const shipping = subtotal === 0 || subtotal >= FREE_SHIP ? 0 : SHIP_FEE
+  const giftN = giftCount(giftBase(subtotal)) // free gifts earned by this cart
+  const toggleGift = (id) => setGifts((g) => (g.includes(id) ? g.filter((x) => x !== id) : g.length < giftN ? [...g, id] : g))
 
 
 
@@ -100,6 +105,8 @@ export default function Checkout() {
   const live = (f) => (e) => { if (errs[f] && !rules[f](e.target.value)) setErrs(({ [f]: _, ...r }) => r) }
   const fp = (f) => ({ onBlur: check(f), onChange: live(f), 'aria-invalid': errs[f] ? 'true' : undefined, 'aria-describedby': errs[f] ? `e-${f}` : undefined, className: errs[f] ? 'bad' : undefined })
   const Err = ({ f }) => (errs[f] ? <small className="fld-err" id={`e-${f}`} role="alert">{errs[f]}</small> : null)
+
+  useEffect(() => { if (giftN > 0 && !giftList.length) api('/api/free-gifts').then((r) => setGiftList(r.gifts || [])).catch(() => {}) }, [giftN > 0]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function submit(e) {
     e.preventDefault()
@@ -117,7 +124,7 @@ export default function Checkout() {
     setError('')
     try {
       idemRef.current ||= (crypto.randomUUID?.() || String(Date.now()) + Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9_-]/g, '')
-      const order = await placeOrder({ idempotencyKey: idemRef.current, customer: v.customer, payment: v.payment, code: v.code, addressId: typeof sel === 'number' ? sel : null })
+      const order = await placeOrder({ idempotencyKey: idemRef.current, customer: v.customer, payment: v.payment, code: v.code, addressId: typeof sel === 'number' ? sel : null, gifts: gifts.slice(0, giftN), giftPicks: giftList.filter((p) => gifts.slice(0, giftN).includes(p.id)).map((p) => ({ id: p.id, name: p.name })) })
       if (order.pay) {
         // online: open Razorpay; the order is confirmed only after its signed reply is verified by our server
         await loadRazorpay()
@@ -225,13 +232,37 @@ export default function Checkout() {
               </>) })()}
             </div>
           </fieldset>
+          <GiftOffer subtotal={subtotal} inline className="co-gift-offer" />
+          {giftN > 0 && giftList.length > 0 && (
+            <fieldset className={`gift-pick${giftOpen ? ' open' : ''}`}>
+              <legend>
+                <button type="button" className="gp-toggle" aria-expanded={giftOpen} aria-controls="gp-body" onClick={() => setGiftOpen((o) => !o)}>
+                  <span>Choose your free gift{giftN > 1 ? 's' : ''}</span>
+                  <span className="gp-count">{Math.min(gifts.length, giftN)}/{giftN}</span>
+                  <Icon n="chevD" size={18} sw={2.4} />
+                </button>
+              </legend>
+              <div id="gp-body" className="gp-collapse" aria-hidden={!giftOpen} {...(giftOpen ? {} : { inert: '' })}>
+              <div className="gp-inner">
+              <p className="muted gp-note">You earned {giftN} free gift{giftN > 1 ? 's' : ''}. Picked <b>{Math.min(gifts.length, giftN)}</b> of {giftN}.</p>
+              <div className="gp-grid">
+                {giftList.map((p) => { const on = gifts.slice(0, giftN).includes(p.id); const img = p.image; return (
+                  <button type="button" key={p.id} className={`gp-item${on ? ' on' : ''}`} aria-pressed={on} onClick={() => toggleGift(p.id)}>
+                    <span className="gp-img">{img ? <img src={img} alt="" loading="lazy" /> : <span>🎁</span>}{on && <i className="gp-tick">✓</i>}</span>
+                    <span className="gp-name">{p.name}</span>
+                  </button>) })}
+              </div>
+              </div>
+              </div>
+            </fieldset>
+          )}
           <fieldset><legend>Payment</legend>
             {settings.codEnabled !== false && <label className="radio"><input type="radio" name="payment" value="cod" defaultChecked /> Cash on delivery</label>}
             {onlineOn && <label className="radio"><input type="radio" name="payment" value="online" defaultChecked={settings.codEnabled === false} /> Pay online (UPI, cards, netbanking, wallets)</label>}
             {settings.codEnabled === false && !onlineOn && <p className="muted" style={{ margin: 0 }}>Online payment is loading… if it does not appear, please try again in a moment.</p>}
           </fieldset>
         </div>
-        <aside className="summary"><h2>Order summary</h2><GiftOffer subtotal={subtotal} />{lines.map(({ product, qty, color }) => <div className="row" key={product.id + '|' + (color || '')}><span>{product.name}{color ? ` (${color})` : ''} × {qty}</span><b className="pr">{money(product.price * qty)}</b></div>)}<div className="row"><span>Subtotal</span><b className="pr">{money(subtotal)}</b></div><div className="row"><span>Shipping</span><b className={`pr${shipping ? '' : ' free-ship'}`}>{shipping ? money(shipping) : 'Free'}</b></div>{deliveryDays() && <div className="row"><span>Delivery</span><b className="pr">{deliveryDays()}</b></div>}{discount > 0 && <div className="row disc-row" key={applied.code}><span>Discount ({applied.code})</span><b className="pr">−<Roll value={discount} /></b></div>}<div className="row total"><span>Total</span><b className="pr tot-tick" key={subtotal - discount + shipping}><Roll value={subtotal - discount + shipping} /></b></div>{discount > 0 && <div className="saved-ribbon" key={'sv' + applied.code} role="status"><span aria-hidden="true">🎉</span> You saved <b><Roll value={discount} /></b> with {applied.code}<span className="shine" aria-hidden="true" /></div>}{discount > 0 && <span className="cf-wrap" key={'cf' + applied.code} aria-hidden="true">{Array.from({ length: 26 }, (_, i) => <i key={i} style={{ '--x': `${(i * 37) % 100}%`, '--d': `${(i % 7) * 70}ms`, '--h': `${(i * 53) % 360}`, '--r': `${(i * 67) % 360}deg`, '--s': `${5 + (i % 4) * 2}px` }} />)}</span>}<label>Discount code<span className="cp-row"><input name="code" value={code} maxLength={20} onChange={(e) => { setCode(e.target.value.toUpperCase()); setApplied(null); setApplyMsg(''); live('code')(e) }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applyCode() } }} onBlur={check('code')} aria-invalid={errs.code ? 'true' : undefined} className={errs.code ? 'bad' : undefined} placeholder="Optional" autoCapitalize="characters" /><button type="button" className="btn ghost sm" onClick={() => applyCode()} disabled={applying || !code.trim()}>{applying ? 'Checking…' : applied ? 'Applied ✓' : 'Apply'}</button></span><Err f="code" />{applyMsg && <small className={`cp-msg ${applied ? 'ok pop' : 'bad shake'}`} role="status" key={applyMsg}>{applied && <span className="cp-burst" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i key={i} style={{ '--a': `${i * 36}deg`, '--h': `${(i * 37) % 360}` }} />)}</span>}{applyMsg}</small>}</label>{error && <p role="alert" className="error">{error}</p>}<div className="co-btns"><Link className="btn ghost co-ret" to="/cart">← Return to cart</Link><button type="button" className="co-total" onClick={() => document.querySelector('.summary h2')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><b className="tabular-nums pr">{money(subtotal - discount + shipping)}</b><span>{discount > 0 ? `${money(discount)} off · ` : ''}View price details</span></button><button className="btn" disabled={busy}>{busy ? 'Placing order…' : 'Place order'}</button></div></aside>
+        <aside className="summary"><h2>Order summary</h2>{lines.map(({ product, qty, color }) => <div className="row" key={product.id + '|' + (color || '')}><span>{product.name}{color ? ` (${color})` : ''} × {qty}</span><b className="pr">{money(product.price * qty)}</b></div>)}<div className="row"><span>Subtotal</span><b className="pr">{money(subtotal)}</b></div><div className="row"><span>Shipping</span><b className={`pr${shipping ? '' : ' free-ship'}`}>{shipping ? money(shipping) : 'Free'}</b></div>{deliveryDays() && <div className="row"><span>Delivery</span><b className="pr">{deliveryDays()}</b></div>}{discount > 0 && <div className="row disc-row" key={applied.code}><span>Discount ({applied.code})</span><b className="pr">−<Roll value={discount} /></b></div>}<div className="row total"><span>Total</span><b className="pr tot-tick" key={subtotal - discount + shipping}><Roll value={subtotal - discount + shipping} /></b></div>{discount > 0 && <div className="saved-ribbon" key={'sv' + applied.code} role="status"><span aria-hidden="true">🎉</span> You saved <b><Roll value={discount} /></b> with {applied.code}<span className="shine" aria-hidden="true" /></div>}{discount > 0 && <span className="cf-wrap" key={'cf' + applied.code} aria-hidden="true">{Array.from({ length: 26 }, (_, i) => <i key={i} style={{ '--x': `${(i * 37) % 100}%`, '--d': `${(i % 7) * 70}ms`, '--h': `${(i * 53) % 360}`, '--r': `${(i * 67) % 360}deg`, '--s': `${5 + (i % 4) * 2}px` }} />)}</span>}<label>Discount code<span className="cp-row"><input name="code" value={code} maxLength={20} onChange={(e) => { setCode(e.target.value.toUpperCase()); setApplied(null); setApplyMsg(''); live('code')(e) }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applyCode() } }} onBlur={check('code')} aria-invalid={errs.code ? 'true' : undefined} className={errs.code ? 'bad' : undefined} placeholder="Optional" autoCapitalize="characters" /><button type="button" className="btn ghost sm" onClick={() => applyCode()} disabled={applying || !code.trim()}>{applying ? 'Checking…' : applied ? 'Applied ✓' : 'Apply'}</button></span><Err f="code" />{applyMsg && <small className={`cp-msg ${applied ? 'ok pop' : 'bad shake'}`} role="status" key={applyMsg}>{applied && <span className="cp-burst" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i key={i} style={{ '--a': `${i * 36}deg`, '--h': `${(i * 37) % 360}` }} />)}</span>}{applyMsg}</small>}</label>{error && <p role="alert" className="error">{error}</p>}<div className="co-btns"><Link className="btn ghost co-ret" to="/cart">← Return to cart</Link><button type="button" className="co-total" onClick={() => document.querySelector('.summary h2')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><b className="tabular-nums pr">{money(subtotal - discount + shipping)}</b><span>{discount > 0 ? `${money(discount)} off · ` : ''}View price details</span></button><button className="btn" disabled={busy}>{busy ? 'Placing order…' : 'Place order'}</button></div></aside>
       </form>
     </section>
     </>

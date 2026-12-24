@@ -253,7 +253,7 @@ label input.bad,label textarea.bad,.summary input.bad{border-color:#e5484d!impor
 @media(prefers-reduced-motion:reduce){.saved-ribbon,.saved-ribbon>span,.saved-ribbon .shine{animation:none}.cf-wrap{display:none}}
 
 /* phones: the summary is not sticky, so make it the anchor the confetti falls inside (top to bottom) */
-@media(max-width:1023px){.summary{position:relative}}
+@media(max-width:1023px){.summary{position:relative;top:0}}
 
 /* Razorpay window: fill the real visible screen on phones/tablets (100dvh follows the browser bar) and respect notches */
 .razorpay-container{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;z-index:2147483647!important}
@@ -290,3 +290,7 @@ body.rzp-open{overflow:hidden;touch-action:none}
 
 /* "Free" shipping shows in green */
 .free-ship{color:#1f9d55!important}
+.co-gift-offer{margin:0 0 16px}
+.gift-offer.co-gift-offer,.gift-offer.done.co-gift-offer{background:#fff;box-shadow:var(--shadow-s)}
+.co-gift-offer .go-ic{background:#ffe9f2;box-shadow:none}
+.co-gift-offer .go-bar{background:#ffe0ee}

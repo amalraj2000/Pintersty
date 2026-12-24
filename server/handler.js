@@ -264,7 +264,7 @@ async function refundPayment(c, me, tx, rawAmount, rawReason) {
 }
 
 const orderId = () => 'PT' + String(Math.floor(1e6 + Math.random() * 9e6))
-const publicOrder = (o) => ({ id: o.id, date: o.date, status: o.status, payment: o.payment, total: o.total, discount: o.discount, items: o.items, tracking: o.tracking, payStatus: o.payStatus, refunded: o.refunded || 0 })
+const publicOrder = (o) => ({ id: o.id, date: o.date, status: o.status, payment: o.payment, total: o.total, discount: o.discount, items: o.items, tracking: o.tracking, payStatus: o.payStatus, refunded: o.refunded || 0, gifts: Array.isArray(o.customer?.giftPicks) ? o.customer.giftPicks : [] })
 // orders -> public shape, with how much of each online payment has been refunded
 async function publicOrders(c, rows) {
   const list = rows.map(mapOrder)
@@ -329,6 +329,10 @@ async function route(req, res) {
 
     // ---------- public
     if (m === 'GET' && key === 'health') return send(res, 200, { ok: true })
+    if (m === 'GET' && key === 'free-gifts') {
+      const r = await c.execute("SELECT id,name,image FROM free_gifts WHERE active=1 ORDER BY id")
+      return send(res, 200, { gifts: r.rows.map((g) => ({ id: Number(g.id), name: String(g.name), image: String(g.image || '') })) })
+    }
     if (m === 'GET' && key === 'catalog') {
       if (_mem.cat && Date.now() - _mem.cat.t < 15000) return serveCatalog(req, res, _mem.cat)
       // many shoppers asking at the same moment share ONE rebuild instead of each hitting the database
@@ -373,6 +377,7 @@ async function route(req, res) {
       if (_mem.media.has(seg.slice(1).join('/'))) return sendDataUri(res, '', seg.slice(1).join('/'))
       if (seg[1] === 'b') { const r = await c.execute({ sql: 'SELECT image FROM posts WHERE id=? AND status=\'published\'', args: [Number(seg[2])] }); return sendDataUri(res, r.rows[0]?.image, 'b/' + seg[2]) }
       if (seg[1] === 's' && (seg[2] === 'banners' || seg[2] === 'promos') && seg.length === 4) { const st = await getSettings(); return sendDataUri(res, st[seg[2]]?.[Number(seg[3])]?.image, 's/' + seg[2] + '/' + seg[3]) }
+      if (seg[1] === 'g') { const r = await c.execute({ sql: 'SELECT image FROM free_gifts WHERE id=?', args: [Number(seg[2])] }); return sendDataUri(res, r.rows[0]?.image, 'g/' + seg[2] + '/' + (url.searchParams.get('v') || '')) }
       if (seg[1] === 'c') { const r = await c.execute({ sql: 'SELECT image FROM categories WHERE slug=?', args: [seg[2]] }); return sendDataUri(res, r.rows[0]?.image, 'c/' + seg[2]) }
       if (seg[1] === 'p' && seg.length === 4) {
         const r = await c.execute({ sql: 'SELECT image, images FROM products WHERE id=?', args: [Number(seg[2])] })
@@ -483,6 +488,13 @@ async function route(req, res) {
       const shipFee = Math.max(0, Number(settings.shipFee) || 0)
       const ship = subtotal >= freeShip ? 0 : shipFee
       if (!(subtotal - discount + ship > 0)) fail(400, 'This order total is not valid. Please review your cart.')
+      // free gifts: ₹499 -> 1, ₹999 -> 2, ₹1499 -> 3 (order value incl. shipping); the picks must be active free gifts (admin > Free gifts) and are kept with the customer details
+      const giftN = [499, 999, 1499].filter((n) => subtotal + ship >= n).length
+      const wantG = [...new Set((Array.isArray(body.gifts) ? body.gifts : []).map(Number).filter(Number.isFinite))].slice(0, giftN)
+      if (wantG.length) {
+        const gr = await c.execute({ sql: `SELECT id,name,image FROM free_gifts WHERE active=1 AND id IN (${wantG.map(() => '?').join(',')})`, args: wantG })
+        customer = { ...customer, giftPicks: gr.rows.map((r) => ({ id: Number(r.id), name: String(r.name), ...(r.image ? { v: vhash(String(r.image)) } : {}) })) }
+      }
       const order = { id: orderId(), date: new Date().toISOString(), status: payment === 'online' ? 'Pending' : 'Processing', payment, total: subtotal - discount + ship, discount, customer, items: lines.map((l) => ({ id: l.p.id, name: l.p.name, qty: l.qty, price: l.p.price, ...(l.color ? { color: l.color } : {}) })), tracking: {} }
       // the full name they gave at checkout becomes their account name
       // these two small writes run alongside the order write instead of before it (faster checkout); awaited before we answer
@@ -805,6 +817,24 @@ async function route(req, res) {
         if (!tx) fail(409, 'There is no online payment left to refund for this order.')
         return send(res, 200, await refundPayment(c, me, tx, undefined, 'Order cancelled'))
       }
+      if (m === 'GET' && key === 'admin/free-gifts') {
+        await need('products')
+        const r = await c.execute('SELECT * FROM free_gifts ORDER BY id DESC')
+        return send(res, 200, { gifts: r.rows.map((g) => ({ id: Number(g.id), name: String(g.name), image: String(g.image || ''), active: !!g.active })) })
+      }
+      if ((m === 'POST' && key === 'admin/free-gifts') || (m === 'PUT' && seg[1] === 'free-gifts' && seg[2])) {
+        await need('products')
+        const name = String(body?.name || '').trim().slice(0, 80)
+        const image = String(body?.image || '')
+        if (!name) fail(400, 'Please enter the gift name.')
+        if (image && !/^(data:image\/|https?:\/\/|\/)/.test(image)) fail(400, 'That image is not valid.')
+        if (image.length > 400000) fail(400, 'That image is too large. Use a smaller one.')
+        const active = body?.active === false ? 0 : 1
+        if (m === 'POST') await c.execute({ sql: 'INSERT INTO free_gifts (name,image,active,created) VALUES (?,?,?,?)', args: [name, image, active, new Date().toISOString()] })
+        else await c.execute({ sql: 'UPDATE free_gifts SET name=?, image=?, active=? WHERE id=?', args: [name, image, active, Number(seg[2])] })
+        return send(res, 200, { ok: true })
+      }
+      if (m === 'DELETE' && seg[1] === 'free-gifts' && seg[2]) { await need('products'); await c.execute({ sql: 'DELETE FROM free_gifts WHERE id=?', args: [Number(seg[2])] }); return send(res, 200, { ok: true }) }
       if (m === 'GET' && key === 'admin/coupons') {
         await need('coupons')
         const r = await c.execute('SELECT * FROM coupons ORDER BY created DESC, code')
