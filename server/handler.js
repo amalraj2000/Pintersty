@@ -7,6 +7,8 @@ import { okImage, okLink, weakPassword, fingerprint, throttled, noteFail, clearF
 import { rzpEnabled, rzpKeyId, createRzpOrder, fetchRzpPayment, refundRzpPayment, verifyPaymentSignature, verifyWebhookSignature } from './razorpay.js'
 import { parseVideo } from '../src/data/video.js'
 import { verifyGoogleIdToken } from './googleToken.js'
+import { siteBase, originBase, injectHead, robotsTxt, sitemapXml, noscriptBody } from './seo.js'
+import { metaFor } from '../src/data/seoShared.js'
 import { mapCoupon, couponDiscount, couponLabel, cleanCouponBody } from './coupons.js'
 import { validateCheckout, validateAddress, rules, cleanPhone } from '../src/data/validate.js'
 
@@ -287,7 +289,7 @@ let _inflight = 0
 const busy = (res, code, msg) => { if (res.headersSent) return; res.statusCode = code; res.setHeader('Content-Type', 'application/json'); res.setHeader('Retry-After', '2'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify({ error: msg })) }
 export default async function handler(req, res) {
   // never shed: memory-served hot paths, and placing an order (the most valuable request). Browsing/search/lookup requests are shed first.
-  const cheap = /^\/api\/(health|catalog|media\/)/.test(String(req.url || '')) || (req.method === 'POST' && /^\/api\/orders(\?|$)/.test(String(req.url || '')))
+  const cheap = /^\/api\/(health|catalog|media\/|seo|sitemap|robots)/.test(String(req.url || '')) || (req.method === 'POST' && /^\/api\/orders(\?|$)/.test(String(req.url || '')))
   if (!cheap && _inflight >= MAX_INFLIGHT()) return busy(res, 503, 'We are very busy right now. Please try again in a moment.')
   if (!cheap) _inflight++ // orders and memory-served paths have their own lane: a queue of slow orders must never crowd out browsing
   let timer
@@ -304,6 +306,11 @@ async function route(req, res) {
     await ensure()
     const url = new URL(req.url, 'http://x')
     const seg = url.pathname.replace(/^\/api\/?/, '').split('/').filter(Boolean)
+    { // Vercel rewrites for /robots.txt, /sitemap.xml and crawler page requests arrive as ?seo=robots|sitemap|page&p=/the/page
+      const q = url.searchParams.get('seo')
+      if (q === 'robots' || q === 'sitemap') seg.splice(0, seg.length, q)
+      else if (q === 'page') seg.splice(0, seg.length, 'seo', ...String(url.searchParams.get('p') || '/').split('/').filter(Boolean))
+    }
     const m = req.method
     let body = m === 'GET' || m === 'DELETE' ? {} : await readBody(req, seg[0] === 'admin' ? 8e6 : 262144)
     const c = db()
@@ -329,9 +336,74 @@ async function route(req, res) {
 
     // ---------- public
     if (m === 'GET' && key === 'health') return send(res, 200, { ok: true })
+    // ---------- SEO: robots.txt, sitemap.xml and per-page tags in the first HTML (Vercel rewrites these URLs here)
+    if (m === 'GET' && key === 'robots') { res.statusCode = 200; res.setHeader('Content-Type', 'text/plain; charset=utf-8'); res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=3600'); return res.end(robotsTxt(siteBase(req))) }
+    if (m === 'GET' && key === 'sitemap') {
+      const base = siteBase(req)
+      const ck = 'seo:sitemap:' + base
+      let hit = _mem.lists.get(ck)
+      if (!hit || Date.now() - hit.t > 300000) {
+        const [ps, cs, bs] = await Promise.all([
+          c.execute("SELECT p.handle FROM products p JOIN categories c ON c.slug=p.category WHERE p.status='active' AND c.status='active' ORDER BY p.id DESC"),
+          c.execute("SELECT slug FROM categories WHERE status='active' ORDER BY position"),
+          c.execute("SELECT slug, date FROM posts WHERE status='published' ORDER BY date DESC").catch(() => ({ rows: [] })),
+        ])
+        const entries = [
+          { path: '/', freq: 'daily', priority: '1.0' },
+          ...['all', 'new-arrivals', 'best-sellers', 'gift-picks'].map((x) => ({ path: '/collections/' + x, freq: 'daily', priority: '0.8' })),
+          ...cs.rows.map((r) => ({ path: '/collections/' + encodeURIComponent(r.slug), freq: 'weekly', priority: '0.8' })),
+          ...ps.rows.map((r) => ({ path: '/products/' + encodeURIComponent(r.handle), freq: 'weekly', priority: '0.7' })),
+          { path: '/blog', freq: 'weekly', priority: '0.5' },
+          ...bs.rows.map((r) => ({ path: '/blog/' + encodeURIComponent(r.slug), lastmod: r.date, freq: 'monthly', priority: '0.5' })),
+          ...['/about', '/contact', '/faq', '/policies/shipping', '/policies/returns', '/policies/privacy', '/policies/terms'].map((x) => ({ path: x, freq: 'yearly', priority: '0.3' })),
+        ]
+        hit = { t: Date.now(), body: sitemapXml(base, entries) }; _mem.lists.set(ck, hit)
+      }
+      res.statusCode = 200; res.setHeader('Content-Type', 'application/xml; charset=utf-8'); res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=900, stale-while-revalidate=3600'); return res.end(hit.body)
+    }
+    if (m === 'GET' && seg[0] === 'seo') {
+      const base = siteBase(req)
+      const path = '/' + seg.slice(1).map((x) => decodeURIComponent(x)).join('/')
+      const ck = 'seo:' + base + path
+      let hit = _mem.lists.get(ck)
+      if (!hit || Date.now() - hit.t > 120000) {
+        let tpl = _mem.tpl
+        if (!tpl || Date.now() - tpl.t > 300000) {
+          try { const r = await fetch(originBase(req) + '/index.html', { signal: AbortSignal.timeout(4000), headers: { 'x-seo-fetch': '1' } }); const txt = await r.text(); if (r.ok && /<div id="root"/.test(txt)) tpl = _mem.tpl = { t: Date.now(), html: txt } } catch { /* keep the last good copy */ }
+        }
+        if (!tpl) { res.statusCode = 503; res.setHeader('Retry-After', '5'); res.setHeader('Content-Type', 'text/plain'); return res.end('Please try again in a moment.') }
+        const settings = await getSettings(false)
+        const ctx = { path, base, settings }
+        let mm
+        if ((mm = /^\/products\/([^/]+)$/.exec(path))) {
+          const r = await c.execute({ sql: `SELECT ${PRODUCT_COLS} FROM products WHERE handle=? AND status='active'`, args: [mm[1]] })
+          if (r.rows[0]) {
+            const prod = slimProduct(mapProduct(r.rows[0]))
+            const [cat, rv] = await Promise.all([c.execute({ sql: `SELECT ${CATEGORY_COLS} FROM categories WHERE slug=? AND status='active'`, args: [prod.category] }), c.execute({ sql: "SELECT COUNT(*) n, AVG(rating) a FROM reviews WHERE product_id=? AND status='approved'", args: [prod.id] })])
+            if (cat.rows[0]) { ctx.product = prod; ctx.category = mapCategory(cat.rows[0]); ctx.rating = { n: Number(rv.rows[0]?.n || 0), avg: Number(rv.rows[0]?.a || 0) } }
+          }
+        } else if ((mm = /^\/collections\/([^/]+)$/.exec(path))) {
+          const slug = mm[1]
+          const filter = { all: '', 'new-arrivals': 'AND fresh=1', 'best-sellers': 'AND bestseller=1', 'gift-picks': 'AND gift=1' }[slug]
+          if (filter === undefined) { const r = await c.execute({ sql: `SELECT ${CATEGORY_COLS} FROM categories WHERE slug=? AND status='active'`, args: [slug] }); if (r.rows[0]) ctx.category = slimCategory(mapCategory(r.rows[0])) }
+          if (filter !== undefined || ctx.category) { const pr = await c.execute(filter !== undefined ? `SELECT handle,name FROM products WHERE status='active' ${filter} ORDER BY id DESC LIMIT 24` : { sql: "SELECT handle,name FROM products WHERE status='active' AND category=? ORDER BY id DESC LIMIT 24", args: [slug] }); ctx.products = pr.rows.map((x) => ({ handle: x.handle, name: x.name })) }
+        } else if ((mm = /^\/blog\/([^/]+)$/.exec(path))) {
+          const r = await c.execute({ sql: "SELECT * FROM posts WHERE status='published' AND slug=?", args: [mm[1]] })
+          ctx.post = r.rows[0] ? slimPost(mapPost(r.rows[0])) : null
+        }
+        const meta = metaFor(ctx)
+        hit = { t: Date.now(), status: meta.status, body: injectHead(tpl.html, meta, noscriptBody(meta)) }
+        _mem.lists.set(ck, hit)
+      }
+      res.statusCode = hit.status || 200
+      res.setHeader('Content-Type', 'text/html; charset=utf-8')
+      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=3600')
+      return res.end(hit.body)
+    }
     if (m === 'GET' && key === 'free-gifts') {
-      const r = await c.execute("SELECT id,name,image FROM free_gifts WHERE active=1 ORDER BY id")
-      return send(res, 200, { gifts: r.rows.map((g) => ({ id: Number(g.id), name: String(g.name), image: String(g.image || '') })) })
+      // the list carries small /api/media/g links (cached for a year, versioned) instead of the photos themselves, and is cached at the edge for 30 s
+      const r = await c.execute("SELECT id, name, CASE WHEN image LIKE 'data:%' THEN '__d:'||length(image)||':'||substr(image,-24) ELSE image END AS image FROM free_gifts WHERE active=1 ORDER BY id")
+      return sendCached(res, { gifts: r.rows.map((g) => { const im = String(g.image || ''); return { id: Number(g.id), name: String(g.name), image: isMark(im) ? `/api/media/g/${Number(g.id)}?v=${vhash(im)}` : im } }) }, 'public, max-age=0, s-maxage=30, stale-while-revalidate=300')
     }
     if (m === 'GET' && key === 'catalog') {
       if (_mem.cat && Date.now() - _mem.cat.t < 15000) return serveCatalog(req, res, _mem.cat)

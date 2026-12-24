@@ -7,6 +7,7 @@ import Footer from './components/Footer.jsx'
 import CartDrawer from './components/CartDrawer.jsx'
 import AuthModal from './components/AuthModal.jsx'
 import { PageLoader, PageSkeleton } from './components/Skeleton.jsx'
+import { RouteSeo } from './seo.jsx'
 import { useStore } from './context/Store.jsx'
 import { settings } from './data/products.js'
 import { Icon } from './components/Icons.jsx'
@@ -55,7 +56,7 @@ function RouteProgress({ pathname }) {
   return <div className="route-bar" aria-hidden="true" />
 }
 
-export default function App({ ready = true }) {
+export default function App({ ready = true, catalogVersion = 0 }) {
   const { pathname } = useLocation()
   const { toast, dismissToast } = useStore()
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
@@ -110,6 +111,7 @@ export default function App({ ready = true }) {
   return (
     <>
       <RouteProgress pathname={pathname} />
+      <RouteSeo version={ready ? catalogVersion : -1} />
       {!ready && <PageLoader full />}
       {!bare && <Header />}
       <main key={pathname} className="page-in">

@@ -1,6 +1,113 @@
 {
   "rewrites": [
     {
+      "source": "/robots.txt",
+      "destination": "/api/index.js?seo=robots"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/index.js?seo=sitemap"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(googlebot|bingbot|slurp|duckduckbot|baiduspider|yandex|facebookexternalhit|facebot|twitterbot|whatsapp|telegrambot|linkedinbot|pinterest|slackbot|discordbot|applebot|embedly|skypeuripreview|redditbot).*"
+        }
+      ],
+      "destination": "/api/index.js?seo=page&p=/"
+    },
+    {
+      "source": "/products/:handle",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(googlebot|bingbot|slurp|duckduckbot|baiduspider|yandex|facebookexternalhit|facebot|twitterbot|whatsapp|telegrambot|linkedinbot|pinterest|slackbot|discordbot|applebot|embedly|skypeuripreview|redditbot).*"
+        }
+      ],
+      "destination": "/api/index.js?seo=page&p=/products/:handle"
+    },
+    {
+      "source": "/collections/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(googlebot|bingbot|slurp|duckduckbot|baiduspider|yandex|facebookexternalhit|facebot|twitterbot|whatsapp|telegrambot|linkedinbot|pinterest|slackbot|discordbot|applebot|embedly|skypeuripreview|redditbot).*"
+        }
+      ],
+      "destination": "/api/index.js?seo=page&p=/collections/:slug"
+    },
+    {
+      "source": "/blog",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(googlebot|bingbot|slurp|duckduckbot|baiduspider|yandex|facebookexternalhit|facebot|twitterbot|whatsapp|telegrambot|linkedinbot|pinterest|slackbot|discordbot|applebot|embedly|skypeuripreview|redditbot).*"
+        }
+      ],
+      "destination": "/api/index.js?seo=page&p=/blog"
+    },
+    {
+      "source": "/blog/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(googlebot|bingbot|slurp|duckduckbot|baiduspider|yandex|facebookexternalhit|facebot|twitterbot|whatsapp|telegrambot|linkedinbot|pinterest|slackbot|discordbot|applebot|embedly|skypeuripreview|redditbot).*"
+        }
+      ],
+      "destination": "/api/index.js?seo=page&p=/blog/:slug"
+    },
+    {
+      "source": "/about",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(googlebot|bingbot|slurp|duckduckbot|baiduspider|yandex|facebookexternalhit|facebot|twitterbot|whatsapp|telegrambot|linkedinbot|pinterest|slackbot|discordbot|applebot|embedly|skypeuripreview|redditbot).*"
+        }
+      ],
+      "destination": "/api/index.js?seo=page&p=/about"
+    },
+    {
+      "source": "/contact",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(googlebot|bingbot|slurp|duckduckbot|baiduspider|yandex|facebookexternalhit|facebot|twitterbot|whatsapp|telegrambot|linkedinbot|pinterest|slackbot|discordbot|applebot|embedly|skypeuripreview|redditbot).*"
+        }
+      ],
+      "destination": "/api/index.js?seo=page&p=/contact"
+    },
+    {
+      "source": "/faq",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(googlebot|bingbot|slurp|duckduckbot|baiduspider|yandex|facebookexternalhit|facebot|twitterbot|whatsapp|telegrambot|linkedinbot|pinterest|slackbot|discordbot|applebot|embedly|skypeuripreview|redditbot).*"
+        }
+      ],
+      "destination": "/api/index.js?seo=page&p=/faq"
+    },
+    {
+      "source": "/policies/:kind",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(googlebot|bingbot|slurp|duckduckbot|baiduspider|yandex|facebookexternalhit|facebot|twitterbot|whatsapp|telegrambot|linkedinbot|pinterest|slackbot|discordbot|applebot|embedly|skypeuripreview|redditbot).*"
+        }
+      ],
+      "destination": "/api/index.js?seo=page&p=/policies/:kind"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "/api/index.js"
     },

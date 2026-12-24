@@ -1,3 +1,5 @@
+import { metaFor } from '../data/seoShared.js'
+import { usePageSeo } from '../seo.jsx'
 import { useState } from 'react'
 import { Reveal } from '../components/hooks.jsx'
 import { Link, useParams } from 'react-router-dom'
@@ -204,6 +206,7 @@ export function Blog() {
 export function BlogPost() {
   const { slug } = useParams()
   const posts = usePosts()
+  usePageSeo(posts === null ? null : metaFor({ path: '/blog/' + slug, base: window.location.origin, post: posts.find((item) => item.slug === slug) || null, settings }))
   if (posts === null) return <section className="container section st"><div className="narrow"><div className="post card sk-post" aria-hidden="true" /></div></section>
   const post = posts.find((item) => item.slug === slug)
   if (!post) return <NotFound />

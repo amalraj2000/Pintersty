@@ -8,6 +8,7 @@ import { FREE_SHIP, SHIP_FEE, deliveryDays, money, settings, giftCount, giftBase
 import GiftOffer from '../components/GiftOffer.jsx'
 import { rules, validateCheckout } from '../data/validate.js'
 import { api } from '../api.js'
+import { peekGifts, prefetchGifts } from '../data/freeGifts.js'
 import { cachedAddrs, fetchAddrs } from '../data/addresses.js'
 
 // Razorpay's checkout script is only fetched when someone actually pays online
@@ -44,7 +45,7 @@ export default function Checkout() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [placed, setPlaced] = useState(null)
-  const [giftList, setGiftList] = useState([]) // free gifts the admin offers
+  const [giftList, setGiftList] = useState(peekGifts) // free gifts the admin offers (shown at once from the saved copy, then refreshed)
   const [giftOpen, setGiftOpen] = useState(true) // the gift section can be folded away and opened again
   const [gifts, setGifts] = useState([]) // ids of the free gifts the customer picked
   const navigate = useNavigate()
@@ -106,7 +107,7 @@ export default function Checkout() {
   const fp = (f) => ({ onBlur: check(f), onChange: live(f), 'aria-invalid': errs[f] ? 'true' : undefined, 'aria-describedby': errs[f] ? `e-${f}` : undefined, className: errs[f] ? 'bad' : undefined })
   const Err = ({ f }) => (errs[f] ? <small className="fld-err" id={`e-${f}`} role="alert">{errs[f]}</small> : null)
 
-  useEffect(() => { if (giftN > 0 && !giftList.length) api('/api/free-gifts').then((r) => setGiftList(r.gifts || [])).catch(() => {}) }, [giftN > 0]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (giftN > 0) prefetchGifts().then((l) => setGiftList(l)) }, [giftN > 0]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function submit(e) {
     e.preventDefault()
@@ -248,7 +249,7 @@ export default function Checkout() {
               <div className="gp-grid">
                 {giftList.map((p) => { const on = gifts.slice(0, giftN).includes(p.id); const img = p.image; return (
                   <button type="button" key={p.id} className={`gp-item${on ? ' on' : ''}`} aria-pressed={on} onClick={() => toggleGift(p.id)}>
-                    <span className="gp-img">{img ? <img src={img} alt="" loading="lazy" /> : <span>🎁</span>}{on && <i className="gp-tick">✓</i>}</span>
+                    <span className="gp-img">{img ? <img src={img} alt="" decoding="async" /> : <span>🎁</span>}{on && <i className="gp-tick">✓</i>}</span>
                     <span className="gp-name">{p.name}</span>
                   </button>) })}
               </div>

@@ -70,7 +70,7 @@ export function Hero() {
                 {b.id === XMAS_ID && <span className="xmas-snow" aria-hidden="true" />}
                 <div className="hero-banner-scrim" aria-hidden="true" />
                 <div className="hero-glass-panel">
-                  <h1>{b.title}</h1>
+                  {i === 0 ? <h1>{b.title}</h1> : <h2>{b.title}</h2>}
                   {b.subtitle && <p>{b.subtitle}</p>}
                   <Link to={/^\/(?!\/)/.test(b.ctaLink || '') ? b.ctaLink : '/collections/new-arrivals'} className="shopnow">
                     {b.ctaText || 'Explore New Arrivals'}
