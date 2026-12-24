@@ -323,6 +323,53 @@
 @keyframes nyTwinkle{0%,100%{opacity:.15;transform:scale(.5) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(90deg)}}
 @keyframes nyPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
 @media(prefers-reduced-motion:reduce){.ny-conf i,.ny-year{animation:none}.ny-conf i{opacity:.8}}
+
+/* Festival decorations on the header logo: Ramzan, Onam, Vishu, Republic Day, Independence Day (they reuse the New Year tag + twinkles) */
+.fest-art{left:0;top:-19px;width:30px;transform-origin:50% 92%;filter:drop-shadow(0 2px 2px rgba(80,40,0,.22))}
+.fest-vishu{left:-3px;top:-17px;width:44px;transform-origin:50% 8%}
+.fest-flag{left:-2px;top:-23px;width:32px;transform-origin:20% 100%}
+@media(max-width:1023px){.fest-art{left:0;top:-16px;width:25px}.fest-vishu{left:-3px;top:-14px;width:37px}.fest-flag{left:-2px;top:-19px;width:27px}}
+.fest-star{transform-box:fill-box;transform-origin:center;animation:nyTwinkle 2.4s ease-in-out infinite}
+.fest-sway{transform-box:fill-box;transform-origin:50% 0;animation:festSway 2.6s ease-in-out infinite}
+.fest-wave{transform-box:fill-box;transform-origin:0 50%;animation:festWave 1.8s ease-in-out infinite}
+@keyframes festSway{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+@keyframes festWave{0%,100%{transform:skewY(-3deg)}50%{transform:skewY(3deg) scaleX(.96)}}
+.fest-tag{white-space:nowrap}
+.fest-tag-ramzan{color:#fff7d6;background:linear-gradient(135deg,#1f9a63,#0d5c3b);box-shadow:0 2px 5px rgba(13,92,59,.4)}
+.fest-tag-onam{color:#8a5a00;background:linear-gradient(135deg,#fffaf0,#ffe9ab);border:1.5px solid #e7b94a;padding:2px 7px;box-shadow:0 2px 5px rgba(180,120,0,.3)}
+.fest-tag-vishu{color:#6b4a00;background:linear-gradient(135deg,#ffe35c,#ffc21f);box-shadow:0 2px 5px rgba(200,140,0,.35)}
+.fest-tag-republic,.fest-tag-independence{color:#0f6b07;background:#fff;border:1.5px solid #ff9933;border-bottom-color:#138808;padding:2px 7px;box-shadow:0 2px 5px rgba(0,0,0,.18)}
+@media(prefers-reduced-motion:reduce){.fest-star,.fest-sway,.fest-wave{animation:none}}
+.fest-conf-ramzan i:nth-child(1){background:#ffd34d}
+.fest-conf-ramzan i:nth-child(2){background:#ffffff}
+.fest-conf-ramzan i:nth-child(3){background:#7be0b0}
+.fest-conf-ramzan i:nth-child(4){background:#ffd34d}
+.fest-conf-ramzan i:nth-child(5){background:#ffffff}
+.fest-conf-ramzan i:nth-child(6){background:#7be0b0}
+.fest-conf-onam i:nth-child(1){background:#ffcf1f}
+.fest-conf-onam i:nth-child(2){background:#ff7a2f}
+.fest-conf-onam i:nth-child(3){background:#e8267b}
+.fest-conf-onam i:nth-child(4){background:#ffcf1f}
+.fest-conf-onam i:nth-child(5){background:#ffffff}
+.fest-conf-onam i:nth-child(6){background:#2e9b4f}
+.fest-conf-vishu i:nth-child(1){background:#ffcf1f}
+.fest-conf-vishu i:nth-child(2){background:#ffe35c}
+.fest-conf-vishu i:nth-child(3){background:#f0a81c}
+.fest-conf-vishu i:nth-child(4){background:#ffcf1f}
+.fest-conf-vishu i:nth-child(5){background:#ffe35c}
+.fest-conf-vishu i:nth-child(6){background:#3f9d4b}
+.fest-conf-republic i:nth-child(1){background:#ff9933}
+.fest-conf-republic i:nth-child(2){background:#ffffff}
+.fest-conf-republic i:nth-child(3){background:#138808}
+.fest-conf-republic i:nth-child(4){background:#ff9933}
+.fest-conf-republic i:nth-child(5){background:#ffffff}
+.fest-conf-republic i:nth-child(6){background:#138808}
+.fest-conf-independence i:nth-child(1){background:#ff9933}
+.fest-conf-independence i:nth-child(2){background:#ffffff}
+.fest-conf-independence i:nth-child(3){background:#138808}
+.fest-conf-independence i:nth-child(4){background:#ff9933}
+.fest-conf-independence i:nth-child(5){background:#ffffff}
+.fest-conf-independence i:nth-child(6){background:#138808}
 @media(max-width:767px){.ft{margin-top:24px}}
 @media(min-width:768px){.ft{margin-top:48px}}
 /* tablet/desktop: once logged in only the Account button stays in the header */
