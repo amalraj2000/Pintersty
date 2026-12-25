@@ -258,3 +258,13 @@ test('admin cancel + refund rules', async () => {
   const t = (await S.db.execute("SELECT refunded FROM transactions WHERE id='TX1'")).rows[0]; assert.equal(Number(t.refunded), 0)
   assert.equal((await S.db.execute("SELECT status FROM orders WHERE id='ON1'")).rows[0].status, 'Processing')
 })
+
+test('gift wrap choice is saved on the order and shown back (only when asked for)', async () => {
+  await S.db.execute(S.insProduct({ id: 9101, handle: 'wrap-item', name: 'Wrap Item', category: CAT, price: 80, mrp: 80, stock: 5, status: 'active', description: 'x', emoji: '🎁', image: '', images: [], colors: [], options: [] }))
+  const yes = await api('POST', '/api/orders', { headers: { 'x-real-ip': '203.0.113.201' }, body: order({ items: [{ id: 9101, qty: 1 }], giftWrap: true }) })
+  assert.equal(yes.status, 201); assert.equal(yes.json.giftWrap, true)
+  const no = await api('POST', '/api/orders', { headers: { 'x-real-ip': '203.0.113.202' }, body: order({ items: [{ id: 9101, qty: 1 }] }) })
+  assert.equal(no.status, 201); assert.equal(no.json.giftWrap, false)
+  const junk = await api('POST', '/api/orders', { headers: { 'x-real-ip': '203.0.113.203' }, body: order({ items: [{ id: 9101, qty: 1 }], giftWrap: 'yes' }) })
+  assert.equal(junk.json.giftWrap, false) // only a real true counts
+})

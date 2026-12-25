@@ -293,7 +293,7 @@ async function refundPayment(c, me, tx, rawAmount, rawReason) {
 }
 
 const orderId = () => 'PT' + String(crypto.randomInt(1e8, 1e9))
-const publicOrder = (o) => ({ id: o.id, date: o.date, status: o.status, payment: o.payment, total: o.total, discount: o.discount, items: o.items, tracking: o.tracking, payStatus: o.payStatus, refunded: o.refunded || 0, gifts: Array.isArray(o.customer?.giftPicks) ? o.customer.giftPicks : [] })
+const publicOrder = (o) => ({ id: o.id, date: o.date, status: o.status, payment: o.payment, total: o.total, discount: o.discount, items: o.items, tracking: o.tracking, payStatus: o.payStatus, refunded: o.refunded || 0, gifts: Array.isArray(o.customer?.giftPicks) ? o.customer.giftPicks : [], giftWrap: !!o.customer?.giftWrap })
 // orders -> public shape, with how much of each online payment has been refunded
 async function publicOrders(c, rows) {
   const list = rows.map(mapOrder)
@@ -594,6 +594,7 @@ async function route(req, res) {
         const gr = await c.execute({ sql: `SELECT id,name,image FROM free_gifts WHERE active=1 AND id IN (${wantG.map(() => '?').join(',')})`, args: wantG })
         customer = { ...customer, giftPicks: gr.rows.map((r) => ({ id: Number(r.id), name: String(r.name), ...(r.image ? { v: vhash(String(r.image)) } : {}) })) }
       }
+      if (body.giftWrap === true) customer = { ...customer, giftWrap: true } // the customer asked for the parcel to be gift wrapped
       const order = { id: orderId(), date: new Date().toISOString(), status: payment === 'online' ? 'Pending' : 'Processing', payment, total: subtotal - discount + ship, discount, customer, items: lines.map((l) => ({ id: l.p.id, name: l.p.name, qty: l.qty, price: l.p.price, ...(l.color ? { color: l.color } : {}) })), tracking: {} }
       // the full name they gave at checkout becomes their account name
       // these two small writes run alongside the order write instead of before it (faster checkout); awaited before we answer

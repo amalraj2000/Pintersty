@@ -50,6 +50,7 @@ export default function Checkout() {
   // const [gifts, setGifts] = useState([]) // ids of the free gifts the customer picked
   const navigate = useNavigate()
   const [code, setCode] = useState('')
+  const [giftWrap, setGiftWrap] = useState(false) // wrap the parcel as a gift (free)
   const [errs, setErrs] = useState({})
   const formRef = useRef(null)
   const idemRef = useRef(null) // one key per checkout attempt, so a double-click or retry can never create two orders
@@ -125,7 +126,7 @@ export default function Checkout() {
     setError('')
     try {
       idemRef.current ||= (crypto.randomUUID?.() || String(Date.now()) + Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9_-]/g, '')
-      const order = await placeOrder({ idempotencyKey: idemRef.current, customer: v.customer, payment: v.payment, code: v.code, addressId: typeof sel === 'number' ? sel : null /* FREE GIFT OFF: , gifts: gifts.slice(0, giftN), giftPicks: giftList.filter((p) => gifts.slice(0, giftN).includes(p.id)).map((p) => ({ id: p.id, name: p.name })) */ })
+      const order = await placeOrder({ idempotencyKey: idemRef.current, customer: v.customer, payment: v.payment, code: v.code, addressId: typeof sel === 'number' ? sel : null, giftWrap /* FREE GIFT OFF: , gifts: gifts.slice(0, giftN), giftPicks: giftList.filter((p) => gifts.slice(0, giftN).includes(p.id)).map((p) => ({ id: p.id, name: p.name })) */ })
       if (order.pay) {
         // online: open Razorpay; the order is confirmed only after its signed reply is verified by our server
         await loadRazorpay()
@@ -259,6 +260,10 @@ export default function Checkout() {
             </fieldset>
           )}
           */}
+          <fieldset><legend>Gift wrapping</legend>
+            <label className="radio"><input type="radio" name="giftwrap" checked={!giftWrap} onChange={() => setGiftWrap(false)} /> No, regular packaging</label>
+            <label className="radio"><input type="radio" name="giftwrap" checked={giftWrap} onChange={() => setGiftWrap(true)} /> <span>Yes, wrap it as a gift 🎁 <small className="muted">Cute gift packaging, free</small></span></label>
+          </fieldset>
           <fieldset><legend>Payment</legend>
             {settings.codEnabled !== false && <label className="radio"><input type="radio" name="payment" value="cod" defaultChecked /> Cash on delivery</label>}
             {onlineOn && <label className="radio"><input type="radio" name="payment" value="online" defaultChecked={settings.codEnabled === false} /> Pay online (UPI, cards, netbanking, wallets)</label>}

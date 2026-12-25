@@ -101,7 +101,7 @@ export function StoreProvider({ children }) {
         setUser((u) => ({ ...u, ...r.customer })); return r.customer
       },
       placeOrder: async (details) => {
-        const order = await api('/api/orders', { method: 'POST', customer: true, retries: 2, timeout: 30000, body: { idempotencyKey: details.idempotencyKey, items: lines.map((l) => ({ id: l.id, qty: l.qty, color: l.color || '' })), customer: details.customer, payment: details.payment, code: details.code, addressId: details.addressId, gifts: details.gifts || [] } })
+        const order = await api('/api/orders', { method: 'POST', customer: true, retries: 2, timeout: 30000, body: { idempotencyKey: details.idempotencyKey, items: lines.map((l) => ({ id: l.id, qty: l.qty, color: l.color || '' })), customer: details.customer, payment: details.payment, code: details.code, addressId: details.addressId, gifts: details.gifts || [], giftWrap: details.giftWrap === true } })
         if (user && details.customer?.name) setUser((u) => (u ? { ...u, name: details.customer.name } : u)) // keep the account name in step with the name used at checkout
         const saved = { ...order, customer: details.customer }
         if (order.pay) return saved // online payment: the order only joins the account (and the cart only empties) once Razorpay confirms it

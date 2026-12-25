@@ -311,6 +311,7 @@ export default function Orders() {
                       {sel.customer?.email}{sel.customer?.phone ? ` · ${sel.customer.phone}` : ''}<br />
                       {[sel.customer?.address, sel.customer?.apt, sel.customer?.city, sel.customer?.state, sel.customer?.pin].filter(Boolean).join(', ') || 'No address provided'}
                     </p>
+                    {sel.customer?.giftWrap && <div className="od-gift"><p>🎀 <b>Gift wrap requested</b> — pack this order as a gift.</p></div>}
                     {giftsEarned(sel) > 0 && (
                       <div className="od-gift">
                         <p>🎁 <b>Free gifts: {giftsEarned(sel)}</b> — add {giftsEarned(sel)} free gift{giftsEarned(sel) > 1 ? 's' : ''} to the parcel.{!sel.customer?.giftPicks?.length && ' (The customer made no choice.)'}</p>

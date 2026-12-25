@@ -77,6 +77,7 @@ export function OrderCard({ o, track }) {
       </div>
       <div className="oc-pay"><span className={`pay-pill ${payInfo(o).cls}`}>{payInfo(o).label}</span></div>
       {o.status !== 'Cancelled' && <Timeline status={o.status} />}
+      {(o.giftWrap || o.customer?.giftWrap) && <div className="oc-gift"><Icon n="gift" size={18} sw={1.9} /><span><b>Gift wrapped 🎀</b></span></div>}
       {giftsEarned(o) > 0 && <div className="oc-gift"><Icon n="gift" size={18} sw={1.9} /><span><b>{giftsEarned(o)} free gift{giftsEarned(o) > 1 ? 's' : ''} included 🎁</b><small>Your order value earned {giftsEarned(o)} free gift{giftsEarned(o) > 1 ? 's' : ''}, packed with your parcel.</small></span></div>}
       {!track && (o.gifts || o.customer?.giftPicks || []).length > 0 && (
         <div className="oc-gifts" aria-label="Your free gifts">
