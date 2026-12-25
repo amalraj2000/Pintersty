@@ -366,3 +366,12 @@
   .rs-slide.on{opacity:1;z-index:2;animation:rsIn .3s ease-out}
   @keyframes rsIn{from{opacity:0}to{opacity:1}}
 }
+
+/* trust strip: 4 items now, so on tablet and desktop they share the full width (desktop 4 across, tablet 2x2). Phones keep their original design. */
+@media(min-width:701px){
+  .hs-trust{grid-template-columns:repeat(4,1fr);gap:16px}
+  .hs-trust>div{padding:14px 20px 14px 14px;gap:14px;min-height:76px}
+  .hs-trust i{width:48px;height:48px}
+  .hs-trust b{font-size:1rem}.hs-trust small{font-size:.82rem;line-height:1.3}
+}
+@media(min-width:701px) and (max-width:1100px){.hs-trust{grid-template-columns:1fr 1fr;gap:14px}}
