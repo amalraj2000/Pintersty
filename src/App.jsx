@@ -9,6 +9,8 @@ import AuthModal from './components/AuthModal.jsx'
 import { PageLoader, PageSkeleton } from './components/Skeleton.jsx'
 import { RouteSeo } from './seo.jsx'
 import { useStore } from './context/Store.jsx'
+import { warmGoogle } from './components/GoogleButton.jsx'
+import { getCustomerToken } from './api.js'
 import { settings } from './data/products.js'
 import { Icon } from './components/Icons.jsx'
 import { useAutoReveal } from './components/hooks.jsx'
@@ -35,6 +37,8 @@ const prefetchPages = () => {
   if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 2500)
 }
 if (typeof window !== 'undefined' && !location.pathname.startsWith('/admin')) window.addEventListener('load', prefetchPages, { once: true })
+// the Google login is fetched as soon as the page has loaded (not when the popup opens), unless the visitor is already logged in
+if (typeof window !== 'undefined' && !location.pathname.startsWith('/admin') && !getCustomerToken()) window.addEventListener('load', () => warmGoogle(), { once: true })
 
 const AdminApp = lazy(() => import('./admin/AdminApp.jsx'))
 

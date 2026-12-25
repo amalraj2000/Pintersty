@@ -16,6 +16,9 @@ let cachedId = ''
 try { cachedId = sessionStorage.getItem('pt_gid') || '' } catch { /* private mode */ }
 const cfg = () => cfgP ||= api('/api/customer/google-config').then((r) => { const id = r.clientId || ''; try { sessionStorage.setItem('pt_gid', id) } catch { /* ignore */ } return id }).catch((e) => { cfgP = null; throw e })
 
+// called once when the site loads (logged-out visitors only): downloads Google's script and the client id in the background, so the login popup has nothing left to wait for
+export const warmGoogle = () => { loadGsi().catch(() => {}); cfg().catch(() => {}) }
+
 // Google draws its button at a fixed 40px height; on phones we enlarge it so it is easier to see and tap (desktop stays normal size)
 const scaleNow = () => (typeof window !== 'undefined' && window.matchMedia?.('(max-width:767px)').matches ? 1.15 : 1)
 
