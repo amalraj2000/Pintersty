@@ -1227,3 +1227,38 @@ button.od-gpick svg{color:var(--adm-pink);flex:none;margin-left:2px}
   .tx-fit .cp-code{word-break:normal;white-space:nowrap}
   .tx-fit .cell2 small{overflow-wrap:normal}
 }
+.season-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 20px;border-bottom:1px solid var(--adm-line)}
+.season-row:last-child{border-bottom:0}
+.season-row b{display:block;font-size:15px;font-weight:600;color:var(--adm-text)}
+.season-row small{display:block;margin-top:3px;color:var(--adm-muted);font-size:13px}
+.season-all{background:var(--adm-soft,#fff5f8);border-radius:16px 16px 0 0}
+.seg3{display:inline-flex;background:var(--adm-soft,#f6eef1);border:1px solid var(--adm-line);border-radius:12px;padding:3px;gap:2px;flex:none}
+.seg3 button{border:0;background:transparent;padding:8px 14px;border-radius:9px;font:inherit;font-size:13px;font-weight:600;color:var(--adm-muted);cursor:pointer;white-space:nowrap}
+.seg3 button.on{background:#fff;color:var(--adm-text);box-shadow:0 1px 4px rgba(59,27,43,.14)}
+.seg3 button.on.m-on{background:#1f9d57;color:#fff}
+.seg3 button.on.m-off{background:#6b5b63;color:#fff}
+@media(max-width:600px){.season-row{flex-wrap:wrap}.seg3{width:100%}.seg3 button{flex:1;padding:9px 6px}}
+.season-dates{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.season-dates i{font-style:normal;color:var(--adm-muted);font-size:13px}
+.dpick{display:inline-flex;gap:4px}
+.dpick select{height:34px;border:1px solid var(--adm-line);border-radius:9px;background:#fff;padding:0 8px;font:inherit;font-size:13px;color:var(--adm-text)}
+.lnk-btn{border:0;background:none;color:var(--adm-accent,#e11d62);font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:4px 6px}
+/* Seasons page: tablet and mobile */
+.season-row>div:first-child{min-width:0;flex:1 1 auto}
+@media(max-width:900px){
+  .season-row{padding:14px 16px;gap:12px}
+  .season-edit{flex-wrap:wrap}
+  .season-edit>div:first-child{flex:1 1 100%}
+  .season-edit .seg3{width:100%}
+  .season-edit .seg3 button{flex:1}
+}
+@media(max-width:600px){
+  .season-row{padding:14px}
+  .season-dates{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
+  .season-dates .lnk-btn{grid-column:1/-1;justify-self:start;padding-left:0}
+  .dpick{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:6px}
+  .dpick select{width:100%;min-width:0;height:40px;font-size:14px}
+  .seg3 button{padding:10px 4px;font-size:13px}
+  .season-all .seg3{width:100%}
+  .season-all{flex-wrap:wrap}
+}
