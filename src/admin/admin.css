@@ -1262,3 +1262,21 @@ button.od-gpick svg{color:var(--adm-pink);flex:none;margin-left:2px}
   .season-all .seg3{width:100%}
   .season-all{flex-wrap:wrap}
 }
+
+/* Seasons: date pickers. Roomy dropdowns with their own arrow, so month names ("Aug", "Sep", "Dec") are never clipped. */
+.dpick{display:inline-flex;align-items:center;gap:6px}
+.dpick select{appearance:none;-webkit-appearance:none;height:40px;padding:0 30px 0 12px;border:1px solid var(--adm-line);border-radius:10px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23ee2761' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;font:inherit;font-size:14px;font-weight:500;color:var(--adm-text);cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.dpick select:first-child{width:72px}
+.dpick select:last-child{width:96px}
+.dpick select:hover:not(:disabled){border-color:#e5b9c9}
+.dpick select:focus{outline:0;border-color:var(--adm-pink);box-shadow:0 0 0 3px rgba(238,39,97,.14)}
+.dpick select:disabled{opacity:.6;cursor:default}
+.season-dates{gap:10px}
+.season-dates i{font-size:13px;font-weight:600;text-transform:lowercase}
+@media(max-width:600px){
+  .season-dates{display:flex;flex-direction:column;align-items:stretch;gap:4px}
+  .season-dates i{padding-left:4px}
+  .dpick{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px;width:100%}
+  .dpick select:first-child,.dpick select:last-child{width:100%;min-width:0}
+  .dpick select{padding:0 22px 0 9px;background-position:right 7px center;font-size:14px}
+}
