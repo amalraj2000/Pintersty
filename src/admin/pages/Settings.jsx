@@ -96,11 +96,13 @@ function compressBanner(file) {
         canvas.width = w
         canvas.height = h
         const ctx = canvas.getContext('2d')
+        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'
         ctx.drawImage(img, 0, 0, w, h)
-        let url = canvas.toDataURL('image/webp', 0.84)
-        if (!url.startsWith('data:image/webp')) {
-          url = canvas.toDataURL('image/jpeg', 0.84)
-        }
+        // visually identical at banner size, far fewer bytes: start at .84 and step down (never below .72) until it is under ~230 KB
+        let q = 0.84, type = 'webp'
+        let url = canvas.toDataURL('image/webp', q)
+        if (!url.startsWith('data:image/webp')) { type = 'jpeg'; url = canvas.toDataURL('image/jpeg', q) }
+        while (Math.floor((url.length - url.indexOf(',') - 1) * 0.75) > 230 * 1024 && q > 0.72) { q = Math.round((q - 0.03) * 100) / 100; url = canvas.toDataURL('image/' + type, q) }
         resolve({ url, width: w, height: h })
       }
       img.src = reader.result
