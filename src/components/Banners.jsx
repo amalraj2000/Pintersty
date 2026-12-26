@@ -18,6 +18,9 @@ export function Hero() {
   const [idx, setIdx] = useState(0)
   const drag = useRef({ x: 0, y: 0, on: false, moved: false })
   const [failed, setFailed] = useState({})
+  // only the banner on screen loads first; the others are fetched a few seconds later (they are stacked on top of each other, so the browser would otherwise download all of them at once and slow the first screen)
+  const [warm, setWarm] = useState(false)
+  useEffect(() => { const t = setTimeout(() => setWarm(true), 3000); return () => clearTimeout(t) }, [])
 
   useEffect(() => {
     if (idx >= slides.length) setIdx(0)
@@ -48,7 +51,7 @@ export function Hero() {
           onDragStart={(e) => e.preventDefault()}
         >
           {slides.map((b, i) => {
-            const src = !failed[b.id || i] ? bannerImg(b.image) : ''
+            const src = !failed[b.id || i] && (warm || i === 0 || i === idx) ? bannerImg(b.image) : ''
             const active = i === idx
             return (
               <div
