@@ -1280,3 +1280,8 @@ button.od-gpick svg{color:var(--adm-pink);flex:none;margin-left:2px}
   .dpick select:first-child,.dpick select:last-child{width:100%;min-width:0}
   .dpick select{padding:0 22px 0 9px;background-position:right 7px center;font-size:14px}
 }
+
+/* Orders list: gift wrap column */
+.ord-gw{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.ord-gw.yes{background:#fde4ee;color:#c4175b}
+.ord-gw.no{background:transparent;color:var(--adm-muted);font-weight:500;padding-left:0}

@@ -162,6 +162,15 @@ export default function Orders() {
             ],
             get: (o) => o.payment,
           },
+          {
+            key: 'gw',
+            label: 'Gift wrap: all',
+            options: [
+              { value: 'yes', label: 'Gift wrap needed' },
+              { value: 'no', label: 'No gift wrap' },
+            ],
+            get: (o) => (o.customer?.giftWrap ? 'yes' : 'no'),
+          },
         ]}
         empty="No orders yet. Orders placed on the storefront show up here."
         columns={[
@@ -187,6 +196,11 @@ export default function Orders() {
                 {o.payment === 'cod' ? 'COD' : o.payStatus === 'paid' ? 'Online' : o.payStatus === 'refunded' ? 'Refunded' : o.payStatus === 'failed' ? 'Failed' : 'Unpaid'}
               </span>
             ),
+          },
+          {
+            key: 'gw',
+            label: 'Gift wrap',
+            render: (o) => (o.customer?.giftWrap ? <span className="ord-gw yes">🎀 Needed</span> : <span className="ord-gw no">Not needed</span>),
           },
           {
             key: 'trk',
