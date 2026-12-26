@@ -120,6 +120,8 @@ export function AdminProvider({ children }) {
     saveCategories: (list) => { const old = ref.current.categories; patch({ categories: list }); return run(() => syncList('categories', old, list, 'slug')) },
     setReviews: (list) => { const old = ref.current.reviews; patch({ reviews: list }); return run(() => syncList('reviews', old, list, 'id')) },
     savePosts: (list) => { const old = ref.current.posts || []; patch({ posts: list }); return run(async () => { await syncList('posts', old, list, 'id'); await load() }) },
+    // seasons: instant on screen, and only the tiny season part goes to the server (saveSettings would re-send every banner photo)
+    saveSeasons: (seasons, seasonDates) => { patch({ settings: { ...ref.current.settings, seasons, seasonDates } }); return run(() => api('/api/admin/seasons', { method: 'PUT', admin: true, body: { seasons, seasonDates } })) },
     saveSettings: (s) => { patch({ settings: s }); return run(() => api('/api/admin/settings', { method: 'PUT', admin: true, body: s })) },
     updateOrder: (id, p) => { { const cur = ref.current.orders.find((o) => o.id === id); if (cur) noteOwnChange(ref.current.me?.id, cur, p) } patch({ orders: ref.current.orders.map((o) => o.id === id ? { ...o, ...p } : o) }); return run(() => api(`/api/admin/orders/${id}`, { method: 'PATCH', admin: true, body: p })) },
     deleteOrder: (id) => { patch({ orders: ref.current.orders.filter((o) => o.id !== id) }); return run(() => api(`/api/admin/orders/${id}`, { method: 'DELETE', admin: true })) },

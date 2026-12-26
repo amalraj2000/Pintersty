@@ -4,26 +4,30 @@ import { SEASONS, DEFAULT_DATES, seasonMode, seasonRange } from '../../data/seas
 
 // Festival decorations on the storefront logo. Saved as settings.seasons = { xmas: 'auto' | 'on' | 'off', ... } (missing = auto).
 const MODES = [['auto', 'Auto'], ['on', 'Always on'], ['off', 'Off']]
-function Seg({ value, onChange, disabled, label }) {
+function Seg({ value, onChange, disabled, label, noOn }) {
   return (
     <div className="seg3" role="radiogroup" aria-label={label}>
-      {MODES.map(([k, t]) => <button key={k} type="button" role="radio" aria-checked={value === k} disabled={disabled} className={`${value === k ? 'on ' : ''}m-${k}`} onClick={() => value !== k && onChange(k)}>{t}</button>)}
+      {MODES.filter(([k]) => !(noOn && k === 'on')).map(([k, t]) => <button key={k} type="button" role="radio" aria-checked={value === k} disabled={disabled} className={`${value === k ? 'on ' : ''}m-${k}`} onClick={() => value !== k && onChange(k)}>{t}</button>)}
     </div>
   )
 }
 export default function Seasons() {
-  const { settings, saveSettings, notify } = useAdmin()
-  const [busy, setBusy] = useState(false)
+  const { settings, saveSeasons, notify } = useAdmin()
+  const [busy] = useState(false) // saving is instant on screen now, so nothing is locked while it saves
   const cur = settings?.seasons || {}
   const dates = settings?.seasonDates || {}
   const save = async (next, msg, nd = dates) => {
-    setBusy(true)
-    const err = await saveSettings({ ...settings, seasons: next, seasonDates: nd })
-    setBusy(false)
-    if (err) notify(err, 'error'); else notify(msg)
+    const err = await saveSeasons(next, nd)
+    if (!err) notify(msg) // (on an error the store already shows the message and reloads the saved values)
   }
   const word = { auto: 'set to automatic dates', on: 'turned on (always)', off: 'turned off' }
-  const one = (k, v, name) => save({ ...cur, [k]: v }, `${name} ${word[v]}`)
+  // only one season can be "Always on": switching one on switches any other manual one off
+  const one = (k, v, name) => {
+    const next = { ...cur, [k]: v }
+    const dropped = []
+    if (v === 'on') for (const [o, oname] of SEASONS) if (o !== k && seasonMode(cur, o) === 'on') { next[o] = 'off'; dropped.push(oname) }
+    save(next, `${name} ${word[v]}${dropped.length ? ` (${dropped.join(', ')} turned off)` : ''}`)
+  }
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
   const setDate = (k, part, md, name) => {
     const r = seasonRange(dates, k) || ['02-08', '03-12']
@@ -45,7 +49,7 @@ export default function Seasons() {
       <div className="card" style={{ padding: 0 }}>
         <div className="season-row season-all">
           <div><b>All seasons</b><small>Set every festival at once</small></div>
-          <Seg value={allVal} onChange={all} disabled={busy} label="All seasons" />
+          <Seg value={allVal} onChange={all} disabled={busy} label="All seasons" noOn />
         </div>
         {SEASONS.map(([k, name], i) => {
           const r = seasonRange(dates, k)
@@ -70,7 +74,7 @@ export default function Seasons() {
           )
         })}
       </div>
-      <p className="muted" style={{ margin: '12px 4px', fontSize: 13 }}>If you turn on more than one season by hand, only one decoration fits on the logo, so the earliest one in the calendar year is used.</p>
+      <p className="muted" style={{ margin: '12px 4px', fontSize: 13 }}>Only one season can be <b>Always on</b> at a time (the logo has room for one decoration). Turning one on switches the other off.</p>
     </div>
   )
 }

@@ -268,3 +268,15 @@ test('gift wrap choice is saved on the order and shown back (only when asked for
   const junk = await api('POST', '/api/orders', { headers: { 'x-real-ip': '203.0.113.203' }, body: order({ items: [{ id: 9101, qty: 1 }], giftWrap: 'yes' }) })
   assert.equal(junk.json.giftWrap, false) // only a real true counts
 })
+
+test('admin seasons: saves only the season part, one "Always on" at a time, needs the settings permission', async () => {
+  const before = (await api('GET', '/api/admin/data', { token: adminTok })).json.settings
+  const ok = await api('PUT', '/api/admin/seasons', { token: adminTok, body: { seasons: { xmas: 'on', onam: 'off', vishu: 'auto', bogus: 'on' }, seasonDates: { onam: { from: '08-16', to: '09-20' }, vishu: { from: 'x', to: 'y' } } } })
+  assert.equal(ok.status, 200)
+  const after = (await api('GET', '/api/admin/data', { token: adminTok })).json.settings
+  assert.deepEqual(after.seasons, { xmas: 'on', onam: 'off', vishu: 'auto' }) // unknown names dropped
+  assert.deepEqual(after.seasonDates, { onam: { from: '08-16', to: '09-20' } }) // bad dates dropped
+  assert.equal(after.freeShip, before.freeShip); assert.deepEqual(after.banners, before.banners) // nothing else touched
+  assert.equal((await api('PUT', '/api/admin/seasons', { token: adminTok, body: { seasons: { xmas: 'on', onam: 'on' } } })).status, 400)
+  assert.equal((await api('PUT', '/api/admin/seasons', { token: subTok, body: { seasons: {} } })).status, 403)
+})

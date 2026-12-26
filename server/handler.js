@@ -2,6 +2,7 @@ import crypto from 'node:crypto'
 import zlib from 'node:zlib'
 import { db, ensure, checkPassword, hashPassword, insProduct, insCategory, insReview, mapProduct, mapCategory, mapOrder, mapReview, mapAdmin, mapCustomer, cleanOptions, mapPost, insPost, PERMS } from './db.js'
 import { defaultSettings } from '../src/data/seed.js'
+import { SEASONS } from '../src/data/season.js'
 import { offload, presignVideoPut, r2Enabled } from './r2.js'
 import { okImage, okLink, weakPassword, fingerprint, throttled, noteFail, clearFails, clientIp, sharedLimit, softLimit, lockedDb, noteFailDb, clearFailsDb } from './security.js'
 import { rzpEnabled, rzpKeyId, createRzpOrder, fetchRzpPayment, refundRzpPayment, verifyPaymentSignature, verifyWebhookSignature } from './razorpay.js'
@@ -1091,6 +1092,21 @@ async function route(req, res) {
         return send(res, 200, { ok: true })
       }
       if (m === 'DELETE' && seg[1] === 'reviews' && seg[2]) { await need('reviews'); await c.execute({ sql: 'DELETE FROM reviews WHERE id=?', args: [Number(seg[2])] }); return send(res, 200, { ok: true }) }
+      // Admin > Seasons: saves ONLY the season switches and dates (a few bytes), not the whole settings row with its megabytes of banner photos
+      if (m === 'PUT' && key === 'admin/seasons') {
+        await need('settings')
+        const names = SEASONS.map(([k]) => k)
+        const seasons = {}, seasonDates = {}
+        const inSeasons = body.seasons && typeof body.seasons === 'object' ? body.seasons : {}
+        for (const k of names) if (['auto', 'on', 'off'].includes(inSeasons[k])) seasons[k] = inSeasons[k]
+        if (Object.values(seasons).filter((v) => v === 'on').length > 1) fail(400, 'Only one season can be switched on at a time.')
+        const inDates = body.seasonDates && typeof body.seasonDates === 'object' ? body.seasonDates : {}
+        const MD = /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
+        for (const k of names) { const d = inDates[k]; if (d && MD.test(String(d.from)) && MD.test(String(d.to))) seasonDates[k] = { from: String(d.from), to: String(d.to) } }
+        const up = await c.execute({ sql: "UPDATE settings SET value=json_set(value,'$.seasons',json(?),'$.seasonDates',json(?)) WHERE key='site'", args: [JSON.stringify(seasons), JSON.stringify(seasonDates)] })
+        if (!up.rowsAffected) await c.execute({ sql: "INSERT OR REPLACE INTO settings (key,value) VALUES ('site',?)", args: [JSON.stringify({ ...defaultSettings, seasons, seasonDates })] })
+        return send(res, 200, { ok: true })
+      }
       if (m === 'PUT' && key === 'admin/settings') {
         await need('settings')
         const nextSettings = { ...defaultSettings, ...body }
