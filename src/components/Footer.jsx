@@ -1,6 +1,6 @@
 import { safeHref } from '../data/safeUrl.js'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useInView } from './hooks.jsx'
 import Logo from './Logo.jsx'
 import { Icon, Social } from './Icons.jsx'
@@ -10,6 +10,7 @@ import { settings } from '../data/products.js'
 
 export default function Footer() {
   const { user } = useStore()
+  const isHome = useLocation().pathname === '/'
   const [email, setEmail] = useState('')
   const [ref, seen] = useInView({ threshold: 0.12, rootMargin: '0px 0px -4% 0px' })
   const [done, setDone] = useState(false)
@@ -23,7 +24,7 @@ export default function Footer() {
     <footer className={`ft ${seen ? 'ft-in' : ''}`} ref={ref}>
       <div className="ft-hearts" aria-hidden="true">{[0, 1, 2, 3, 4, 5, 6].map((i) => <i key={i} style={{ '--i': i }}>♥</i>)}</div>
       <div className="container">
-        {settings.newsletterOn !== false && (
+        {isHome && settings.newsletterOn !== false && (
           <div className="ft-news">
             <div><h3>Sweet drops in your inbox</h3><p>First look at kawaii restocks, seasonal gift sets and cosy desk inspo.</p></div>
             {done ? <div className="ft-thanks"><Icon n="check" size={18} sw={2.6} /> Thanks for subscribing</div> : (
