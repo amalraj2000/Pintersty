@@ -288,11 +288,11 @@ export default function Product() {
           <div className="pdp-acc">
             <section className={open === 'ship' ? 'on' : ''}>
               <button type="button" aria-expanded={open === 'ship'} onClick={() => setOpen(open === 'ship' ? '' : 'ship')}>Shipping &amp; delivery<Icon n="chevR" size={16} sw={2.2} /></button>
-              {open === 'ship' && <div><p>{deliveryDays() ? `Delivery in ${deliveryDays()} across India.` : 'Fast delivery across India.'}</p><p>Free shipping on orders above ₹{FREE_SHIP}.</p></div>}
+              <div className="acc-body" aria-hidden={open !== 'ship'}><div className="acc-in"><p>{deliveryDays() ? `Delivery in ${deliveryDays()} across India.` : 'Fast delivery across India.'}</p><p>Free shipping on orders above ₹{FREE_SHIP}.</p></div></div>
             </section>
             <section className={open === 'det' ? 'on' : ''}>
               <button type="button" aria-expanded={open === 'det'} onClick={() => setOpen(open === 'det' ? '' : 'det')}>Product details<Icon n="chevR" size={16} sw={2.2} /></button>
-              {open === 'det' && <div><p>{product.description || 'A lovely little find, picked to make your everyday a bit brighter.'}</p></div>}
+              <div className="acc-body" aria-hidden={open !== 'det'}><div className="acc-in"><p>{product.description || 'A lovely little find, picked to make your everyday a bit brighter.'}</p></div></div>
             </section>
           </div>
         </div>

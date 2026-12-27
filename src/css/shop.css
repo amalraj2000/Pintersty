@@ -223,7 +223,12 @@
 .pdp-acc button{width:100%;display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border:0;background:none;font:600 13.5px var(--font);letter-spacing:.04em;text-transform:uppercase;color:var(--ink);cursor:pointer}
 .pdp-acc button svg{transition:transform .25s;transform:rotate(90deg)}
 .pdp-acc section.on button svg{transform:rotate(-90deg)}
-.pdp-acc section>div{padding:0 18px 16px;border-top:1px solid var(--line);margin:0 18px;padding:14px 0 6px}
+.pdp-acc .acc-body{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .32s var(--ease),opacity .25s}
+.pdp-acc section.on .acc-body{grid-template-rows:1fr;opacity:1}
+.pdp-acc .acc-in{overflow:hidden;min-height:0;margin:0 18px;border-top:1px solid transparent;transition:border-color .25s}
+.pdp-acc section.on .acc-in{border-top-color:var(--line)}
+.pdp-acc .acc-in>p:first-child{margin-top:14px}.pdp-acc .acc-in>p:last-child{margin-bottom:14px}
+@media(prefers-reduced-motion:reduce){.pdp-acc .acc-body,.pdp-acc .acc-in{transition:none}}
 .pdp-acc p{margin:0 0 8px;color:var(--muted);line-height:1.6}
 @media(min-width:900px){
   .pdp-gallery{grid-template-columns:96px minmax(0,1fr);align-items:start;gap:14px}
