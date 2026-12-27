@@ -41,7 +41,7 @@ export function orderEmail(o) {
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">Your order #${esc(o.id)} is confirmed. Total ${inr(o.total)}.</div>
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#fde4ee"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;font-family:Arial,Helvetica,sans-serif;color:${INK}">
-<tr><td align="center" style="padding:6px 0 18px"><span style="font-size:30px;font-weight:900;letter-spacing:.5px;color:${PINK}">Pinterstey</span><br><span style="font-size:12px;color:${MUTED};letter-spacing:.4px">Every gift tells a story</span></td></tr>
+<tr><td align="center" style="padding:6px 0 18px"><a href="${esc(site)}" style="text-decoration:none"><img src="${esc(site)}/logo-pink.png" width="190" alt="Pinterstey" style="display:block;margin:0 auto;width:190px;max-width:70%;height:auto;border:0;font-size:30px;font-weight:900;color:${PINK}"></a></td></tr>
 <tr><td style="background:#ffffff;border-radius:22px;overflow:hidden;box-shadow:0 6px 24px rgba(231,42,123,.12)">
  <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
  <tr><td align="center" style="background:${PINK};background-image:linear-gradient(135deg,#f0508f,#e72a7b);padding:30px 24px 26px">
