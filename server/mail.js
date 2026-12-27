@@ -31,7 +31,7 @@ export function orderEmail(o) {
   const discount = Number(o.discount) || 0
   const ship = o.shipping !== undefined ? Number(o.shipping) : Math.max(0, Math.round((Number(o.total) - (subtotal - discount)) * 100) / 100)
   const rows = items.map((i) => {
-    const img = /^https:\/\//.test(i.img || '') ? `<img src="${esc(i.img)}" width="64" height="64" alt="" style="display:block;width:64px;height:64px;border-radius:12px;object-fit:cover;background:${SOFT}">` : `<div style="width:64px;height:64px;border-radius:12px;background:${SOFT};text-align:center;line-height:64px;font-size:26px">🎁</div>`
+    const img = /^https:\/\//.test(i.img || '') ? `<img src="${esc(i.img)}" width="64" height="64" alt="" style="display:block;width:64px;height:64px;border-radius:12px;object-fit:cover;background:${SOFT}">` : `<div style="width:64px;height:64px;border-radius:12px;background:${SOFT};"></div>`
     return `<tr><td width="76" valign="top" style="padding:12px 0;border-bottom:1px solid ${LINE}">${img}</td>
 <td valign="top" style="padding:12px 8px;border-bottom:1px solid ${LINE};font-size:15px;color:${INK}"><b>${esc(i.name)}</b><br><span style="font-size:13px;color:${MUTED}">${i.color ? esc(i.color) + ' · ' : ''}Qty ${esc(i.qty)}</span></td>
 <td valign="top" align="right" style="padding:12px 0;border-bottom:1px solid ${LINE};font-size:15px;font-weight:bold;color:${INK};white-space:nowrap">${inr(Number(i.price) * Number(i.qty))}</td></tr>`
@@ -47,7 +47,7 @@ export function orderEmail(o) {
  <tr><td align="center" style="background:${PINK};background-image:linear-gradient(135deg,#f0508f,#e72a7b);padding:30px 24px 26px">
   <div style="width:56px;height:56px;border-radius:50%;background:#ffffff;margin:0 auto 12px;line-height:56px;text-align:center;font-size:28px;color:${PINK};font-weight:bold">✓</div>
   <div style="font-size:24px;font-weight:bold;color:#ffffff">Order confirmed!</div>
-  <div style="font-size:14px;color:#ffe3ef;margin-top:6px">Thank you, ${first} 💗</div>
+  <div style="font-size:14px;color:#ffe3ef;margin-top:6px">Thank you, ${first}!</div>
   <div style="display:inline-block;margin-top:14px;padding:7px 16px;border-radius:99px;background:rgba(255,255,255,.22);color:#ffffff;font-size:14px;font-weight:bold;letter-spacing:.5px">Order #${esc(o.id)}</div>
  </td></tr>
  <tr><td style="padding:22px 26px 6px">
@@ -67,7 +67,7 @@ export function orderEmail(o) {
    <td width="2%"></td>
    <td valign="top" width="49%" style="background:${SOFT};border-radius:14px;padding:14px 16px">
     <div style="font-size:12px;font-weight:bold;letter-spacing:1px;color:${MUTED};text-transform:uppercase">Payment</div>
-    <div style="font-size:14px;line-height:1.5;margin-top:6px;color:${INK}"><b>${paid ? 'Paid online ✓' : 'Cash on delivery'}</b><br>${paid ? 'Thank you, we have your payment.' : 'Please keep ' + inr(o.total) + ' ready.'}${c.giftWrap ? '<br>🎁 Gift wrapped' : ''}</div></td>
+    <div style="font-size:14px;line-height:1.5;margin-top:6px;color:${INK}"><b>${paid ? 'Paid online' : 'Cash on delivery'}</b><br>${paid ? 'Thank you, we have your payment.' : 'Please keep ' + inr(o.total) + ' ready.'}${c.giftWrap ? '<br>Gift wrapped' : ''}</div></td>
   </tr></table>
  </td></tr>
  <tr><td align="center" style="padding:22px 26px 28px">
@@ -76,10 +76,10 @@ export function orderEmail(o) {
  </td></tr>
  </table>
 </td></tr>
-<tr><td align="center" style="padding:18px 8px 4px;font-size:12px;color:${MUTED}">With love, Team Pinterstey 💗<br><a href="${esc(site)}" style="color:${PINK};text-decoration:none">${esc(site.replace(/^https?:\/\//, ''))}</a></td></tr>
+<tr><td align="center" style="padding:18px 8px 4px;font-size:12px;color:${MUTED}">With love, Team Pinterstey<br><a href="${esc(site)}" style="color:${PINK};text-decoration:none">${esc(site.replace(/^https?:\/\//, ''))}</a></td></tr>
 </table></td></tr></table></body></html>`
   const text = `Thank you for your order, ${String(c.name || '').split(' ')[0] || 'there'}!\nOrder #${o.id} is confirmed.\n\n` + items.map((i) => `- ${i.name}${i.color ? ' (' + i.color + ')' : ''} x ${i.qty}  ${inr(Number(i.price) * Number(i.qty))}`).join('\n') + `\n\nSubtotal: ${inr(subtotal)}${discount > 0 ? '\nDiscount: -' + inr(discount) : ''}\nDelivery: ${ship > 0 ? inr(ship) : 'Free'}\nTotal: ${inr(o.total)}\nPayment: ${paid ? 'paid online' : 'cash on delivery'}\n\nDelivering to: ${c.name}, ${c.address}, ${c.city} ${c.pincode}\nView your order: ${site}/account/orders/${o.id}`
-  return { subject: `Your Pinterstey order #${o.id} is confirmed 💗`, html, text }
+  return { subject: `Your Pinterstey order #${o.id} is confirmed`, html, text }
 }
 
 // never throws and never takes long: a mail problem must not break an order
