@@ -88,7 +88,6 @@ function NameLink({ to, className, name }) {
   return <Link ref={box} to={to} className={className}><span ref={txt} className="mq">{name}</span></Link>
 }
 
-const SW = ['#f8b4c8', '#ffe14d', '#e53935', '#7ad0ff', '#7ed957']
 
 export default function ProductCard({ p, delay = 0, eager = false, instant = false }) {
   const { addToCart, toggleWish, wishlist } = useStore()
@@ -96,7 +95,7 @@ export default function ProductCard({ p, delay = 0, eager = false, instant = fal
   const liked = wishlist.includes(p.id)
   const sw = Array.isArray(p.colors) && p.colors.length
     ? p.colors.slice(0, 4).map((c) => (typeof c === 'string' ? c : c.hex))
-    : p.id % 4 === 0 ? SW.slice(0, 3) : null
+    : null
   const Wrap = instant ? 'div' : Reveal // long lists skip the fade-in so fast scrolling never shows empty cards
   const nav = useNavigate()
   const needsColor = colorNames(p).length > 0
@@ -117,7 +116,7 @@ export default function ProductCard({ p, delay = 0, eager = false, instant = fal
       </div>
       <div className="pc-info">
         <NameLink to={`/products/${p.handle}`} className="pc-name" name={p.name} />
-        {sw && <span className="sw">{sw.map((c) => <i key={c} style={{ background: c }} />)}<small>+{p.id % 7 + 1}</small></span>}
+        {sw && <span className="sw">{sw.map((c) => <i key={c} style={{ background: c }} />)}{p.colors.length > 4 && <small>+{p.colors.length - 4}</small>}</span>}
       </div>
       <div className="pc-foot">
         <div className="pprice"><b className="pr">{money(p.price)}</b>{p.mrp > p.price && <s>{money(p.mrp)}</s>}</div>
