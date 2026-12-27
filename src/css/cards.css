@@ -156,3 +156,9 @@
 /* a one-line product name must never widen its card / grid column */
 .fcard,.pcard,.fc-info,.pc-info{min-width:0}
 .fc-name,.pc-name{min-width:0;max-width:100%}
+
+/* live stock hints: "Only 3 left" and "Back 12 Jan" at the bottom-left of a product photo */
+.pcard-img,.fc-img{position:relative}
+.stock-hint{position:absolute;left:10px;bottom:10px;z-index:2;padding:4px 11px;border-radius:var(--pill);font:600 .72rem/1.2 var(--font-head);box-shadow:0 2px 8px rgba(60,20,40,.12);pointer-events:none}
+.stock-hint.low{background:#fff4d6;color:#a45a00;border:1px solid #f6d77f}
+.stock-hint.back{background:#fff;color:var(--ink);border:1px solid var(--line)}

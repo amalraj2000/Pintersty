@@ -78,6 +78,16 @@ export const deliveryLeft = (orderIso) => {
   const text = left > 1 ? `Arriving in ${left} days` : left === 1 ? 'Arriving tomorrow' : left === 0 ? 'Arriving today' : 'Arriving very soon'
   return { left, text, by }
 }
+// "only 3 left" shows from this many units down; a sold-out item can also show the date it is expected back
+export const LOW_STOCK = 5
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+export const restockText = (p) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(p?.restock || '')
+  if (!m || !p.soldOut) return ''
+  const d = new Date(+m[1], +m[2] - 1, +m[3]); const t = new Date(); t.setHours(0, 0, 0, 0)
+  return d >= t ? `${+m[3]} ${MON[+m[2] - 1]}` : '' // a date in the past is ignored
+}
+export const lowStock = (p) => !p?.soldOut && Number(p?.stock) > 0 && Number(p.stock) <= LOW_STOCK
 export const money = (n) => '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 })
 export const priceBands = [99, 149, 199, 249, 299, 399, 499, 699, 999, 1499, 1999]
 export const testimonials = [

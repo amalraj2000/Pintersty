@@ -280,3 +280,14 @@ test('admin seasons: saves only the season part, one "Always on" at a time, need
   assert.equal((await api('PUT', '/api/admin/seasons', { token: adminTok, body: { seasons: { xmas: 'on', onam: 'on' } } })).status, 400)
   assert.equal((await api('PUT', '/api/admin/seasons', { token: subTok, body: { seasons: {} } })).status, 403)
 })
+
+test('product restock date: saved when valid, rejected when not, returned to the shop', async () => {
+  const put = (id, extra) => api('PUT', `/api/admin/products/${id}`, { token: adminTok, body: prod({ name: 'Restock Item', stock: 0, ...extra }) })
+  assert.equal((await put(9201, { restock: '2031-02-14' })).status, 200)
+  assert.equal((await put(9202, { restock: 'soon' })).status, 400)
+  const list = (await api('GET', '/api/admin/data', { token: adminTok })).json.products
+  assert.equal(list.find((p) => p.id === 9201).restock, '2031-02-14')
+  const shop = (await api('GET', '/api/products?limit=48')).json
+  const found = (shop.items || shop.products || []).find((p) => p.id === 9201)
+  if (found) assert.equal(found.restock, '2031-02-14')
+})

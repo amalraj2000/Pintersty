@@ -68,7 +68,7 @@ function checkVariant(p, text) {
   }
   return out.join(', ')
 }
-const PRODUCT_COLS = `id,handle,name,category,price,mrp,stock,emoji,${MARK('image')} AS image,(SELECT json_group_array(${MARK('value')}) FROM json_each(CASE WHEN json_valid(images) THEN images ELSE '[]' END)) AS images,colors,options,description,is_new,popular,gift,featured,fresh,bestseller,video,status,bg,rating,reviews`
+const PRODUCT_COLS = `id,handle,name,category,price,mrp,stock,emoji,${MARK('image')} AS image,(SELECT json_group_array(${MARK('value')}) FROM json_each(CASE WHEN json_valid(images) THEN images ELSE '[]' END)) AS images,colors,options,description,is_new,popular,gift,featured,fresh,bestseller,video,restock,status,bg,rating,reviews`
 const CATEGORY_COLS = `slug,name,emoji,color,${MARK('image')} AS image,subs,status,position,description`
 const isMark = (v) => typeof v === 'string' && v.startsWith('__d:')
 const slimProduct = (p) => {
@@ -845,6 +845,8 @@ async function route(req, res) {
         if (Array.isArray(body.options) && body.options.length > 6) fail(400, 'A product can have up to 6 option groups (like Size, Material).')
         if (Array.isArray(body.colors) && body.colors.length > 30) fail(400, 'A product can have up to 30 colours.')
         body.video = String(body.video || '').trim()
+        body.restock = String(body.restock || '').trim()
+        if (body.restock && (!/^\d{4}-\d{2}-\d{2}$/.test(body.restock) || isNaN(Date.parse(body.restock)))) fail(400, 'Restock date must be a real date.')
         if (body.video && (!/^https:\/\//i.test(body.video) || body.video.length > 500 || !parseVideo(body.video))) fail(400, 'Video link: use a https YouTube, Vimeo or Instagram link, or a direct .mp4 / .webm file link.')
         const catSlug = String(body.category || '').trim()
         if (!catSlug) fail(400, 'Choose a category.')

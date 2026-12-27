@@ -408,3 +408,7 @@
 .gp-inner{overflow:hidden;min-height:0}
 .gift-pick{transition:padding-bottom .35s ease}
 @media(prefers-reduced-motion:reduce){.gp-collapse,.gift-pick,.gp-toggle svg{transition:none}}
+
+.pdp-stock.low{color:#b86400}.pdp-stock.low i{background:#f59e0b;animation:lowPulse 1.6s ease-in-out infinite}
+@keyframes lowPulse{50%{box-shadow:0 0 0 6px rgba(245,158,11,0)}0%{box-shadow:0 0 0 0 rgba(245,158,11,.5)}}
+@media(prefers-reduced-motion:reduce){.pdp-stock.low i{animation:none}}

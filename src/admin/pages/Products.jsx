@@ -11,6 +11,7 @@ const blank = {
   price: '',
   mrp: '',
   stock: 20,
+  restock: '',
   emoji: '',
   image: '',
   images: [],
@@ -429,6 +430,10 @@ export default function Products() {
                   setF({ ...f, mrp: e.target.value })
                 }}
               />
+            </Field>
+
+            <Field label="Back in stock on (optional)" hint="Shown on the shop while the item is sold out. Leave empty if unknown.">
+              <input type="date" value={f.restock || ''} onChange={(e) => setF({ ...f, restock: e.target.value })} />
             </Field>
 
             <Field label="Stock quantity" error={formErr.stock}>

@@ -9,7 +9,7 @@ import { productImg } from '../data/images.js'
 import { parseVideo } from '../data/video.js'
 import { useStore } from '../context/Store.jsx'
 import { approvedFor, reviewStats } from '../data/reviews.js'
-import { deliveryDays, byHandle, money, products, FREE_SHIP, catalogFresh, colorNames, optionGroups } from '../data/products.js'
+import { deliveryDays, byHandle, money, products, FREE_SHIP, catalogFresh, colorNames, optionGroups, lowStock, restockText } from '../data/products.js'
 import YtFrame from '../components/YtFrame.jsx'
 import WatchShop from '../components/WatchShop.jsx'
 import { NotFound } from './Static.jsx'
@@ -276,7 +276,7 @@ export default function Product() {
           ))}
 
           <>
-              <p className={`pdp-stock ${product.soldOut ? 'out' : ''}`}><i />{product.soldOut ? 'Sold out' : 'In stock'}</p>
+              <p className={`pdp-stock ${product.soldOut ? 'out' : lowStock(product) ? 'low' : ''}`}><i />{product.soldOut ? (restockText(product) ? `Sold out · back in stock on ${restockText(product)}` : 'Sold out') : lowStock(product) ? `Only ${product.stock} left, order soon` : 'In stock'}</p>
               {!product.soldOut && <div className="qpill"><button aria-label="Decrease quantity" onClick={() => setQty((n) => Math.max(1, n - 1))}>−</button><span>{qty}</span><button aria-label="Increase quantity" onClick={() => setQty((n) => Math.min(product.stock || 1, n + 1))}>+</button></div>}
               {!product.soldOut && <div className="pdp-buy">
                 <button className="btn pdp-add" onClick={() => guard() && addToCart(product.id, qty, true, variant)}>Add to cart</button>

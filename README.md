@@ -83,6 +83,7 @@ Good to know:
 - `orders.customer` is a **JSON text** column: name, email, phone, address, city, pincode, `customerId`, `giftWrap` (true when gift wrap requested), `giftPicks` (free-gift choices; feature currently hidden). `items` and `tracking` are JSON too. Statuses: `Pending` (online, unpaid, stock held), `Processing`, `Packed`, `Shipped`, `Delivered`, `Cancelled`. `pay_status`: `cod` / `pending` / `paid` / `failed` / `refunded`. `idem_key` has a unique index (idempotent order placement).
 - `customers.verified` = 1 once the email was proven by Google sign-in (see Security).
 - Product photos are either base64 data URIs in the DB, or public R2 URLs. List queries never pull the heavy photos: SQL swaps them for tiny `__d:` markers and the API serves `/api/media/...` URLs.
+- `products.restock` = optional `YYYY-MM-DD` date a sold-out item is expected back (validated on save).
 - Product `colors` (array) and `options` (groups like Size/Material) are JSON; a cart line's variant is saved as text like `"Blush Pink, Size: M"` and re-validated against the product on order.
 - Default seed data (categories, products, reviews, posts, settings, coupon `CUTE10` 10%) lives in `src/data/seed.js` and is inserted when the DB is empty.
 
@@ -113,6 +114,7 @@ Good to know:
 - **Home** (`pages/Home.jsx`): hero banner slider (`components/Banners.jsx`; only the visible banner loads first, the rest ~3 s later), category circles, product sections (new/featured/fresh/best sellers, `Slider`), two promo banners, **Trust strip** (`Sections.jsx` `TrustStrip`: Prepaid/COD, Gift Ready, Secure, Friendly Support; 4 across on desktop, 2x2 on tablet and phone - keep phone layout as is), reviews, Watch & Shop video strip, recent best-seller showcase (mobile).
 - **Catalog**: collection pages with category/sub-category/filter/sort/paging; **search** with live suggestions (`Header.jsx`) and `/search`.
 - **Product page** (`pages/Product.jsx`): photo gallery + optional video (`data/video.js`: YouTube/Vimeo/Instagram/mp4), colour and option groups, quantity, Add to cart / Buy it now, wishlist heart, share menu, shipping/details accordions, reviews (verified-purchase reviews from the account page; guest reviews are moderated), related products.
+- **Live stock hints**: `LOW_STOCK = 5` in `src/data/products.js`. Cards show an amber "Only N left" chip (1..5 units) or, when sold out with a future `restock` date, "Back 12 Jan"; the product page shows "Only N left, order soon" / "Sold out · back in stock on 12 Jan". Helpers: `lowStock()`, `restockText()`. CSS in `cards.css` / `shop.css`.
 - **Cart**: drawer (`CartDrawer.jsx`) + `/cart` page; guest cart in localStorage; login is required at checkout (`goCheckout` opens `AuthModal`). Free-shipping threshold and shipping fee come from admin settings.
 - **Checkout** (`pages/Checkout.jsx`): saved addresses (per customer) or new address, instant field validation (shared `validate.js`), coupon apply with animations, **Gift wrapping** (Yes/No, free; saved as `customer.giftWrap`), payment choice **Cash on delivery** or **Pay online** (only if Razorpay is configured and the admin switch is on), idempotency key per attempt (double click can't create two orders).
 - **Online payment flow**: `placeOrder` (creates `Pending` order, holds stock, creates Razorpay order) -> Razorpay window -> `handler` fires -> **success screen shows immediately** while `confirmOnline` verifies the signature on the server in the background (`POST payments/verify`); on failure the screen is removed and an error is shown. Cancel/failed -> `payments/fail` releases stock + coupon. Unpaid orders auto-expire after 30 min (`expireStalePending`). A payment that arrives after expiry re-takes stock if available, otherwise is **auto-refunded** (`markPaid`). The Razorpay script is preloaded when checkout opens.
@@ -137,7 +139,7 @@ Shell and nav: `src/admin/AdminApp.jsx` (groups: Workspace, Catalog, Manage). St
 | Dashboard | overview numbers | - |
 | Orders | list with filters (status, payment, **gift wrap**), detail modal, status change, tracking details, cancel with refund for paid online orders, import, **Gift wrap column** | `orders` |
 | Customers | customer list | `orders` |
-| Products / Categories | CRUD, multi-photo upload with compression, variants (colours/options), video link, flags (new/popular/gift/featured/fresh/bestseller), stock | `products` / `categories` |
+| Products / Categories | CRUD, multi-photo upload with compression, variants (colours/options), video link, flags (new/popular/gift/featured/fresh/bestseller), stock, "Back in stock on" date | `products` / `categories` |
 | Reviews | approve/reject/delete | `reviews` |
 | Blog | posts with image | `blog` |
 | Transactions | Razorpay payments, refunds (full/partial), **"Accept online payments" switch** (always visible; note shown if keys are missing) | `orders` (+`refunds` to refund, `settings` to toggle) |
@@ -218,7 +220,7 @@ node scripts/turso-server.mjs                    # local API on the REAL Turso D
 
 ## 13. Ideas not built yet (for planning)
 
-Order emails/WhatsApp status messages, password reset ("forgot password"), courier integration (Shiprocket/Delhivery) and live tracking, GST invoice PDF, abandoned-cart and back-in-stock alerts, product recommendations/bundles, loyalty/referrals, photo reviews, PWA install, sales dashboard, scheduled DB backups, error monitoring, image recompression script, R2 CDN domain/Worker.
+Order emails/WhatsApp status messages, A/B testing of banners/headlines, password reset ("forgot password"), courier integration (Shiprocket/Delhivery) and live tracking, GST invoice PDF, abandoned-cart and back-in-stock alerts, product recommendations/bundles, loyalty/referrals, photo reviews, PWA install, sales dashboard, scheduled DB backups, error monitoring, image recompression script, R2 CDN domain/Worker.
 
 ---
 

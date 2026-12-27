@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
 import { useStore } from '../context/Store.jsx'
-import { money, colorNames } from '../data/products.js'
+import { money, colorNames, lowStock, restockText } from '../data/products.js'
 import { productImg } from '../data/images.js'
 import { Icon } from './Icons.jsx'
 import { Reveal } from './hooks.jsx'
@@ -113,6 +113,7 @@ export default function ProductCard({ p, delay = 0, eager = false, instant = fal
         <Link to={`/products/${p.handle}`} aria-label={p.name}><SlideArt p={p} eager={eager} /></Link>
         <button className={`pc-heart ${liked ? 'on' : ''}`} onClick={() => toggleWish(p.id)} aria-label="Wishlist"><Icon n="heart" size={19} fill={liked ? 'currentColor' : 'none'} /></button>
         {p.soldOut ? <span className="soldout">Sold out</span> : p.mrp > p.price && <span className="sale-badge">Sale</span>}
+        {lowStock(p) ? <span className="stock-hint low">Only {p.stock} left</span> : restockText(p) ? <span className="stock-hint back">Back {restockText(p)}</span> : null}
       </div>
       <div className="pc-info">
         <NameLink to={`/products/${p.handle}`} className="pc-name" name={p.name} />
@@ -147,6 +148,7 @@ export function FCard({ p, delay = 0, eager = false }) {
       <div className="fc-img">
         <Link to={`/products/${p.handle}`} aria-label={p.name}><SlideArt p={p} eager={eager} /></Link>
         {p.soldOut ? <span className="soldout">Sold out</span> : p.mrp > p.price && <span className="sale-badge">Sale</span>}
+        {lowStock(p) ? <span className="stock-hint low">Only {p.stock} left</span> : restockText(p) ? <span className="stock-hint back">Back {restockText(p)}</span> : null}
         <button className={`pc-heart ${liked ? 'on' : ''}`} onClick={() => toggleWish(p.id)} aria-label="Wishlist"><Icon n="heart" size={18} fill={liked ? 'currentColor' : 'none'} /></button>
       </div>
       <div className="fc-info">
