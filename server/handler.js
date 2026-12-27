@@ -10,6 +10,7 @@ import { parseVideo } from '../src/data/video.js'
 import { verifyGoogleIdToken } from './googleToken.js'
 import { siteBase, originBase, injectHead, robotsTxt, sitemapXml, noscriptBody } from './seo.js'
 import { metaFor } from '../src/data/seoShared.js'
+import { sendOrderEmail } from './mail.js'
 import { mapCoupon, couponDiscount, couponLabel, cleanCouponBody } from './coupons.js'
 import { validateCheckout, validateAddress, rules, cleanPhone } from '../src/data/validate.js'
 
@@ -261,6 +262,11 @@ async function markPaid(c, ord, paymentId) {
     rows = up.rowsAffected
   }
   await c.execute({ sql: "UPDATE transactions SET status='paid', rzp_payment_id=?, method=?, paid_at=?, error='' WHERE order_id=? AND rzp_order_id=?", args: [paymentId, method, nowIso(), ord.id, ord.rzp_order_id] })
+  if (rows > 0) { // first confirmation of this payment only (the webhook and the browser can both report it)
+    let cust = {}, items = []
+    try { cust = JSON.parse(ord.customer || '{}'); items = JSON.parse(ord.items || '[]') } catch { /* keep empty */ }
+    await sendOrderEmail({ id: ord.id, payment: 'online', total: ord.total, discount: ord.discount, customer: cust, items })
+  }
   return rows > 0
 }
 
@@ -642,6 +648,7 @@ async function route(req, res) {
           fail(502, 'We could not start the payment. Please try again in a moment.')
         }
       }
+      await sendOrderEmail(order) // cash on delivery: confirmed right away (online orders are e-mailed once the payment is confirmed)
       return send(res, 201, publicOrder(order))
     }
     if (m === 'GET' && key === 'orders/track') {
