@@ -73,7 +73,7 @@ function Root() {
 
   return (
     <BrowserRouter>
-      <StoreProvider>
+      <StoreProvider catalogVersion={catalogVersion}>
         <App catalogVersion={catalogVersion} ready={ready} />
       </StoreProvider>
     </BrowserRouter>

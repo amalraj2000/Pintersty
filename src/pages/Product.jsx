@@ -116,7 +116,7 @@ function PdpVideo({ video, active, name }) {
 export default function Product() {
   const { handle } = useParams()
   const product = byHandle(handle)
-  const { addToCart, toggleWish, wishlist, goCheckout } = useStore()
+  const { addToCart, toggleWish, wishlist, goCheckout, room } = useStore()
   const [qty, setQty] = useState(1)
   const [activeImg, setActiveImg] = useState(0)
   const [galHold, setGalHold] = useState(false)
@@ -277,7 +277,7 @@ export default function Product() {
 
           <>
               <p className={`pdp-stock ${product.soldOut ? 'out' : lowStock(product) ? 'low' : ''}`}><i />{product.soldOut ? (restockText(product) ? `Sold out · back in stock on ${restockText(product)}` : 'Sold out') : lowStock(product) ? `Only ${product.stock} left, order soon` : 'In stock'}</p>
-              {!product.soldOut && <div className="qpill"><button aria-label="Decrease quantity" onClick={() => setQty((n) => Math.max(1, n - 1))}>−</button><span>{qty}</span><button aria-label="Increase quantity" onClick={() => setQty((n) => Math.min(product.stock || 1, n + 1))}>+</button></div>}
+              {!product.soldOut && <div className="qpill"><button aria-label="Decrease quantity" onClick={() => setQty((n) => Math.max(1, n - 1))}>−</button><span>{qty}</span><button aria-label="Increase quantity" disabled={qty >= Math.max(1, Math.min(product.stock || 1, room(product.id)))} onClick={() => setQty((n) => Math.min(Math.max(1, room(product.id)), product.stock || 1, n + 1))}>+</button></div>}
               {!product.soldOut && <div className="pdp-buy">
                 <button className="btn pdp-add" onClick={() => guard() && addToCart(product.id, qty, true, variant)}>Add to cart</button>
                 <button className="btn ghost pdp-add" onClick={() => { if (guard() && addToCart(product.id, qty, false, variant)) goCheckout() }}>Buy it now</button>

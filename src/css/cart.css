@@ -294,3 +294,7 @@ body.rzp-open{overflow:hidden;touch-action:none}
 .gift-offer.co-gift-offer,.gift-offer.done.co-gift-offer{background:#fff;box-shadow:var(--shadow-s)}
 .co-gift-offer .go-ic{background:#ffe9f2;box-shadow:none}
 .co-gift-offer .go-bar{background:#ffe0ee}
+
+/* cart lines: stock note and the disabled + at the limit */
+.line-stock{display:block;margin-top:2px;font-size:.78rem;font-weight:600;color:#b86400}
+.qpill button:disabled{opacity:.35;cursor:not-allowed}

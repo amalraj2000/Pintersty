@@ -1,7 +1,7 @@
 // import { prefetchGifts, peekGifts } from '../data/freeGifts.js'
 import { useNavigate } from 'react-router-dom'
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
-import { byId, variantComplete } from '../data/products.js'
+import { byId, variantComplete, catalogFresh } from '../data/products.js'
 import { clearAddrsCache, fetchAddrs } from '../data/addresses.js'
 import ConfirmLogout from '../components/ConfirmLogout.jsx'
 import { api, getCustomerToken, setCustomerToken } from '../api.js'
@@ -17,7 +17,7 @@ function usePersisted(key, init) {
   return [v, setV]
 }
 
-export function StoreProvider({ children }) {
+export function StoreProvider({ children, catalogVersion = 0 }) {
   const [cart, setCart] = usePersisted('pt_cart', [])
   // useEffect(() => { if (cart.length && !peekGifts().length) prefetchGifts() }, [cart.length]) // warm the free-gift choices while the shopper is still browsing
   const [wishlist, setWishlist] = usePersisted('pt_wish', [])
@@ -52,23 +52,48 @@ export function StoreProvider({ children }) {
     })).catch(() => {})
   }, [user?.email])
 
+  // stock can drop while a cart is saved (or sit in another tab): once the real catalog has loaded, trim the cart to what is still in stock
+  useEffect(() => {
+    if (!cart.length) return
+    const t = setTimeout(() => {
+      if (!catalogFresh) return
+      const left = {}; let changed = false, gone = 0
+      const next = cart.map((l) => {
+        const p = byId(l.id); const s = p && Number.isFinite(Number(p.stock)) ? Math.max(0, Math.floor(Number(p.stock))) : Infinity
+        left[l.id] ??= s
+        const take = Math.min(l.qty, left[l.id]); left[l.id] -= take
+        if (take !== l.qty) { changed = true; if (take <= 0) gone++ }
+        return take === l.qty ? l : { ...l, qty: take }
+      }).filter((l) => l.qty > 0)
+      if (changed) { setCart(next); setToast(gone ? 'Some items sold out and were removed from your cart' : 'We updated your cart to what is in stock') }
+    }, 1200)
+    return () => clearTimeout(t)
+  }, [cart, catalogVersion])
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 2200); return () => clearTimeout(t) }, [toast])
 
   const value = useMemo(() => {
     const lines = cart.map((l) => ({ ...l, product: byId(l.id) })).filter((l) => l.product?.visible)
     const subtotal = lines.reduce((s, l) => s + l.product.price * l.qty, 0)
     const count = lines.reduce((s, l) => s + l.qty, 0)
+    // stock rules: a cart can never hold more of a product than is in stock (all colours/options of one product share its stock)
+    const stockOf = (id) => { const p = byId(id); return p && Number.isFinite(Number(p.stock)) ? Math.max(0, Math.floor(Number(p.stock))) : Infinity }
+    const inCart = (id, exceptColor) => cart.reduce((n, l) => (l.id === id && (exceptColor === undefined || (l.color || '') !== exceptColor) ? n + l.qty : n), 0)
+    const room = (id) => stockOf(id) - inCart(id)
     return {
       cart, lines, subtotal, count, wishlist, user, orders, drawer, toast, dismissToast: () => setToast(''),
       openDrawer: () => setDrawer(true), closeDrawer: () => setDrawer(false),
       auth, openAuth: (mode = 'login') => setAuth({ mode }), closeAuth: () => setAuth(null),
       addToCart: (id, qty = 1, open = true, color = '') => {
         if (!variantComplete(byId(id), color)) { setToast('Please choose your options first'); return false }
+        const left = room(id)
+        if (left <= 0) { setToast(stockOf(id) <= 0 ? 'Sorry, this item is sold out' : `Only ${stockOf(id)} in stock, and they are all in your cart`); return false }
+        if (qty > left) { setToast(`Only ${stockOf(id)} in stock: added ${left}`); qty = left }
         setCart((c) => c.some((l) => l.id === id && (l.color || '') === color) ? c.map((l) => l.id === id && (l.color || '') === color ? { ...l, qty: l.qty + qty } : l) : [...c, { id, qty, color }])
         if (open) setDrawer(true)
         return true
       },
-      setQty: (id, qty, color = '') => setCart((c) => qty <= 0 ? c.filter((l) => !(l.id === id && (l.color || '') === color)) : c.map((l) => l.id === id && (l.color || '') === color ? { ...l, qty } : l)),
+      setQty: (id, qty, color = '') => { const cap = Math.max(0, stockOf(id) - inCart(id, color)); if (qty > cap) { setToast(`Only ${stockOf(id)} in stock`); qty = cap } setCart((c) => qty <= 0 ? c.filter((l) => !(l.id === id && (l.color || '') === color)) : c.map((l) => l.id === id && (l.color || '') === color ? { ...l, qty } : l)) },
+      room,
       removeFromCart: (id, color = '') => setCart((c) => c.filter((l) => !(l.id === id && (l.color || '') === color))),
       clearCart: () => setCart([]),
       toggleWish: (id) => { if (!user) { setAuth({ mode: 'login' }); return } setWishlist((w) => { const has = w.includes(id); return has ? w.filter((x) => x !== id) : [...w, id] }) },
@@ -116,7 +141,7 @@ export function StoreProvider({ children }) {
       // the customer closed the payment window or it failed: release the held stock, keep the cart
       abandonOnline: (order, reason) => api('/api/payments/fail', { method: 'POST', body: { orderId: order.id, razorpay_order_id: order.pay?.rzpOrderId, reason } }).catch(() => {}),
     }
-  }, [cart, wishlist, user, orders, drawer, toast, auth])
+  }, [cart, wishlist, user, orders, drawer, toast, auth, catalogVersion]) // catalogVersion: the cart's lines and stock are looked up in the catalog, so they must be recomputed when it (re)loads
 
   const doLogout = () => { setAskOut(false); setCustomerToken(null); clearAddrsCache(); setUser(null); setOrders([]); setCart([]); setWishlist([]); setDrawer(false); navigate('/', { replace: true }); window.scrollTo(0, 0) }
   return <Ctx.Provider value={value}>{children}<ConfirmLogout open={askOut} onCancel={() => setAskOut(false)} onConfirm={doLogout} /></Ctx.Provider>

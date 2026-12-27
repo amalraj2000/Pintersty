@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useStore } from '../context/Store.jsx'
 import { Art } from './ProductCard.jsx'
 import { Icon } from './Icons.jsx'
-import { money, FREE_SHIP, SHIP_FEE } from '../data/products.js'
+import { money, FREE_SHIP, SHIP_FEE, LOW_STOCK } from '../data/products.js'
 import GiftOffer from './GiftOffer.jsx'
 
 const GLITTER_COLORS = ['#FF1A75', '#FF66A3', '#FFD166', '#FFE58F', '#FFB3D9', '#FFFFFF']
@@ -32,7 +32,7 @@ const CARD_SPARKS = Array.from({ length: 16 }, (_, i) => ({
 }))
 
 export default function CartDrawer() {
-  const { drawer, closeDrawer, lines, subtotal, count, setQty, removeFromCart, goCheckout } = useStore()
+  const { drawer, closeDrawer, lines, subtotal, count, setQty, removeFromCart, goCheckout, room } = useStore()
   const target = FREE_SHIP || 1000
   const shipFee = SHIP_FEE || 60
   const remaining = Math.max(0, target - subtotal)
@@ -111,11 +111,12 @@ export default function CartDrawer() {
                 <Link to={`/products/${p.handle}`} onClick={closeDrawer}>{p.name}</Link>
                 {color && <span className="line-color">Colour: {color}</span>}
                 <b className="pr">{money(p.price)}</b>
+                {Number(p.stock) <= LOW_STOCK || room(p.id) <= 0 ? <small className="line-stock">{room(p.id) <= 0 ? `Max available (${Math.max(0, Math.floor(Number(p.stock)))})` : `Only ${p.stock} left`}</small> : null}
                 <div className="qty">
                   <div className="qpill">
                     <button onClick={() => setQty(p.id, qty - 1, color || '')} aria-label="Decrease quantity">−</button>
                     <span>{qty}</span>
-                    <button onClick={() => setQty(p.id, qty + 1, color || '')} aria-label="Increase quantity">+</button>
+                    <button onClick={() => setQty(p.id, qty + 1, color || '')} disabled={room(p.id) <= 0} aria-label="Increase quantity">+</button>
                   </div>
                   <button className="rm-ic" onClick={() => removeFromCart(p.id, color || '')} aria-label="Remove item" title="Remove"><Icon n="trash" size={19} /></button>
                 </div>
