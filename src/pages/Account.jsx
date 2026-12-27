@@ -452,16 +452,25 @@ export function Account() {
 
 export function OrderDetail() {
   const { id } = useParams()
-  const { user, orders } = useStore()
-  if (!user) return <Navigate to="/" replace />
+  const { user, orders, openAuth } = useStore()
   const saved = orders.find((x) => String(x.id) === id)
   // the admin may have added courier / tracking number / a note since the order list was last loaded: fetch the latest when this page opens
   const [live, setLive] = useState(null)
   useEffect(() => {
+    if (!user) return
     let dead = false
     api('/api/orders/lookup', { method: 'POST', body: { ids: [id] } }).then((r) => { const x = r.orders?.[0]; if (!dead && x) setLive(x) }).catch(() => {})
     return () => { dead = true }
-  }, [id])
+  }, [id, user])
+  // opened from the "View your order" link in the confirmation e-mail with no session: ask them to log in, then they land right here
+  useEffect(() => { if (!user) openAuth('login') }, [user]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!user) {
+    return (
+      <div className="container section narrow">
+        <div className="empty small"><Icon n="package" size={38} /><h3>Log in to see your order</h3><p>Order #{id} is saved to your account. Log in to view it and track your parcel.</p><button type="button" className="btn" onClick={() => openAuth('login')}>Log in</button></div>
+      </div>
+    )
+  }
   const o = saved && live ? { ...saved, status: live.status, tracking: live.tracking, payStatus: live.payStatus, refunded: live.refunded } : saved
   return (
     <div className="container section narrow">
