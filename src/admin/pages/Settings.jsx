@@ -16,7 +16,7 @@ const PRESET_LIST = [
 const LINK_OPTIONS = [
   ['/collections/new-arrivals', 'New Arrivals'],
   ['/collections/all', 'Shop (all products)'],
-  ['/collections/popular', 'Bestsellers'],
+  ['/collections/best-sellers', 'Best Sellers'],
 ]
 
 const TABS = [

@@ -235,7 +235,7 @@ function CatPanel() {
       </div>
       <div className="cp-foot">
         <Link to="/collections/new-arrivals">New Arrivals ✨</Link>
-        <Link to="/collections/popular">Bestsellers 💗</Link>
+        <Link to="/collections/best-sellers">Best Sellers 💗</Link>
         <Link to="/collections/all" className="cp-all">View All Products →</Link>
       </div>
     </div>
