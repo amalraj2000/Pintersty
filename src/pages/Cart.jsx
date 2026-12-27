@@ -18,7 +18,7 @@ export default function Cart() {
           {lines.map(({ product: p, qty, color }) => (
             <div className="line big" key={p.id + '|' + (color || '')}>
               <div className="line-art"><Art p={p} /></div>
-              <div className="line-info"><Link to={`/products/${p.handle}`}>{p.name}</Link>{color && <span className="line-color">Colour: {color}</span>}<span className="muted">{money(p.price)}</span>{Number(p.stock) <= LOW_STOCK || room(p.id) <= 0 ? <small className="line-stock">{room(p.id) <= 0 ? `Max available (${Math.max(0, Math.floor(Number(p.stock)))})` : `Only ${p.stock} left`}</small> : null}
+              <div className="line-info"><Link to={`/products/${p.handle}`}>{p.name}</Link>{color && <span className="line-color">Colour: {color}</span>}<span className="muted">{money(p.price)}</span>{Number(p.stock) <= LOW_STOCK || room(p.id) <= 0 ? <small className="line-stock">{room(p.id) <= 0 ? `Max available (${Math.max(0, Math.floor(Number(p.stock)))})` : `Only ${p.stock} in stock · you can add ${room(p.id)} more`}</small> : null}
                 <div className="qty"><div className="qpill"><button onClick={() => setQty(p.id, qty - 1, color || '')} aria-label="Decrease quantity">−</button><span>{qty}</span><button onClick={() => setQty(p.id, qty + 1, color || '')} disabled={room(p.id) <= 0} aria-label="Increase quantity">+</button></div><button className="rm-ic" onClick={() => removeFromCart(p.id, color || '')} aria-label="Remove item" title="Remove"><Icon n="trash" size={19} /></button></div></div>
               <b className="pr">{money(p.price * qty)}</b>
             </div>

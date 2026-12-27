@@ -111,7 +111,7 @@ export default function CartDrawer() {
                 <Link to={`/products/${p.handle}`} onClick={closeDrawer}>{p.name}</Link>
                 {color && <span className="line-color">Colour: {color}</span>}
                 <b className="pr">{money(p.price)}</b>
-                {Number(p.stock) <= LOW_STOCK || room(p.id) <= 0 ? <small className="line-stock">{room(p.id) <= 0 ? `Max available (${Math.max(0, Math.floor(Number(p.stock)))})` : `Only ${p.stock} left`}</small> : null}
+                {Number(p.stock) <= LOW_STOCK || room(p.id) <= 0 ? <small className="line-stock">{room(p.id) <= 0 ? `Max available (${Math.max(0, Math.floor(Number(p.stock)))})` : `Only ${p.stock} in stock · you can add ${room(p.id)} more`}</small> : null}
                 <div className="qty">
                   <div className="qpill">
                     <button onClick={() => setQty(p.id, qty - 1, color || '')} aria-label="Decrease quantity">−</button>
