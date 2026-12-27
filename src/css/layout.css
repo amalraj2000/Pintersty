@@ -448,3 +448,5 @@
 
 /* phones scale the page with body{zoom:.92} (base.css), which shrank the 100dvh side menu and its dim overlay to 92% of the screen: let top/bottom:0 size them instead */
 @media(max-width:767px){.mnav,.mnav-overlay{height:auto}}
+/* the side menu scrolls on its own and never passes the scroll on to the page behind it */
+.mnav,.mnav-body{overscroll-behavior:contain}.mnav-body{-webkit-overflow-scrolling:touch}.mnav-overlay{touch-action:none}

@@ -282,7 +282,18 @@ export default function Header() {
   const acctTab = new URLSearchParams(qs).get('tab') || 'overview'
   const deskTab = acctTab === 'overview' ? 'orders' : acctTab
   useEffect(() => { setMenu(false); setSearch(false); setDsearch(false) }, [pathname])
-  useEffect(() => { document.body.style.overflow = menu ? 'hidden' : '' }, [menu])
+  // lock the page behind the side menu. `overflow:hidden` alone does not stop touch scrolling on iOS/Android browsers, so pin the body in place and restore the scroll position on close
+  useEffect(() => {
+    if (!menu) return
+    const y = window.scrollY
+    const b = document.body.style
+    const prev = { position: b.position, top: b.top, width: b.width, overflow: b.overflow }
+    b.position = 'fixed'; b.top = `-${y}px`; b.width = '100%'; b.overflow = 'hidden'
+    return () => {
+      b.position = prev.position; b.top = prev.top; b.width = prev.width; b.overflow = prev.overflow
+      window.scrollTo(0, y)
+    }
+  }, [menu])
   const wish = user
     ? <Link className="hd-ic" to="/wishlist" aria-label="Wishlist"><Icon n="heart" size={26} /><span>Wishlist</span>{wishlist.length > 0 && <i>{wishlist.length}</i>}</Link>
     : <button type="button" className="hd-ic" onClick={() => openAuth('login')} aria-label="Wishlist"><Icon n="heart" size={26} /><span>Wishlist</span></button>
