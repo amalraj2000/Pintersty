@@ -7,7 +7,7 @@ const order = { id: 'PT123456789', payment: 'cod', total: 709, discount: 0, cust
 test('order email lists the items, total and escapes customer text', () => {
   const m = orderEmail(order)
   assert.match(m.subject, /PT123456789/)
-  assert.ok(m.html.includes('₹709') && m.html.includes('gift wrap'))
+  assert.ok(m.html.includes('₹709') && m.html.includes('Gift wrapped'))
   assert.ok(m.html.includes('1 &lt;b&gt;Rd') && !m.html.includes('1 <b>Rd'))
 })
 

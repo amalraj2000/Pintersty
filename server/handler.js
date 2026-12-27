@@ -236,6 +236,16 @@ const expireStalePending = async (c) => {
   const r = await c.execute({ sql: "SELECT id FROM orders WHERE status='Pending' AND COALESCE(pay_status,'')='pending' AND date < ? LIMIT 20", args: [cutoff] })
   for (const x of r.rows) await cancelUnpaid(c, x.id, 'Payment window expired')
 }
+// photo URLs for the e-mail thumbnails: absolute https links only (mail apps cannot load relative paths)
+async function withMailImages(c, o) {
+  try {
+    const ids = [...new Set((o.items || []).map((i) => Number(i.id)).filter(Number.isFinite))]
+    if (!ids.length) return o
+    const r = await c.execute({ sql: `SELECT id, CASE WHEN image LIKE 'https://%' THEN image ELSE '' END AS u FROM products WHERE id IN (${ids.map(() => '?').join(',')})`, args: ids })
+    const m = new Map(r.rows.map((x) => [Number(x.id), String(x.u || '')]))
+    return { ...o, items: o.items.map((i) => ({ ...i, img: m.get(Number(i.id)) || '' })) }
+  } catch { return o }
+}
 async function markPaid(c, ord, paymentId) {
   let method = ''
   try { method = String((await fetchRzpPayment(paymentId)).method || '') } catch { /* the signature already proved the payment */ }
@@ -265,7 +275,7 @@ async function markPaid(c, ord, paymentId) {
   if (rows > 0) { // first confirmation of this payment only (the webhook and the browser can both report it)
     let cust = {}, items = []
     try { cust = JSON.parse(ord.customer || '{}'); items = JSON.parse(ord.items || '[]') } catch { /* keep empty */ }
-    await sendOrderEmail({ id: ord.id, payment: 'online', total: ord.total, discount: ord.discount, customer: cust, items })
+    await sendOrderEmail(await withMailImages(c, { id: ord.id, payment: 'online', total: ord.total, discount: ord.discount, customer: cust, items }))
   }
   return rows > 0
 }
@@ -648,7 +658,7 @@ async function route(req, res) {
           fail(502, 'We could not start the payment. Please try again in a moment.')
         }
       }
-      await sendOrderEmail(order) // cash on delivery: confirmed right away (online orders are e-mailed once the payment is confirmed)
+      await sendOrderEmail(await withMailImages(c, { ...order, shipping: ship })) // cash on delivery: confirmed right away (online orders are e-mailed once the payment is confirmed)
       return send(res, 201, publicOrder(order))
     }
     if (m === 'GET' && key === 'orders/track') {
