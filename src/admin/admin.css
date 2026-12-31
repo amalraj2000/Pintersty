@@ -1285,3 +1285,16 @@ button.od-gpick svg{color:var(--adm-pink);flex:none;margin-left:2px}
 .ord-gw{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
 .ord-gw.yes{background:#fde4ee;color:#c4175b}
 .ord-gw.no{background:transparent;color:var(--adm-muted);font-weight:500;padding-left:0}
+
+/* product card preview popup (Products name, Reviews photo) */
+.pv-overlay{position:fixed;inset:0;z-index:1100;display:flex;padding:20px;overflow-y:auto;background:rgba(30,19,26,.6);backdrop-filter:blur(3px)}
+.pv-box{position:relative;width:min(340px,100%);margin:auto}
+.pv-close{position:absolute;top:-12px;right:-12px;z-index:8;width:32px;height:32px;border-radius:50%;border:0;background:#1e131a;color:#fff;display:grid;place-items:center;cursor:pointer}
+.pv-card.fcard,.pv-card.fcard:hover{transform:none}
+.pv-card .fc-name,.pv-card .fc-name:hover{white-space:normal;color:var(--pink);min-height:0}
+.pv-card .fc-add,.pv-card .fc-add:hover,.pv-card .pc-heart:hover{transform:none;cursor:default}
+.pv-dots{position:absolute;left:0;right:0;bottom:8px;z-index:3;display:flex;justify-content:center;gap:6px}
+.pv-dots button{width:8px;height:8px;padding:0;border:0;border-radius:4px;background:rgba(255,255,255,.7);box-shadow:0 0 3px rgba(0,0,0,.3);cursor:pointer}
+.pv-dots button.on{width:20px;background:#fff}
+.pv-link{display:block;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.pv-link:hover b{color:var(--adm-pink);text-decoration:underline}

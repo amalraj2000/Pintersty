@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { compressImage, IMAGE_ACCEPT } from '../imgutil.js'
 import { api } from '../../api.js'
 import { useAdmin } from '../adminStore.jsx'
+import ProductPreview from '../ProductPreview.jsx'
 import { productImg } from '../../data/images.js'
 import { AdmSelect, Badge, ConfirmModal, DataTable, Field, IconBtn, Modal, Svg, Switch, Thumb, fmt, Stats } from '../ui.jsx'
 
@@ -61,7 +62,8 @@ const normalizeImages = (p) => {
 }
 
 export default function Products() {
-  const { products, categories, saveProducts, notify } = useAdmin()
+  const { products, categories, reviews, saveProducts, notify } = useAdmin()
+  const [preview, setPreview] = useState(null)
   const [f, setF] = useState(null)
   const [deleting, setDeleting] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -302,7 +304,7 @@ export default function Products() {
               ].filter(Boolean)
               return (
                 <div className="cell2">
-                  <b>{p.name}</b>
+                  <button type="button" className="pv-link" onClick={() => setPreview(p)}><b>{p.name}</b></button>
                   <small>{meta.join(' · ') || catName(p.category)}</small>
                 </div>
               )
@@ -365,6 +367,8 @@ export default function Products() {
           },
         ]}
       />
+
+      {preview && <ProductPreview product={preview} reviews={reviews} onClose={() => setPreview(null)} />}
 
       {f && (
         <Modal title={f.id ? 'Edit product' : 'Add product'} onClose={() => !busy && setF(null)} wide>

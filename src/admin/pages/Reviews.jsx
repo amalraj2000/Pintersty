@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useAdmin } from '../adminStore.jsx'
+import ProductPreview from '../ProductPreview.jsx'
 import { AdmSelect, ConfirmModal, DataTable, Field, IconBtn, Modal, Svg, fdate, Stats } from '../ui.jsx'
 
 const STATUS_OPTS = [
@@ -21,6 +22,7 @@ function Stars({ rating = 5, size = 14 }) {
 export default function Reviews() {
   const { reviews, setReviews, products, categories, notify } = useAdmin()
   const [form, setForm] = useState(null)
+  const [preview, setPreview] = useState(null)
   const [formErr, setFormErr] = useState({})
   const [busy, setBusy] = useState(false)
   const [statusBusyId, setStatusBusyId] = useState(null)
@@ -171,9 +173,10 @@ export default function Reviews() {
             const pr = products.find((x) => x.id === Number(r.productId))
             const src = pr?.image || (Array.isArray(pr?.images) && pr.images[0]) || ''
             const nm = pname(r.productId)
-            return src
+            const pic = src
               ? <img className="rv-pimg" src={src} alt={nm} title={nm} loading="lazy" />
               : <span className="rv-pimg rv-pimg-none" title={nm}>{nm.charAt(0)}</span>
+            return pr ? <button type="button" className="pv-link" onClick={() => setPreview(pr)} aria-label={`Preview ${nm}`}>{pic}</button> : pic
           } },
           { key: 'n', label: 'Customer', render: (r) => r.name },
           { key: 'r', label: 'Rating', render: (r) => <Stars rating={r.rating} /> },
@@ -218,6 +221,8 @@ export default function Reviews() {
         ]}
       />
       </div>
+
+      {preview && <ProductPreview product={preview} reviews={reviews} onClose={() => setPreview(null)} />}
 
       {form && (
         <Modal title={form.id ? 'Edit review' : 'Add review'} wide onClose={() => !busy && setForm(null)}>
