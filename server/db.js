@@ -88,8 +88,8 @@ const insProduct = (p) => {
     : []
   const options = cleanOptions(p.options)
   return {
-    sql: `INSERT OR REPLACE INTO products (id,handle,name,category,price,mrp,stock,emoji,image,images,colors,description,is_new,popular,gift,status,bg,rating,reviews,options,featured,fresh,bestseller,video,restock) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-    args: [p.id, p.handle, p.name, p.category, p.price, p.mrp ?? p.price, p.stock ?? 0, p.emoji ?? '', primaryImage, JSON.stringify(images), JSON.stringify(colors), p.description ?? '', p.isNew ? 1 : 0, p.popular ? 1 : 0, p.gift ? 1 : 0, p.status ?? 'active', p.bg ?? '#ffd6e8', String(p.rating ?? '4.5'), p.reviews ?? 0, JSON.stringify(options), (p.featured ?? (p.popular || p.isNew)) ? 1 : 0, (p.fresh ?? p.isNew) ? 1 : 0, p.bestseller ? 1 : 0, String(p.video || '').trim().slice(0, 500), /^\d{4}-\d{2}-\d{2}$/.test(String(p.restock || '')) ? String(p.restock) : ''],
+    sql: `INSERT OR REPLACE INTO products (id,handle,name,category,price,mrp,stock,emoji,image,images,colors,description,is_new,popular,gift,status,bg,rating,reviews,options,featured,fresh,bestseller,video,restock,created) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    args: [p.id, p.handle, p.name, p.category, p.price, p.mrp ?? p.price, p.stock ?? 0, p.emoji ?? '', primaryImage, JSON.stringify(images), JSON.stringify(colors), p.description ?? '', p.isNew ? 1 : 0, p.popular ? 1 : 0, p.gift ? 1 : 0, p.status ?? 'active', p.bg ?? '#ffd6e8', String(p.rating ?? '4.5'), p.reviews ?? 0, JSON.stringify(options), (p.featured ?? (p.popular || p.isNew)) ? 1 : 0, (p.fresh ?? p.isNew) ? 1 : 0, p.bestseller ? 1 : 0, String(p.video || '').trim().slice(0, 500), /^\d{4}-\d{2}-\d{2}$/.test(String(p.restock || '')) ? String(p.restock) : '', p.created || ''],
   }
 }
 const insCategory = (c, i = 0) => ({
@@ -129,6 +129,7 @@ const MIGRATIONS = [
   `ALTER TABLE products ADD COLUMN bestseller INTEGER DEFAULT 0`,
   `ALTER TABLE products ADD COLUMN video TEXT DEFAULT ''`,
   `ALTER TABLE categories ADD COLUMN description TEXT DEFAULT ''`,
+  `ALTER TABLE products ADD COLUMN created TEXT DEFAULT ''`, // when the product was added; '' for products older than this column
   `CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_idem ON orders(idem_key) WHERE idem_key IS NOT NULL`,
   `CREATE INDEX IF NOT EXISTS idx_orders_date ON orders(date DESC)`,
   `CREATE INDEX IF NOT EXISTS idx_orders_cust_id ON orders(json_extract(customer,'$.customerId'))`,
@@ -235,6 +236,7 @@ export const mapProduct = (r) => {
     restock: r.restock || '', // YYYY-MM-DD the item is expected back in stock (shown on sold-out items)
     bestseller: !!r.bestseller,
     video: r.video || '',
+    created: r.created || '',
     status: r.status,
     bg: r.bg,
     rating: r.rating,

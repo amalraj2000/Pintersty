@@ -4,7 +4,7 @@ import { api } from '../../api.js'
 import { useAdmin } from '../adminStore.jsx'
 import ProductPreview from '../ProductPreview.jsx'
 import { productImg } from '../../data/images.js'
-import { AdmSelect, Badge, ConfirmModal, DataTable, Field, IconBtn, Modal, Svg, Switch, Thumb, fmt, Stats } from '../ui.jsx'
+import { AdmSelect, Badge, ConfirmModal, DataTable, Field, IconBtn, Modal, Svg, Switch, Thumb, fdate, fmt, Stats } from '../ui.jsx'
 
 const blank = {
   name: '',
@@ -231,7 +231,7 @@ export default function Products() {
       const id = Math.max(0, ...products.map((p) => p.id)) + 1
       let handle = base.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `product-${id}`
       if (products.some((p) => p.handle === handle)) handle += '-' + id
-      next = [...products, { ...base, id, handle, bg: bgs[id % bgs.length], rating: '4.5', reviews: 0 }]
+      next = [...products, { ...base, id, handle, bg: bgs[id % bgs.length], rating: '4.5', reviews: 0, created: new Date().toISOString() }]
     }
     const err = await saveProducts(next)
     setBusy(false)
@@ -341,6 +341,7 @@ export default function Products() {
               </Badge>
             ),
           },
+          { key: 'created', label: 'Date added', render: (p) => <span className="adm-num">{fdate(p.created)}</span> },
           {
             key: 'status',
             label: 'Status',

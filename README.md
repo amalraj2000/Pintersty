@@ -83,6 +83,7 @@ Good to know:
 - `orders.customer` is a **JSON text** column: name, email, phone, address, city, pincode, `customerId`, `giftWrap` (true when gift wrap requested), `giftPicks` (free-gift choices; feature currently hidden). `items` and `tracking` are JSON too. Statuses: `Pending` (online, unpaid, stock held), `Processing`, `Packed`, `Shipped`, `Delivered`, `Cancelled`. `pay_status`: `cod` / `pending` / `paid` / `failed` / `refunded`. `idem_key` has a unique index (idempotent order placement).
 - `customers.verified` = 1 once the email was proven by Google sign-in (see Security).
 - Product photos are either base64 data URIs in the DB, or public R2 URLs. List queries never pull the heavy photos: SQL swaps them for tiny `__d:` markers and the API serves `/api/media/...` URLs.
+- `products.created` = ISO time the product was first saved (set by the server, kept on edits; shown as "Date added" in admin). Empty for seeded products and those older than the column.
 - `products.restock` = optional `YYYY-MM-DD` date a sold-out item is expected back (validated on save).
 - Product `colors` (array) and `options` (groups like Size/Material) are JSON; a cart line's variant is saved as text like `"Blush Pink, Size: M"` and re-validated against the product on order.
 - Default seed data (categories, products, reviews, posts, settings, coupon `CUTE10` 10%) lives in `src/data/seed.js` and is inserted when the DB is empty.

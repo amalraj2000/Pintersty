@@ -68,7 +68,7 @@ function checkVariant(p, text) {
   }
   return out.join(', ')
 }
-const PRODUCT_COLS = `id,handle,name,category,price,mrp,stock,emoji,${MARK('image')} AS image,(SELECT json_group_array(${MARK('value')}) FROM json_each(CASE WHEN json_valid(images) THEN images ELSE '[]' END)) AS images,colors,options,description,is_new,popular,gift,featured,fresh,bestseller,video,restock,status,bg,rating,reviews`
+const PRODUCT_COLS = `id,handle,name,category,price,mrp,stock,emoji,${MARK('image')} AS image,(SELECT json_group_array(${MARK('value')}) FROM json_each(CASE WHEN json_valid(images) THEN images ELSE '[]' END)) AS images,colors,options,description,is_new,popular,gift,featured,fresh,bestseller,video,restock,created,status,bg,rating,reviews`
 const CATEGORY_COLS = `slug,name,emoji,color,${MARK('image')} AS image,subs,status,position,description`
 const isMark = (v) => typeof v === 'string' && v.startsWith('__d:')
 const slimProduct = (p) => {
@@ -861,6 +861,9 @@ async function route(req, res) {
         body.image = await offload(body.image, `products/${Number(seg[2])}`)
         if (Array.isArray(body.images)) body.images = await offload(body.images, `products/${Number(seg[2])}`)
         const p = { ...body, id: Number(seg[2]), name, category: catSlug, price, mrp: mrp < price ? price : mrp, stock: Math.floor(stock) }
+        // the added date is set by the server on first save; an edit (INSERT OR REPLACE) must carry the old value over
+        const old = (await c.execute({ sql: 'SELECT created FROM products WHERE id=?', args: [p.id] })).rows[0]
+        p.created = old ? old.created || '' : new Date().toISOString()
         await c.execute(insProduct(p)); return send(res, 200, { ok: true })
       }
       if (m === 'DELETE' && seg[1] === 'products' && seg[2]) { await need('products'); await c.execute({ sql: 'DELETE FROM products WHERE id=?', args: [Number(seg[2])] }); return send(res, 200, { ok: true }) }
